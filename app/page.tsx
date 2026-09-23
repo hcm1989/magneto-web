@@ -3,6 +3,10 @@ import {
   fetchHealth,
   fetchMystiquePower,
   fetchSabretoothDht,
+  fetchSabretoothSentinelAuto,
+  fetchSabretoothSentinelCmd230v,
+  fetchSabretoothSentinelDoor,
+  fetchSabretoothSentinelManual,
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 
@@ -24,20 +28,26 @@ const label: CSSProperties = {
 };
 
 export default async function HomePage() {
-  const [health, power, sabreStatus, dht] = await Promise.all([
-    fetchHealth(),
-    fetchMystiquePower(),
-    fetchSabretoothStatus(),
-    fetchSabretoothDht(),
-  ]);
+  const [health, power, sabreStatus, dht, door, manual, auto, cmd230v] =
+    await Promise.all([
+      fetchHealth(),
+      fetchMystiquePower(),
+      fetchSabretoothStatus(),
+      fetchSabretoothDht(),
+      fetchSabretoothSentinelDoor(),
+      fetchSabretoothSentinelManual(),
+      fetchSabretoothSentinelAuto(),
+      fetchSabretoothSentinelCmd230v(),
+    ]);
 
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.17
+        Magneto — v0.20
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.16 · web v0.12)
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.19 @ f395fec ·
+        freeze 44702c4 · web v0.17)
       </p>
 
       <section style={card}>
@@ -80,7 +90,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section style={{ ...card, marginBottom: 0 }}>
+      <section style={card}>
         <h2 style={label}>Sabretooth DHT</h2>
         {dht.ok ? (
           <p style={{ margin: 0, fontSize: "1.35rem", fontVariantNumeric: "tabular-nums" }}>
@@ -92,6 +102,74 @@ export default async function HomePage() {
           </p>
         ) : (
           <p style={{ margin: 0, color: "#f0a8a8" }}>{dht.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel door</h2>
+        {door.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: door.door === "CLOSED" ? "#6ee7a8" : "#f0d78c",
+            }}
+          >
+            {door.door}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{door.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel manual</h2>
+        {manual.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: manual.manual === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {manual.manual}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{manual.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel auto</h2>
+        {auto.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: auto.auto === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {auto.auto}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{auto.error}</p>
+        )}
+      </section>
+
+      <section style={{ ...card, marginBottom: 0 }}>
+        <h2 style={label}>Sentinel cmd_230v</h2>
+        {cmd230v.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: cmd230v.cmd_230v === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {cmd230v.cmd_230v}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{cmd230v.error}</p>
         )}
       </section>
     </main>
