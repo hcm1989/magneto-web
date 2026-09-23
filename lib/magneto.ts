@@ -20,6 +20,22 @@ export type SabretoothDhtResult =
   | { ok: true; temperature_c: number; humidity_pct: number }
   | { ok: false; error: string };
 
+export type SentinelDoorResult =
+  | { ok: true; door: "OPEN" | "CLOSED" }
+  | { ok: false; error: string };
+
+export type SentinelManualResult =
+  | { ok: true; manual: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelAutoResult =
+  | { ok: true; auto: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelCmd230vResult =
+  | { ok: true; cmd_230v: "ON" | "OFF" }
+  | { ok: false; error: string };
+
 function baseUrl(): string {
   return (process.env.MAGNETO_API_BASE_URL || "http://192.168.68.109:8000").replace(
     /\/$/,
@@ -142,6 +158,106 @@ export async function fetchSabretoothDht(): Promise<SabretoothDhtResult> {
     return {
       ok: false,
       error: e instanceof Error ? e.message : "dht fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelDoor(): Promise<SentinelDoorResult> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/door");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel door yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `door HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { door?: string };
+    if (data.door !== "OPEN" && data.door !== "CLOSED") {
+      return { ok: false, error: "invalid door payload" };
+    }
+    return { ok: true, door: data.door };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "door fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelManual(): Promise<SentinelManualResult> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/manual");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel manual yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `manual HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { manual?: string };
+    if (data.manual !== "ON" && data.manual !== "OFF") {
+      return { ok: false, error: "invalid manual payload" };
+    }
+    return { ok: true, manual: data.manual };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "manual fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelAuto(): Promise<SentinelAutoResult> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/auto");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel auto yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `auto HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { auto?: string };
+    if (data.auto !== "ON" && data.auto !== "OFF") {
+      return { ok: false, error: "invalid auto payload" };
+    }
+    return { ok: true, auto: data.auto };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "auto fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelCmd230v(): Promise<SentinelCmd230vResult> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/cmd-230v");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel cmd-230v yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `cmd-230v HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { cmd_230v?: string };
+    if (data.cmd_230v !== "ON" && data.cmd_230v !== "OFF") {
+      return { ok: false, error: "invalid cmd_230v payload" };
+    }
+    return { ok: true, cmd_230v: data.cmd_230v };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "cmd-230v fetch failed",
     };
   }
 }
