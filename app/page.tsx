@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import {
+  fetchApocalypseStatus,
   fetchHealth,
   fetchMystiquePower,
   fetchSabretoothDht,
@@ -28,7 +29,7 @@ const label: CSSProperties = {
 };
 
 export default async function HomePage() {
-  const [health, power, sabreStatus, dht, door, manual, auto, cmd230v] =
+  const [health, power, sabreStatus, dht, door, manual, auto, cmd230v, apocalypseStatus] =
     await Promise.all([
       fetchHealth(),
       fetchMystiquePower(),
@@ -38,16 +39,17 @@ export default async function HomePage() {
       fetchSabretoothSentinelManual(),
       fetchSabretoothSentinelAuto(),
       fetchSabretoothSentinelCmd230v(),
+      fetchApocalypseStatus(),
     ]);
 
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.20
+        Magneto — v0.24
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.19 @ f395fec ·
-        freeze 44702c4 · web v0.17)
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.23 @ de48dbe ·
+        freeze 6eed42b · web v0.20)
       </p>
 
       <section style={card}>
@@ -156,7 +158,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section style={{ ...card, marginBottom: 0 }}>
+      <section style={card}>
         <h2 style={label}>Sentinel cmd_230v</h2>
         {cmd230v.ok ? (
           <p
@@ -170,6 +172,23 @@ export default async function HomePage() {
           </p>
         ) : (
           <p style={{ margin: 0, color: "#f0a8a8" }}>{cmd230v.error}</p>
+        )}
+      </section>
+
+      <section style={{ ...card, marginBottom: 0 }}>
+        <h2 style={label}>Apocalypse status</h2>
+        {apocalypseStatus.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: apocalypseStatus.status === "online" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {apocalypseStatus.status}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{apocalypseStatus.error}</p>
         )}
       </section>
     </main>
