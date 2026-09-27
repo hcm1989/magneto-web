@@ -36,6 +36,10 @@ export type SentinelCmd230vResult =
   | { ok: true; cmd_230v: "ON" | "OFF" }
   | { ok: false; error: string };
 
+export type ApocalypseStatusResult =
+  | { ok: true; status: "online" | "offline" }
+  | { ok: false; error: string };
+
 function baseUrl(): string {
   return (process.env.MAGNETO_API_BASE_URL || "http://192.168.68.109:8000").replace(
     /\/$/,
@@ -258,6 +262,31 @@ export async function fetchSabretoothSentinelCmd230v(): Promise<SentinelCmd230vR
     return {
       ok: false,
       error: e instanceof Error ? e.message : "cmd-230v fetch failed",
+    };
+  }
+}
+
+export async function fetchApocalypseStatus(): Promise<ApocalypseStatusResult> {
+  try {
+    const res = await bearerFetch("/telemetry/apocalypse/status");
+    if (res.status === 503) {
+      return { ok: false, error: "no apocalypse status yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `apocalypse status HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { status?: string };
+    if (data.status !== "online" && data.status !== "offline") {
+      return { ok: false, error: "invalid apocalypse status payload" };
+    }
+    return { ok: true, status: data.status };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "apocalypse status fetch failed",
     };
   }
 }
