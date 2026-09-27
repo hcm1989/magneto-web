@@ -40,6 +40,22 @@ export type ApocalypseStatusResult =
   | { ok: true; status: "online" | "offline" }
   | { ok: false; error: string };
 
+export type VoltageResult =
+  | { ok: true; voltage_v: number }
+  | { ok: false; error: string };
+
+export type CurrentResult =
+  | { ok: true; current_a: number }
+  | { ok: false; error: string };
+
+export type FrequencyResult =
+  | { ok: true; frequency_hz: number }
+  | { ok: false; error: string };
+
+export type EnergyResult =
+  | { ok: true; energy_kwh: number; energy_wh: number }
+  | { ok: false; error: string };
+
 function baseUrl(): string {
   return (process.env.MAGNETO_API_BASE_URL || "http://192.168.68.109:8000").replace(
     /\/$/,
@@ -287,6 +303,111 @@ export async function fetchApocalypseStatus(): Promise<ApocalypseStatusResult> {
     return {
       ok: false,
       error: e instanceof Error ? e.message : "apocalypse status fetch failed",
+    };
+  }
+}
+
+export async function fetchMystiqueVoltage(): Promise<VoltageResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/voltage");
+    if (res.status === 503) {
+      return { ok: false, error: "no voltage_v yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `mystique voltage HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { voltage_v?: unknown };
+    if (typeof data.voltage_v !== "number" || !Number.isFinite(data.voltage_v)) {
+      return { ok: false, error: "invalid mystique voltage payload" };
+    }
+    return { ok: true, voltage_v: data.voltage_v };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "mystique voltage fetch failed",
+    };
+  }
+}
+
+export async function fetchMystiqueCurrent(): Promise<CurrentResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/current");
+    if (res.status === 503) {
+      return { ok: false, error: "no current_a yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `mystique current HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { current_a?: unknown };
+    if (typeof data.current_a !== "number" || !Number.isFinite(data.current_a)) {
+      return { ok: false, error: "invalid mystique current payload" };
+    }
+    return { ok: true, current_a: data.current_a };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "mystique current fetch failed",
+    };
+  }
+}
+
+export async function fetchMystiqueFrequency(): Promise<FrequencyResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/frequency");
+    if (res.status === 503) {
+      return { ok: false, error: "no frequency_hz yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `mystique frequency HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { frequency_hz?: unknown };
+    if (typeof data.frequency_hz !== "number" || !Number.isFinite(data.frequency_hz)) {
+      return { ok: false, error: "invalid mystique frequency payload" };
+    }
+    return { ok: true, frequency_hz: data.frequency_hz };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "mystique frequency fetch failed",
+    };
+  }
+}
+
+export async function fetchMystiqueEnergy(): Promise<EnergyResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/energy");
+    if (res.status === 503) {
+      return { ok: false, error: "no energy_wh yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `mystique energy HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { energy_kwh?: unknown; energy_wh?: unknown };
+    if (
+      typeof data.energy_kwh !== "number" ||
+      !Number.isFinite(data.energy_kwh) ||
+      typeof data.energy_wh !== "number" ||
+      !Number.isFinite(data.energy_wh)
+    ) {
+      return { ok: false, error: "invalid mystique energy payload" };
+    }
+    return { ok: true, energy_kwh: data.energy_kwh, energy_wh: data.energy_wh };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "mystique energy fetch failed",
     };
   }
 }

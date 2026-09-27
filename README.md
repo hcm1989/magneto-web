@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.23** @ [`de48dbe`](https://github.com/hcm1989/magneto-api/commit/de48dbe) · freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) (Apocalypse status) · web **v0.24** (pattern v0.17 `4435b72` / v0.20 `25f0508`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.26** @ [`4528c85`](https://github.com/hcm1989/magneto-api/commit/4528c85) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · web **v0.27** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d`).
 
 ## What it shows
 
@@ -10,6 +10,10 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | --- | --- |
 | Health | `GET /health` |
 | Mystique watts | `GET /telemetry/mystique/power` |
+| Mystique voltage | `GET /telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V |
+| Mystique current | `GET /telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A |
+| Mystique frequency | `GET /telemetry/mystique/frequency` → `frequency_hz`, shown `toFixed(2)` Hz |
+| Mystique energy | `GET /telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh |
 | Sabretooth status | `GET /telemetry/sabretooth/status` |
 | Sabretooth DHT | `GET /telemetry/sabretooth/dht` |
 | Sentinel door | `GET /telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED |
@@ -37,6 +41,36 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.27)
+
+Browser **Mystique voltage / current / frequency / energy** cards (grouped right after Mystique power) match the Pi curls (Helder, Windows):
+
+```bash
+git pull && npm install && npm run dev        # .env.local unchanged; open http://localhost:3000
+for p in voltage current frequency energy; do
+  curl -sS -H "Authorization: Bearer $MAGNETO_API_TOKEN" \
+    http://192.168.68.109:8000/telemetry/mystique/$p; echo; done
+```
+
+- Each card equals its curl (readings refresh ~10 s — allow one update). Energy card shows `energy_kwh` with 3 decimals.
+- Wrong token: wrong `MAGNETO_API_TOKEN` in `.env.local` + **restart** `npm run dev` → all bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore it.
+- API stopped: Helder runs `sudo systemctl stop magneto-api` on the Pi → every card shows the fetch error; `sudo systemctl start magneto-api` → refresh.
+- Regression: the nine existing cards (health, Mystique power, Sabretooth status + DHT, Sentinel door / manual / auto / cmd_230v, Apocalypse status) still match their Pi curls.
+
+| Case | Voltage | Current | Frequency | Energy |
+| --- | --- | --- | --- | --- |
+| 200 | `230.15 V` (`toFixed(2)`) | `1.234 A` (`toFixed(3)`) | `50.01 Hz` (`toFixed(2)`) | `6120.800 kWh` (`toFixed(3)` of `energy_kwh`) |
+| 503 | `no voltage_v yet (FastAPI 503)` | `no current_a yet (FastAPI 503)` | `no frequency_hz yet (FastAPI 503)` | `no energy_wh yet (FastAPI 503)` |
+| other HTTP | `mystique voltage HTTP <n>` | `mystique current HTTP <n>` | `mystique frequency HTTP <n>` | `mystique energy HTTP <n>` |
+| invalid payload (not a finite number; energy needs both fields) | `invalid mystique voltage payload` | `invalid mystique current payload` | `invalid mystique frequency payload` | `invalid mystique energy payload` |
+| unreachable | error message (Node: `fetch failed`), fallback `mystique voltage fetch failed` | … `mystique current fetch failed` | … `mystique frequency fetch failed` | … `mystique energy fetch failed` |
+
+All four: 401 → `unauthorized (check MAGNETO_API_TOKEN)`; token missing → `MAGNETO_API_TOKEN is not set`. Errors in red (`#f0a8a8`); one failing card never breaks the others.
+
+## Out of scope (v0.27)
+
+magneto-api / desktop / HA / firmware changes, new MQTT topics, writes, bot install on Windows. Mystique power card unchanged (raw value). Kept as-is: no fetch timeout, no `server-only` guard. The energy card only displays the API's `energy_kwh`; any source-scale issue is fixed outside magneto-web.
 
 ## Ready-when (v0.24)
 

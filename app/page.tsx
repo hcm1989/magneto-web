@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import {
   fetchApocalypseStatus,
   fetchHealth,
+  fetchMystiqueCurrent,
+  fetchMystiqueEnergy,
+  fetchMystiqueFrequency,
   fetchMystiquePower,
+  fetchMystiqueVoltage,
   fetchSabretoothDht,
   fetchSabretoothSentinelAuto,
   fetchSabretoothSentinelCmd230v,
@@ -12,6 +17,8 @@ import {
 } from "@/lib/magneto";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Magneto — v0.27" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -29,8 +36,21 @@ const label: CSSProperties = {
 };
 
 export default async function HomePage() {
-  const [health, power, sabreStatus, dht, door, manual, auto, cmd230v, apocalypseStatus] =
-    await Promise.all([
+  const [
+    health,
+    power,
+    sabreStatus,
+    dht,
+    door,
+    manual,
+    auto,
+    cmd230v,
+    apocalypseStatus,
+    voltage,
+    current,
+    frequency,
+    energy,
+  ] = await Promise.all([
       fetchHealth(),
       fetchMystiquePower(),
       fetchSabretoothStatus(),
@@ -40,16 +60,20 @@ export default async function HomePage() {
       fetchSabretoothSentinelAuto(),
       fetchSabretoothSentinelCmd230v(),
       fetchApocalypseStatus(),
+      fetchMystiqueVoltage(),
+      fetchMystiqueCurrent(),
+      fetchMystiqueFrequency(),
+      fetchMystiqueEnergy(),
     ]);
 
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.24
+        Magneto — v0.27
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.23 @ de48dbe ·
-        freeze 6eed42b · web v0.20)
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.26 @ 4528c85 ·
+        mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b · web v0.27)
       </p>
 
       <section style={card}>
@@ -72,6 +96,54 @@ export default async function HomePage() {
           </p>
         ) : (
           <p style={{ margin: 0, color: "#f0a8a8" }}>{power.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Mystique voltage</h2>
+        {voltage.ok ? (
+          <p style={{ margin: 0, fontSize: "1.35rem" }}>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{voltage.voltage_v.toFixed(2)}</span>
+            <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>V</span>
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{voltage.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Mystique current</h2>
+        {current.ok ? (
+          <p style={{ margin: 0, fontSize: "1.35rem" }}>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{current.current_a.toFixed(3)}</span>
+            <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>A</span>
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{current.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Mystique frequency</h2>
+        {frequency.ok ? (
+          <p style={{ margin: 0, fontSize: "1.35rem" }}>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{frequency.frequency_hz.toFixed(2)}</span>
+            <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>Hz</span>
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{frequency.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Mystique energy</h2>
+        {energy.ok ? (
+          <p style={{ margin: 0, fontSize: "1.35rem" }}>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{energy.energy_kwh.toFixed(3)}</span>
+            <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>kWh</span>
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{energy.error}</p>
         )}
       </section>
 
