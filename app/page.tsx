@@ -11,6 +11,10 @@ import {
   fetchSabretoothDht,
   fetchSabretoothSentinelAuto,
   fetchSabretoothSentinelCmd230v,
+  fetchSabretoothSentinelD1,
+  fetchSabretoothSentinelD2,
+  fetchSabretoothSentinelD3,
+  fetchSabretoothSentinelD4,
   fetchSabretoothSentinelDoor,
   fetchSabretoothSentinelManual,
   fetchSabretoothStatus,
@@ -18,7 +22,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.27" };
+export const metadata: Metadata = { title: "Magneto — v0.30" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -45,6 +49,10 @@ export default async function HomePage() {
     manual,
     auto,
     cmd230v,
+    d1,
+    d2,
+    d3,
+    d4,
     apocalypseStatus,
     voltage,
     current,
@@ -59,6 +67,10 @@ export default async function HomePage() {
       fetchSabretoothSentinelManual(),
       fetchSabretoothSentinelAuto(),
       fetchSabretoothSentinelCmd230v(),
+      fetchSabretoothSentinelD1(),
+      fetchSabretoothSentinelD2(),
+      fetchSabretoothSentinelD3(),
+      fetchSabretoothSentinelD4(),
       fetchApocalypseStatus(),
       fetchMystiqueVoltage(),
       fetchMystiqueCurrent(),
@@ -69,11 +81,12 @@ export default async function HomePage() {
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.27
+        Magneto — v0.30
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.26 @ 4528c85 ·
-        mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b · web v0.27)
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.29 @ 140d5b4 ·
+        sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
+        web v0.30)
       </p>
 
       <section style={card}>
@@ -244,6 +257,74 @@ export default async function HomePage() {
           </p>
         ) : (
           <p style={{ margin: 0, color: "#f0a8a8" }}>{cmd230v.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d1</h2>
+        {d1.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d1.d1 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d1.d1}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d1.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d2</h2>
+        {d2.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d2.d2 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d2.d2}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d2.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d3</h2>
+        {d3.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d3.d3 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d3.d3}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d3.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d4</h2>
+        {d4.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d4.d4 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d4.d4}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d4.error}</p>
         )}
       </section>
 

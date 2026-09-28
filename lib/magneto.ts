@@ -36,6 +36,22 @@ export type SentinelCmd230vResult =
   | { ok: true; cmd_230v: "ON" | "OFF" }
   | { ok: false; error: string };
 
+export type SentinelD1Result =
+  | { ok: true; d1: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelD2Result =
+  | { ok: true; d2: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelD3Result =
+  | { ok: true; d3: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelD4Result =
+  | { ok: true; d4: "ON" | "OFF" }
+  | { ok: false; error: string };
+
 export type ApocalypseStatusResult =
   | { ok: true; status: "online" | "offline" }
   | { ok: false; error: string };
@@ -278,6 +294,106 @@ export async function fetchSabretoothSentinelCmd230v(): Promise<SentinelCmd230vR
     return {
       ok: false,
       error: e instanceof Error ? e.message : "cmd-230v fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD1(): Promise<SentinelD1Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d1");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d1 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d1 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d1?: string };
+    if (data.d1 !== "ON" && data.d1 !== "OFF") {
+      return { ok: false, error: "invalid d1 payload" };
+    }
+    return { ok: true, d1: data.d1 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d1 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD2(): Promise<SentinelD2Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d2");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d2 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d2 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d2?: string };
+    if (data.d2 !== "ON" && data.d2 !== "OFF") {
+      return { ok: false, error: "invalid d2 payload" };
+    }
+    return { ok: true, d2: data.d2 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d2 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD3(): Promise<SentinelD3Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d3");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d3 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d3 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d3?: string };
+    if (data.d3 !== "ON" && data.d3 !== "OFF") {
+      return { ok: false, error: "invalid d3 payload" };
+    }
+    return { ok: true, d3: data.d3 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d3 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD4(): Promise<SentinelD4Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d4");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d4 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d4 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d4?: string };
+    if (data.d4 !== "ON" && data.d4 !== "OFF") {
+      return { ok: false, error: "invalid d4 payload" };
+    }
+    return { ok: true, d4: data.d4 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d4 fetch failed",
     };
   }
 }
