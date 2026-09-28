@@ -52,6 +52,22 @@ export type SentinelD4Result =
   | { ok: true; d4: "ON" | "OFF" }
   | { ok: false; error: string };
 
+export type SentinelD5Result =
+  | { ok: true; d5: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelD6Result =
+  | { ok: true; d6: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelD7Result =
+  | { ok: true; d7: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelKbResult =
+  | { ok: true; kb: "ON" | "OFF" }
+  | { ok: false; error: string };
+
 export type ApocalypseStatusResult =
   | { ok: true; status: "online" | "offline" }
   | { ok: false; error: string };
@@ -394,6 +410,106 @@ export async function fetchSabretoothSentinelD4(): Promise<SentinelD4Result> {
     return {
       ok: false,
       error: e instanceof Error ? e.message : "d4 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD5(): Promise<SentinelD5Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d5");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d5 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d5 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d5?: string };
+    if (data.d5 !== "ON" && data.d5 !== "OFF") {
+      return { ok: false, error: "invalid d5 payload" };
+    }
+    return { ok: true, d5: data.d5 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d5 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD6(): Promise<SentinelD6Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d6");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d6 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d6 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d6?: string };
+    if (data.d6 !== "ON" && data.d6 !== "OFF") {
+      return { ok: false, error: "invalid d6 payload" };
+    }
+    return { ok: true, d6: data.d6 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d6 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD7(): Promise<SentinelD7Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d7");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d7 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d7 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d7?: string };
+    if (data.d7 !== "ON" && data.d7 !== "OFF") {
+      return { ok: false, error: "invalid d7 payload" };
+    }
+    return { ok: true, d7: data.d7 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d7 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelKb(): Promise<SentinelKbResult> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/kb");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel kb yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `kb HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { kb?: string };
+    if (data.kb !== "ON" && data.kb !== "OFF") {
+      return { ok: false, error: "invalid kb payload" };
+    }
+    return { ok: true, kb: data.kb };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "kb fetch failed",
     };
   }
 }

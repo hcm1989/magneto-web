@@ -15,14 +15,18 @@ import {
   fetchSabretoothSentinelD2,
   fetchSabretoothSentinelD3,
   fetchSabretoothSentinelD4,
+  fetchSabretoothSentinelD5,
+  fetchSabretoothSentinelD6,
+  fetchSabretoothSentinelD7,
   fetchSabretoothSentinelDoor,
+  fetchSabretoothSentinelKb,
   fetchSabretoothSentinelManual,
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.30" };
+export const metadata: Metadata = { title: "Magneto — v0.33" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -53,6 +57,10 @@ export default async function HomePage() {
     d2,
     d3,
     d4,
+    d5,
+    d6,
+    d7,
+    kb,
     apocalypseStatus,
     voltage,
     current,
@@ -71,6 +79,10 @@ export default async function HomePage() {
       fetchSabretoothSentinelD2(),
       fetchSabretoothSentinelD3(),
       fetchSabretoothSentinelD4(),
+      fetchSabretoothSentinelD5(),
+      fetchSabretoothSentinelD6(),
+      fetchSabretoothSentinelD7(),
+      fetchSabretoothSentinelKb(),
       fetchApocalypseStatus(),
       fetchMystiqueVoltage(),
       fetchMystiqueCurrent(),
@@ -81,12 +93,12 @@ export default async function HomePage() {
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.30
+        Magneto — v0.33
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.29 @ 140d5b4 ·
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.32 @ 9792ae9 ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.30)
+        web v0.33)
       </p>
 
       <section style={card}>
@@ -325,6 +337,74 @@ export default async function HomePage() {
           </p>
         ) : (
           <p style={{ margin: 0, color: "#f0a8a8" }}>{d4.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d5</h2>
+        {d5.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d5.d5 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d5.d5}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d5.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d6</h2>
+        {d6.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d6.d6 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d6.d6}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d6.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel d7</h2>
+        {d7.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: d7.d7 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {d7.d7}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{d7.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel kb</h2>
+        {kb.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: kb.kb === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {kb.kb}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{kb.error}</p>
         )}
       </section>
 

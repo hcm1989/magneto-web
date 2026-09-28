@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.29** @ [`140d5b4`](https://github.com/hcm1989/magneto-api/commit/140d5b4) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · web **v0.30** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.32** @ [`9792ae9`](https://github.com/hcm1989/magneto-api/commit/9792ae9) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.33** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b`).
 
 ## What it shows
 
@@ -24,6 +24,10 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Sentinel d2 | `GET /telemetry/sabretooth/sentinel/d2` → `d2` ON\|OFF |
 | Sentinel d3 | `GET /telemetry/sabretooth/sentinel/d3` → `d3` ON\|OFF |
 | Sentinel d4 | `GET /telemetry/sabretooth/sentinel/d4` → `d4` ON\|OFF |
+| Sentinel d5 | `GET /telemetry/sabretooth/sentinel/d5` → `d5` ON\|OFF |
+| Sentinel d6 | `GET /telemetry/sabretooth/sentinel/d6` → `d6` ON\|OFF |
+| Sentinel d7 | `GET /telemetry/sabretooth/sentinel/d7` → `d7` ON\|OFF |
+| Sentinel kb | `GET /telemetry/sabretooth/sentinel/kb` → `kb` ON\|OFF |
 | Apocalypse status | `GET /telemetry/apocalypse/status` → `status` online\|offline |
 
 Server Components only (`lib/magneto.ts`). Token never reaches the browser (`MAGNETO_API_TOKEN` — never `NEXT_PUBLIC_*`).
@@ -45,6 +49,45 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.33)
+
+Browser **Sentinel d5 / d6 / d7 / kb** cards (right after Sentinel d4, before Apocalypse) match the Pi curls (Helder, Windows). The leaves are frozen at `asteroid-m@44702c4`: `d5`–`d7` fall under the `qe/asteroid-m/sabretooth/sentinel/d1 … d9` row, and `kb` has its own row. Both are pub only, `ON`\|`OFF`, retain yes, QoS 1. The producer is `sabretooth@56c4e62` (chip A P05 / P06 / P07 / P04), and the routes are served by magneto-api v0.32 @ `9792ae9`. Labels are neutral because the contract does not say what D5–D7 / KB physically are.
+
+```bash
+git pull && npm install && npm run dev        # .env.local unchanged; open http://localhost:3000
+for n in d5 d6 d7 kb; do
+  curl -sS -H "Authorization: Bearer $MAGNETO_API_TOKEN" \
+    http://192.168.68.109:8000/telemetry/sabretooth/sentinel/$n; echo
+done
+# Git Bash, or curl.exe in PowerShell. Optional source check on the Pi:
+#   mosquitto_sub -h 192.168.68.109 -p 1883 -t 'qe/asteroid-m/sabretooth/sentinel/<n>' -C 1 -v
+#   (add -u "$MQTT_USER" -P "$MQTT_PASSWORD" if the broker needs auth; placeholders)
+```
+
+- Each new card equals its curl.
+- Optional flip test: change D5 / D6 / D7 / KB on the panel and refresh the page (there's no auto-refresh). The card and the curl should flip together.
+- Tab title and h1 read `Magneto — v0.33`.
+- 401: wrong `MAGNETO_API_TOKEN` in `.env.local` + **restart** `npm run dev` → all bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore it.
+- Regression: the 17 existing cards (health, Mystique power / voltage / current / frequency / energy, Sabretooth status + DHT, Sentinel door / manual / auto / cmd_230v, Sentinel d1 / d2 / d3 / d4, Apocalypse status) still match their Pi curls; 21 cards total, Apocalypse last.
+- 503 is only visible briefly after an API restart, before the retained value arrives; covered by the mock render.
+
+| Case | Sentinel d5 (d6 / d7 / kb same with the name changed) |
+| --- | --- |
+| 200 ON | `ON` (green `#6ee7a8`) |
+| 200 OFF | `OFF` (red `#f0a8a8`) |
+| 503 | `no sentinel d5 yet (FastAPI 503)` |
+| 401 | `unauthorized (check MAGNETO_API_TOKEN)` |
+| other HTTP | `d5 HTTP <n>` |
+| invalid payload (not `ON`/`OFF`) | `invalid d5 payload` |
+| token missing | `MAGNETO_API_TOKEN is not set` |
+| unreachable | fetch error message (Node: `fetch failed`), fallback `d5 fetch failed` |
+
+Errors in red (`#f0a8a8`); one failing card never breaks the others. There is no loading state: the page is server-rendered and appears only after all 21 fetches finish (no fetch timeout). No staleness: a 503 only means the value was never cached since the API started; the cards keep the last value if Sabretooth or the broker drops.
+
+## Out of scope (v0.33)
+
+magneto-api / contract / MQTT / desktop / HA / firmware changes; d8, d9, k1–k9, id1; layout or grid changes (21 cards in one column); auto-refresh; loading UI or fetch timeout; physical label meanings; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile.
 
 ## Ready-when (v0.30)
 
