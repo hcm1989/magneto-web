@@ -64,6 +64,14 @@ export type SentinelD7Result =
   | { ok: true; d7: "ON" | "OFF" }
   | { ok: false; error: string };
 
+export type SentinelD8Result =
+  | { ok: true; d8: "ON" | "OFF" }
+  | { ok: false; error: string };
+
+export type SentinelD9Result =
+  | { ok: true; d9: "ON" | "OFF" }
+  | { ok: false; error: string };
+
 export type SentinelKbResult =
   | { ok: true; kb: "ON" | "OFF" }
   | { ok: false; error: string };
@@ -485,6 +493,56 @@ export async function fetchSabretoothSentinelD7(): Promise<SentinelD7Result> {
     return {
       ok: false,
       error: e instanceof Error ? e.message : "d7 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD8(): Promise<SentinelD8Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d8");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d8 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d8 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d8?: string };
+    if (data.d8 !== "ON" && data.d8 !== "OFF") {
+      return { ok: false, error: "invalid d8 payload" };
+    }
+    return { ok: true, d8: data.d8 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d8 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelD9(): Promise<SentinelD9Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/d9");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel d9 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `d9 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { d9?: string };
+    if (data.d9 !== "ON" && data.d9 !== "OFF") {
+      return { ok: false, error: "invalid d9 payload" };
+    }
+    return { ok: true, d9: data.d9 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "d9 fetch failed",
     };
   }
 }
