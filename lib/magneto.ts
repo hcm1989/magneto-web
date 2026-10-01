@@ -75,6 +75,18 @@ export type SentinelD9Result =
 export type SentinelKbResult =
   | { ok: true; kb: "ON" | "OFF" }
   | { ok: false; error: string };
+export type SentinelK1Result =
+  | { ok: true; k1: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK2Result =
+  | { ok: true; k2: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK3Result =
+  | { ok: true; k3: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK4Result =
+  | { ok: true; k4: "ON" | "OFF" }
+  | { ok: false; error: string };
 
 export type ApocalypseStatusResult =
   | { ok: true; status: "online" | "offline" }
@@ -568,6 +580,106 @@ export async function fetchSabretoothSentinelKb(): Promise<SentinelKbResult> {
     return {
       ok: false,
       error: e instanceof Error ? e.message : "kb fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK1(): Promise<SentinelK1Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k1");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k1 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k1 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k1?: string };
+    if (data.k1 !== "ON" && data.k1 !== "OFF") {
+      return { ok: false, error: "invalid k1 payload" };
+    }
+    return { ok: true, k1: data.k1 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k1 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK2(): Promise<SentinelK2Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k2");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k2 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k2 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k2?: string };
+    if (data.k2 !== "ON" && data.k2 !== "OFF") {
+      return { ok: false, error: "invalid k2 payload" };
+    }
+    return { ok: true, k2: data.k2 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k2 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK3(): Promise<SentinelK3Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k3");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k3 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k3 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k3?: string };
+    if (data.k3 !== "ON" && data.k3 !== "OFF") {
+      return { ok: false, error: "invalid k3 payload" };
+    }
+    return { ok: true, k3: data.k3 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k3 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK4(): Promise<SentinelK4Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k4");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k4 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k4 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k4?: string };
+    if (data.k4 !== "ON" && data.k4 !== "OFF") {
+      return { ok: false, error: "invalid k4 payload" };
+    }
+    return { ok: true, k4: data.k4 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k4 fetch failed",
     };
   }
 }
