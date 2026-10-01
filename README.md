@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.48** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b`).
 
 ## What it shows
 
@@ -61,6 +61,36 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.48)
+
+**Bounded API fetches (5 s), matching desktop v0.47.** Every one of the 33 server-side fetches in `lib/magneto.ts` (the health fetch and `bearerFetch`) now carries `signal: AbortSignal.timeout(TOTAL_TIMEOUT_MS)` with `TOTAL_TIMEOUT_MS = 5000`. That one limit covers connect, response headers and body. The LAN API answers from cache in milliseconds; before v0.48 Node's fetch (undici) waited up to 10 s for a connect and 300 s for headers or body. No new dependency: `AbortSignal.timeout` is built into Node. Undici's default 4 s keep-alive already matches desktop's 4 s pool idle. The 33 fetches still run in parallel (`Promise.all` in `app/page.tsx`), and each card catches its own error, so a slow card never changes another card. The page is still server-rendered, so it appears once the slowest card is done, now after at most about 5 s. Tab title and h1 read `Magneto — v0.48`. Layout, card markup, colours and every other text are unchanged.
+
+Needs **Node ≥ 18.18** (Next 15; `AbortSignal.timeout` needs ≥ 17.3). Helder: please run `node --version` on Windows and note it on the PR.
+
+| Situation | Card text | Colour |
+| --- | --- | --- |
+| No complete answer within 5 s (slow response, stalled body, wrong IP / host off / silent drop) | `<label> timeout`, e.g. `door timeout`, `mystique voltage timeout`, `k3 timeout` | red `#f0a8a8` |
+| Connection refused / ICMP unreachable | unchanged: `fetch failed` | red |
+| 503 / 401 / HTTP / invalid payload / non-JSON / token not set | unchanged | unchanged |
+| anything thrown that is not an `Error` | unchanged: `<label> fetch failed` | red |
+
+`<label>` is each card's existing prefix (`health`, `power`, `status`, `dht`, `door`, `manual`, `auto`, `cmd-230v`, `d1`–`d9`, `kb`, `k1`–`k9`, `id1`, `apocalypse status`, `mystique voltage` / `current` / `frequency` / `energy`), the same labels desktop uses. The web has no separate connect timeout (no `connect timeout` text), so a wrong IP shows `<label> timeout` after 5 s where desktop shows `<label> connect timeout` after 3 s.
+
+```bash
+node --version                                  # needs >= 18.18
+git pull && npm install && npm run dev          # open http://localhost:3000; restart after every .env.local edit
+```
+
+- Normal `.env.local`: all 33 cards match the Pi curls and desktop v0.47, as in v0.44. Tab title and h1 read `Magneto — v0.48`; the subtitle cites web v0.48.
+- Wrong IP: set `MAGNETO_API_BASE_URL=http://192.0.2.1:8000` (TEST-NET, never answers) in `.env.local` and restart `npm run dev`. Reload: the page appears after about 5 s with all 33 cards red `<label> timeout`. If the router answers with ICMP unreachable instead, the cards show `fetch failed` at once, still red.
+- Refused port: set `MAGNETO_API_BASE_URL=http://192.168.68.109:8001` and restart. All 33 cards show `fetch failed` at once (a firewall that drops instead of refusing gives `<label> timeout` after 5 s).
+- Restore `MAGNETO_API_BASE_URL=http://192.168.68.109:8000` and restart: all 33 cards back to normal.
+- The slow single-card cases (one route slower than 5 s, a stalled body) are covered by the box checks, not on Windows. No Pi change is needed for any of these steps.
+
+## Out of scope (v0.48)
+
+magneto-api / contract / MQTT / desktop / HA / firmware changes; layout, groups, order; card markup, states, colours and texts other than `<label> timeout`; a separate connect timeout or `connect timeout` text (would need the `undici` package); per-card Suspense / streaming or any loading UI; retries; timeouts configurable through env; auto-refresh; staleness TTL; labelling the bare `fetch failed` text; new dependencies, lockfile, `package.json` version; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard; `app/layout.tsx` title `Magneto`.
 
 ## Ready-when (v0.44)
 
