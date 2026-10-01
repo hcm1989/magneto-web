@@ -38,7 +38,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.42" };
+export const metadata: Metadata = { title: "Magneto — v0.44" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -54,6 +54,19 @@ const label: CSSProperties = {
   margin: "0 0 0.5rem",
   fontWeight: 500,
 };
+
+// v0.44 grid layout: per-group responsive grid (1 / 2 / 3 / 4 / 6 columns at
+// <640 / 640 / 1024 / 1440 / 1920 px). Row spacing comes from card.marginBottom.
+// Keep this string free of ">", "&" and quotes (rendered as raw <style> text).
+const GRID_CSS = [
+  ".mg-group { margin-bottom: 1.5rem; }",
+  ".mg-group-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.5; margin: 0 0 0.6rem; }",
+  ".mg-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; }",
+  "@media (min-width: 640px) { .mg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }",
+  "@media (min-width: 1024px) { .mg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }",
+  "@media (min-width: 1440px) { .mg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }",
+  "@media (min-width: 1920px) { .mg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }",
+].join("\n");
 
 export default async function HomePage() {
   const [
@@ -127,16 +140,20 @@ export default async function HomePage() {
     ]);
 
   return (
-    <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
+    <main style={{ maxWidth: 1760, margin: "0 auto", padding: "3rem 1.25rem" }}>
+      <style>{GRID_CSS}</style>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.42
+        Magneto — v0.44
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.41 @ 20ce21c ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.42)
+        web v0.44)
       </p>
 
+      <div className="mg-group" role="group" aria-label="Health">
+      <div className="mg-group-title">Health</div>
+      <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>FastAPI /health</h2>
         {health.ok ? (
@@ -148,6 +165,11 @@ export default async function HomePage() {
         )}
       </section>
 
+      </div>
+      </div>
+      <div className="mg-group" role="group" aria-label="Mystique">
+      <div className="mg-group-title">Mystique</div>
+      <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Mystique power</h2>
         {power.ok ? (
@@ -208,6 +230,11 @@ export default async function HomePage() {
         )}
       </section>
 
+      </div>
+      </div>
+      <div className="mg-group" role="group" aria-label="Sabretooth">
+      <div className="mg-group-title">Sabretooth</div>
+      <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Sabretooth status</h2>
         {sabreStatus.ok ? (
@@ -240,6 +267,11 @@ export default async function HomePage() {
         )}
       </section>
 
+      </div>
+      </div>
+      <div className="mg-group" role="group" aria-label="Sentinel">
+      <div className="mg-group-title">Sentinel</div>
+      <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Sentinel door</h2>
         {door.ok ? (
@@ -648,6 +680,11 @@ export default async function HomePage() {
         )}
       </section>
 
+      </div>
+      </div>
+      <div className="mg-group" role="group" aria-label="Apocalypse">
+      <div className="mg-group-title">Apocalypse</div>
+      <div className="mg-grid">
       <section style={{ ...card, marginBottom: 0 }}>
         <h2 style={label}>Apocalypse status</h2>
         {apocalypseStatus.ok ? (
@@ -664,6 +701,8 @@ export default async function HomePage() {
           <p style={{ margin: 0, color: "#f0a8a8" }}>{apocalypseStatus.error}</p>
         )}
       </section>
+      </div>
+      </div>
     </main>
   );
 }

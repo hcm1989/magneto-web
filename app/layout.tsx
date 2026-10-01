@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Magneto — v0.12 hello",
-  description: "QE CyberHome Next.js hello → FastAPI on Magneto",
+  title: "Magneto",
+  description: "QE CyberHome Next.js → FastAPI on Magneto",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
