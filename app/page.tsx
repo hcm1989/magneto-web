@@ -38,7 +38,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.44" };
+export const metadata: Metadata = { title: "Magneto — v0.48" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -143,12 +143,12 @@ export default async function HomePage() {
     <main style={{ maxWidth: 1760, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <style>{GRID_CSS}</style>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.44
+        Magneto — v0.48
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.41 @ 20ce21c ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.44)
+        web v0.48)
       </p>
 
       <div className="mg-group" role="group" aria-label="Health">

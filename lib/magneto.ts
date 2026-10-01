@@ -138,10 +138,22 @@ function token(): string | undefined {
   return t || undefined;
 }
 
+// v0.48: every API fetch is bounded (desktop v0.47 parity). The LAN API answers from cache in ms.
+const TOTAL_TIMEOUT_MS = 5000;
+
+function failText(label: string, e: unknown): string {
+  if (e instanceof Error) {
+    if (e.name === "TimeoutError" || e.name === "AbortError") return `${label} timeout`;
+    return e.message;
+  }
+  return `${label} fetch failed`;
+}
+
 export async function fetchHealth(): Promise<HealthResult> {
   try {
     const res = await fetch(`${baseUrl()}/health`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(TOTAL_TIMEOUT_MS),
     });
     if (!res.ok) {
       return { ok: false, error: `health HTTP ${res.status}` };
@@ -151,7 +163,7 @@ export async function fetchHealth(): Promise<HealthResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "health fetch failed",
+      error: failText("health", e),
     };
   }
 }
@@ -164,6 +176,7 @@ async function bearerFetch(path: string): Promise<Response> {
   return fetch(`${baseUrl()}${path}`, {
     cache: "no-store",
     headers: { Authorization: `Bearer ${t}` },
+    signal: AbortSignal.timeout(TOTAL_TIMEOUT_MS),
   });
 }
 
@@ -187,7 +200,7 @@ export async function fetchMystiquePower(): Promise<PowerResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "power fetch failed",
+      error: failText("power", e),
     };
   }
 }
@@ -212,7 +225,7 @@ export async function fetchSabretoothStatus(): Promise<SabretoothStatusResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "status fetch failed",
+      error: failText("status", e),
     };
   }
 }
@@ -247,7 +260,7 @@ export async function fetchSabretoothDht(): Promise<SabretoothDhtResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "dht fetch failed",
+      error: failText("dht", e),
     };
   }
 }
@@ -272,7 +285,7 @@ export async function fetchSabretoothSentinelDoor(): Promise<SentinelDoorResult>
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "door fetch failed",
+      error: failText("door", e),
     };
   }
 }
@@ -297,7 +310,7 @@ export async function fetchSabretoothSentinelManual(): Promise<SentinelManualRes
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "manual fetch failed",
+      error: failText("manual", e),
     };
   }
 }
@@ -322,7 +335,7 @@ export async function fetchSabretoothSentinelAuto(): Promise<SentinelAutoResult>
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "auto fetch failed",
+      error: failText("auto", e),
     };
   }
 }
@@ -347,7 +360,7 @@ export async function fetchSabretoothSentinelCmd230v(): Promise<SentinelCmd230vR
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "cmd-230v fetch failed",
+      error: failText("cmd-230v", e),
     };
   }
 }
@@ -372,7 +385,7 @@ export async function fetchSabretoothSentinelD1(): Promise<SentinelD1Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d1 fetch failed",
+      error: failText("d1", e),
     };
   }
 }
@@ -397,7 +410,7 @@ export async function fetchSabretoothSentinelD2(): Promise<SentinelD2Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d2 fetch failed",
+      error: failText("d2", e),
     };
   }
 }
@@ -422,7 +435,7 @@ export async function fetchSabretoothSentinelD3(): Promise<SentinelD3Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d3 fetch failed",
+      error: failText("d3", e),
     };
   }
 }
@@ -447,7 +460,7 @@ export async function fetchSabretoothSentinelD4(): Promise<SentinelD4Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d4 fetch failed",
+      error: failText("d4", e),
     };
   }
 }
@@ -472,7 +485,7 @@ export async function fetchSabretoothSentinelD5(): Promise<SentinelD5Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d5 fetch failed",
+      error: failText("d5", e),
     };
   }
 }
@@ -497,7 +510,7 @@ export async function fetchSabretoothSentinelD6(): Promise<SentinelD6Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d6 fetch failed",
+      error: failText("d6", e),
     };
   }
 }
@@ -522,7 +535,7 @@ export async function fetchSabretoothSentinelD7(): Promise<SentinelD7Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d7 fetch failed",
+      error: failText("d7", e),
     };
   }
 }
@@ -547,7 +560,7 @@ export async function fetchSabretoothSentinelD8(): Promise<SentinelD8Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d8 fetch failed",
+      error: failText("d8", e),
     };
   }
 }
@@ -572,7 +585,7 @@ export async function fetchSabretoothSentinelD9(): Promise<SentinelD9Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "d9 fetch failed",
+      error: failText("d9", e),
     };
   }
 }
@@ -597,7 +610,7 @@ export async function fetchSabretoothSentinelKb(): Promise<SentinelKbResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "kb fetch failed",
+      error: failText("kb", e),
     };
   }
 }
@@ -622,7 +635,7 @@ export async function fetchSabretoothSentinelK1(): Promise<SentinelK1Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k1 fetch failed",
+      error: failText("k1", e),
     };
   }
 }
@@ -647,7 +660,7 @@ export async function fetchSabretoothSentinelK2(): Promise<SentinelK2Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k2 fetch failed",
+      error: failText("k2", e),
     };
   }
 }
@@ -672,7 +685,7 @@ export async function fetchSabretoothSentinelK3(): Promise<SentinelK3Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k3 fetch failed",
+      error: failText("k3", e),
     };
   }
 }
@@ -697,7 +710,7 @@ export async function fetchSabretoothSentinelK4(): Promise<SentinelK4Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k4 fetch failed",
+      error: failText("k4", e),
     };
   }
 }
@@ -722,7 +735,7 @@ export async function fetchSabretoothSentinelK5(): Promise<SentinelK5Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k5 fetch failed",
+      error: failText("k5", e),
     };
   }
 }
@@ -747,7 +760,7 @@ export async function fetchSabretoothSentinelK6(): Promise<SentinelK6Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k6 fetch failed",
+      error: failText("k6", e),
     };
   }
 }
@@ -772,7 +785,7 @@ export async function fetchSabretoothSentinelK7(): Promise<SentinelK7Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k7 fetch failed",
+      error: failText("k7", e),
     };
   }
 }
@@ -797,7 +810,7 @@ export async function fetchSabretoothSentinelK8(): Promise<SentinelK8Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k8 fetch failed",
+      error: failText("k8", e),
     };
   }
 }
@@ -822,7 +835,7 @@ export async function fetchSabretoothSentinelK9(): Promise<SentinelK9Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "k9 fetch failed",
+      error: failText("k9", e),
     };
   }
 }
@@ -847,7 +860,7 @@ export async function fetchSabretoothSentinelId1(): Promise<SentinelId1Result> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "id1 fetch failed",
+      error: failText("id1", e),
     };
   }
 }
@@ -872,7 +885,7 @@ export async function fetchApocalypseStatus(): Promise<ApocalypseStatusResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "apocalypse status fetch failed",
+      error: failText("apocalypse status", e),
     };
   }
 }
@@ -897,7 +910,7 @@ export async function fetchMystiqueVoltage(): Promise<VoltageResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "mystique voltage fetch failed",
+      error: failText("mystique voltage", e),
     };
   }
 }
@@ -922,7 +935,7 @@ export async function fetchMystiqueCurrent(): Promise<CurrentResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "mystique current fetch failed",
+      error: failText("mystique current", e),
     };
   }
 }
@@ -947,7 +960,7 @@ export async function fetchMystiqueFrequency(): Promise<FrequencyResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "mystique frequency fetch failed",
+      error: failText("mystique frequency", e),
     };
   }
 }
@@ -977,7 +990,7 @@ export async function fetchMystiqueEnergy(): Promise<EnergyResult> {
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "mystique energy fetch failed",
+      error: failText("mystique energy", e),
     };
   }
 }
