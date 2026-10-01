@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.38** @ [`878df87`](https://github.com/hcm1989/magneto-api/commit/878df87) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.39** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.42** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8`).
 
 ## What it shows
 
@@ -34,6 +34,12 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Sentinel k2 | `GET /telemetry/sabretooth/sentinel/k2` → `k2` ON\|OFF |
 | Sentinel k3 | `GET /telemetry/sabretooth/sentinel/k3` → `k3` ON\|OFF |
 | Sentinel k4 | `GET /telemetry/sabretooth/sentinel/k4` → `k4` ON\|OFF |
+| Sentinel k5 | `GET /telemetry/sabretooth/sentinel/k5` → `k5` ON\|OFF |
+| Sentinel k6 | `GET /telemetry/sabretooth/sentinel/k6` → `k6` ON\|OFF |
+| Sentinel k7 | `GET /telemetry/sabretooth/sentinel/k7` → `k7` ON\|OFF |
+| Sentinel k8 | `GET /telemetry/sabretooth/sentinel/k8` → `k8` ON\|OFF |
+| Sentinel k9 | `GET /telemetry/sabretooth/sentinel/k9` → `k9` ON\|OFF |
+| Sentinel id1 | `GET /telemetry/sabretooth/sentinel/id1` → `id1` ON\|OFF |
 | Apocalypse status | `GET /telemetry/apocalypse/status` → `status` online\|offline |
 
 Server Components only (`lib/magneto.ts`). Token never reaches the browser (`MAGNETO_API_TOKEN` — never `NEXT_PUBLIC_*`).
@@ -55,6 +61,59 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.42)
+
+Browser **Sentinel k5 / k6 / k7 / k8 / k9 / id1** cards (right after Sentinel k4, before Apocalypse status, matching the API route order) match the Pi curls and `mosquitto_sub` (Helder, Windows). The leaves are frozen at `asteroid-m@44702c4` `contracts/mqtt.md` L112 `qe/asteroid-m/sabretooth/sentinel/k1 … k9` and L113 `qe/asteroid-m/sabretooth/sentinel/id1` (pub only, `ON`\|`OFF`, retain yes, QoS 1). The producer is `sabretooth@56c4e62` (live16, `ENABLE_SENTINEL=1`). The routes are served by magneto-api v0.41 @ `20ce21c`. Labels are neutral because the contract does not say what K5–K9 / ID1 physically are. With v0.42 every Sentinel leaf in the freeze has a web card.
+
+k5–k9 and id1 bench-proven by Helder 21 Sep 2026 on live16 (P10–P25 matched silk; chip B silk P18–P25 per sabretooth `6556a1e`; sabretooth#11 `ac73420`, #12 `9d4cfe3`) and Helder v0.41 Pi prove, 1 Oct 2026 (incl. ID1 P25 flip); served by the API from v0.41, shown in web from v0.42.
+
+| Card | PCF8575 pin (all moved by `ac73420`) |
+| --- | --- |
+| Sentinel k5 | chip A 0x20 P11 (A9) |
+| Sentinel k6 | chip A 0x20 P10 (A8) |
+| Sentinel k7 | chip B 0x21 P18 (B0) |
+| Sentinel k8 | chip B 0x21 P19 (B1) |
+| Sentinel k9 | chip B 0x21 P20 (B2) |
+| Sentinel id1 | chip B 0x21 P25 (B7) |
+
+Inputs are active-LOW (asserted → `ON`). The chip B cards (k7, k8, k9, id1) show `no sentinel <leaf> yet (FastAPI 503)` if 0x21 is absent (firmware soft-fail; the API never gets a value).
+
+```bash
+git pull && npm install && npm run dev        # .env.local unchanged; open http://localhost:3000
+# (or: npm run build && npm run start)
+for n in k5 k6 k7 k8 k9 id1; do
+  curl -sS -H "Authorization: Bearer $MAGNETO_API_TOKEN" \
+    http://192.168.68.109:8000/telemetry/sabretooth/sentinel/$n; echo
+done
+# Git Bash, or curl.exe in PowerShell. Source check on the Pi:
+#   mosquitto_sub -h 192.168.68.109 -p 1883 -v -t 'qe/asteroid-m/sabretooth/sentinel/k5' -C 1   (and k6 … k9, id1)
+#   (add -u "$MQTT_USER" -P "$MQTT_PASSWORD" if the broker needs auth; placeholders)
+```
+
+- 33 cards, in this order: FastAPI /health, Mystique power / voltage / current / frequency / energy, Sabretooth status, Sabretooth DHT, Sentinel door / manual / auto / cmd_230v, Sentinel d1 … d9, Sentinel kb (#22), Sentinel k1 … k4 (#23–#26), **Sentinel k5 (#27)**, **Sentinel k6 (#28)**, **Sentinel k7 (#29)**, **Sentinel k8 (#30)**, **Sentinel k9 (#31)**, **Sentinel id1 (#32)**, Apocalypse status (#33, last).
+- Tab title and h1 read `Magneto — v0.42`; the subtitle cites magneto-api v0.41 @ 20ce21c and web v0.42.
+- Each new card equals its curl and its `mosquitto_sub` payload (ON green, OFF red).
+- Optional one-at-a-time flips: K5 (P11), K6 (P10), K7 (P18), K8 (P19), K9 (P20), ID1 (P25), refreshing after each (there's no auto-refresh). Only that card, its curl and its `mosquitto_sub` flip.
+- 401: wrong `MAGNETO_API_TOKEN` in `.env.local` + **restart** `npm run dev` → all 32 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, FastAPI /health stays `ok`; restore it.
+- Regression: the 27 existing cards still match their Pi curls.
+
+| Case | Sentinel k5 (k6–k9 same with the name changed) | Sentinel id1 |
+| --- | --- | --- |
+| 200 ON | `ON` (green `#6ee7a8`) | `ON` (green) |
+| 200 OFF | `OFF` (red `#f0a8a8`) | `OFF` (red) |
+| 503 | `no sentinel k5 yet (FastAPI 503)` | `no sentinel id1 yet (FastAPI 503)` |
+| 401 | `unauthorized (check MAGNETO_API_TOKEN)` | same |
+| other HTTP (incl. 500 if the Pi's token is unset) | `k5 HTTP <n>` | `id1 HTTP <n>` |
+| invalid payload (not `ON`/`OFF`) | `invalid k5 payload` | `invalid id1 payload` |
+| token missing | `MAGNETO_API_TOKEN is not set` | same |
+| unreachable | fetch error message (Node: `fetch failed`), fallback `k5 fetch failed` | fallback `id1 fetch failed` |
+
+Errors in red (`#f0a8a8`); one failing card never breaks the others. There is no loading state: the page is server-rendered and appears only after all 33 fetches finish (no fetch timeout). No staleness: a 503 only means the value was never cached since the API started.
+
+## Out of scope (v0.42)
+
+magneto-api / contract / MQTT / desktop / HA / firmware changes; K-contactors; layout or grid changes (33 cards in one column; `app/layout.tsx` title untouched); auto-refresh; loading UI, fetch timeout or staleness TTL; physical label meanings (what K5–K9 / ID1 are is undocumented); telling a chip-B-absent 503 apart from "not yet published"; a clearer message for the API's 500 when the Pi token is unset; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile, `package.json` version.
 
 ## Ready-when (v0.39)
 
@@ -105,7 +164,7 @@ Errors in red (`#f0a8a8`); one failing card never breaks the others. There is no
 
 ## Out of scope (v0.39)
 
-magneto-api / contract / MQTT / desktop / HA / firmware changes; Sentinel k5–k9, id1, K-contactors; layout or grid changes (27 cards in one column; `app/layout.tsx` title untouched); auto-refresh; loading UI, fetch timeout or staleness TTL; physical label meanings (what K1–K4 drive is undocumented); bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile, `package.json` version.
+magneto-api / contract / MQTT / desktop / HA / firmware changes; Sentinel k5–k9, id1, K-contactors (k5–k9 / id1 shown from v0.42); layout or grid changes (27 cards in one column; `app/layout.tsx` title untouched); auto-refresh; loading UI, fetch timeout or staleness TTL; physical label meanings (what K1–K4 drive is undocumented); bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile, `package.json` version.
 
 ## Ready-when (v0.36)
 
@@ -145,7 +204,7 @@ Errors in red (`#f0a8a8`); one failing card never breaks the others. There is no
 
 ## Out of scope (v0.36)
 
-magneto-api / contract / MQTT / desktop / HA / firmware changes; k1–k9, id1, K-contactors (k1–k4 served from v0.39); layout or grid changes (23 cards in one column); auto-refresh; loading UI or fetch timeout; physical label meanings; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile, `package.json` version.
+magneto-api / contract / MQTT / desktop / HA / firmware changes; k1–k9, id1, K-contactors (k1–k4 served from v0.39, k5–k9 / id1 shown from v0.42); layout or grid changes (23 cards in one column); auto-refresh; loading UI or fetch timeout; physical label meanings; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile, `package.json` version.
 
 ## Ready-when (v0.33)
 
@@ -184,7 +243,7 @@ Errors in red (`#f0a8a8`); one failing card never breaks the others. There is no
 
 ## Out of scope (v0.33)
 
-magneto-api / contract / MQTT / desktop / HA / firmware changes; d8, d9, k1–k9, id1 (d8/d9 served from v0.36; k1–k4 from v0.39); layout or grid changes (21 cards in one column); auto-refresh; loading UI or fetch timeout; physical label meanings; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile.
+magneto-api / contract / MQTT / desktop / HA / firmware changes; d8, d9, k1–k9, id1 (d8/d9 served from v0.36; k1–k4 from v0.39; k5–k9 / id1 shown from v0.42); layout or grid changes (21 cards in one column); auto-refresh; loading UI or fetch timeout; physical label meanings; bot install on Windows or touching the Pi. Kept as-is: no `server-only` guard, no lockfile.
 
 ## Ready-when (v0.30)
 
@@ -225,7 +284,7 @@ Errors in red (`#f0a8a8`); one failing card never breaks the others. No stalenes
 
 ## Out of scope (v0.30)
 
-magneto-api / contract / MQTT / desktop / HA / firmware changes; other Sentinel leaves (d5–d9, kb, k1–k9, id1; d5–d9/kb since served, k1–k4 from v0.39); auto-refresh / polling; physical label meanings; layout regrouping; bot install on Windows or touching the Pi. Kept as-is: no fetch timeout, no `server-only` guard, no lockfile.
+magneto-api / contract / MQTT / desktop / HA / firmware changes; other Sentinel leaves (d5–d9, kb, k1–k9, id1; d5–d9/kb since served, k1–k4 from v0.39, k5–k9 / id1 shown from v0.42); auto-refresh / polling; physical label meanings; layout regrouping; bot install on Windows or touching the Pi. Kept as-is: no fetch timeout, no `server-only` guard, no lockfile.
 
 ## Ready-when (v0.27)
 

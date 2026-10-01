@@ -25,6 +25,12 @@ import {
   fetchSabretoothSentinelK2,
   fetchSabretoothSentinelK3,
   fetchSabretoothSentinelK4,
+  fetchSabretoothSentinelK5,
+  fetchSabretoothSentinelK6,
+  fetchSabretoothSentinelK7,
+  fetchSabretoothSentinelK8,
+  fetchSabretoothSentinelK9,
+  fetchSabretoothSentinelId1,
   fetchSabretoothSentinelKb,
   fetchSabretoothSentinelManual,
   fetchSabretoothStatus,
@@ -32,7 +38,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.39" };
+export const metadata: Metadata = { title: "Magneto — v0.42" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -73,6 +79,12 @@ export default async function HomePage() {
     k2,
     k3,
     k4,
+    k5,
+    k6,
+    k7,
+    k8,
+    k9,
+    id1,
     apocalypseStatus,
     voltage,
     current,
@@ -101,6 +113,12 @@ export default async function HomePage() {
       fetchSabretoothSentinelK2(),
       fetchSabretoothSentinelK3(),
       fetchSabretoothSentinelK4(),
+      fetchSabretoothSentinelK5(),
+      fetchSabretoothSentinelK6(),
+      fetchSabretoothSentinelK7(),
+      fetchSabretoothSentinelK8(),
+      fetchSabretoothSentinelK9(),
+      fetchSabretoothSentinelId1(),
       fetchApocalypseStatus(),
       fetchMystiqueVoltage(),
       fetchMystiqueCurrent(),
@@ -111,12 +129,12 @@ export default async function HomePage() {
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.39
+        Magneto — v0.42
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.38 @ 878df87 ·
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.41 @ 20ce21c ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.39)
+        web v0.42)
       </p>
 
       <section style={card}>
@@ -525,6 +543,108 @@ export default async function HomePage() {
           </p>
         ) : (
           <p style={{ margin: 0, color: "#f0a8a8" }}>{k4.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel k5</h2>
+        {k5.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: k5.k5 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {k5.k5}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{k5.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel k6</h2>
+        {k6.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: k6.k6 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {k6.k6}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{k6.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel k7</h2>
+        {k7.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: k7.k7 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {k7.k7}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{k7.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel k8</h2>
+        {k8.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: k8.k8 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {k8.k8}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{k8.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel k9</h2>
+        {k9.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: k9.k9 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {k9.k9}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{k9.error}</p>
+        )}
+      </section>
+
+      <section style={card}>
+        <h2 style={label}>Sentinel id1</h2>
+        {id1.ok ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "1.35rem",
+              color: id1.id1 === "ON" ? "#6ee7a8" : "#f0a8a8",
+            }}
+          >
+            {id1.id1}
+          </p>
+        ) : (
+          <p style={{ margin: 0, color: "#f0a8a8" }}>{id1.error}</p>
         )}
       </section>
 
