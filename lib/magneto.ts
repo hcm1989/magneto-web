@@ -87,6 +87,24 @@ export type SentinelK3Result =
 export type SentinelK4Result =
   | { ok: true; k4: "ON" | "OFF" }
   | { ok: false; error: string };
+export type SentinelK5Result =
+  | { ok: true; k5: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK6Result =
+  | { ok: true; k6: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK7Result =
+  | { ok: true; k7: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK8Result =
+  | { ok: true; k8: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelK9Result =
+  | { ok: true; k9: "ON" | "OFF" }
+  | { ok: false; error: string };
+export type SentinelId1Result =
+  | { ok: true; id1: "ON" | "OFF" }
+  | { ok: false; error: string };
 
 export type ApocalypseStatusResult =
   | { ok: true; status: "online" | "offline" }
@@ -680,6 +698,156 @@ export async function fetchSabretoothSentinelK4(): Promise<SentinelK4Result> {
     return {
       ok: false,
       error: e instanceof Error ? e.message : "k4 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK5(): Promise<SentinelK5Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k5");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k5 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k5 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k5?: string };
+    if (data.k5 !== "ON" && data.k5 !== "OFF") {
+      return { ok: false, error: "invalid k5 payload" };
+    }
+    return { ok: true, k5: data.k5 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k5 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK6(): Promise<SentinelK6Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k6");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k6 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k6 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k6?: string };
+    if (data.k6 !== "ON" && data.k6 !== "OFF") {
+      return { ok: false, error: "invalid k6 payload" };
+    }
+    return { ok: true, k6: data.k6 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k6 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK7(): Promise<SentinelK7Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k7");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k7 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k7 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k7?: string };
+    if (data.k7 !== "ON" && data.k7 !== "OFF") {
+      return { ok: false, error: "invalid k7 payload" };
+    }
+    return { ok: true, k7: data.k7 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k7 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK8(): Promise<SentinelK8Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k8");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k8 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k8 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k8?: string };
+    if (data.k8 !== "ON" && data.k8 !== "OFF") {
+      return { ok: false, error: "invalid k8 payload" };
+    }
+    return { ok: true, k8: data.k8 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k8 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelK9(): Promise<SentinelK9Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/k9");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel k9 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `k9 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { k9?: string };
+    if (data.k9 !== "ON" && data.k9 !== "OFF") {
+      return { ok: false, error: "invalid k9 payload" };
+    }
+    return { ok: true, k9: data.k9 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "k9 fetch failed",
+    };
+  }
+}
+
+export async function fetchSabretoothSentinelId1(): Promise<SentinelId1Result> {
+  try {
+    const res = await bearerFetch("/telemetry/sabretooth/sentinel/id1");
+    if (res.status === 503) {
+      return { ok: false, error: "no sentinel id1 yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `id1 HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { id1?: string };
+    if (data.id1 !== "ON" && data.id1 !== "OFF") {
+      return { ok: false, error: "invalid id1 payload" };
+    }
+    return { ok: true, id1: data.id1 };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "id1 fetch failed",
     };
   }
 }
