@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.48** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.51** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d`).
 
 ## What it shows
 
@@ -61,6 +61,30 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.51)
+
+**Amber stale display on the 6 periodic cards.** magneto-api v0.50 @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) answers **HTTP 504** `{"detail":"<leaf> stale: …"}` when a periodic value is older than `MAGNETO_STALE_TTL_S` (default 30 s) or has only been seen as a retained value since the API started. This applies only to Mystique power / voltage / current / frequency / energy and Sabretooth DHT. Before v0.51 these cards showed a red `… HTTP 504`. Now `lib/magneto.ts` (`staleText`) reads the 504 body and shows the API `detail` verbatim, only if it is a string that starts with `<leaf> stale: ` and is at most 160 characters. Otherwise it shows `<leaf> stale (HTTP 504)`. The result carries `stale: true`, and `app/page.tsx` colours that text amber `#f0d78c` (the colour the door card already uses for OPEN) instead of red `#f0a8a8`. Leaves: `power_w`, `voltage_v`, `current_a`, `frequency_hz`, `energy_wh`, `dht`. Reading the body is still bounded by the v0.48 5 s timeout. Tab title and h1 read `Magneto — v0.51`; the subtitle cites magneto-api v0.50 @ 0d6f48d and web v0.51. No new dependency.
+
+| API answer on the 6 periodic routes | Card text | Colour |
+| --- | --- | --- |
+| 200 | value (unchanged) | unchanged |
+| 504 with a valid detail | verbatim, e.g. `power_w stale: last update 42 s ago (ttl 30 s)`, `dht stale: retained value, age unknown (ttl 30 s)` | amber `#f0d78c` |
+| 504 with a non-JSON / empty body, non-string detail, wrong leaf, > 160 chars, or body read timed out | `<leaf> stale (HTTP 504)`, e.g. `power_w stale (HTTP 504)` | amber `#f0d78c` |
+| 503 / 401 / other HTTP / invalid payload / timeout / fetch failed | unchanged | red `#f0a8a8` |
+
+The other 27 cards (`/health`, Sabretooth status, the 24 Sentinel cards, Apocalypse status) are unchanged, including how they show a 504 (`status HTTP 504`, red). The detail is rendered as React text (escaped), never as HTML.
+
+```bash
+git pull && npm install && npm run dev          # open http://localhost:3000
+```
+
+- Normal: all 33 cards as before; tab title and h1 read `Magneto — v0.51`.
+- Stale (Helder, temporary, on the Pi): add `MAGNETO_STALE_TTL_S=5` to `/etc/magneto-api.env` and restart magneto-api. Reload right away: the 6 periodic cards show amber `…stale: retained value, age unknown (ttl 5 s)`. Reloading over the next minute alternates between values and amber `…stale: last update N s ago (ttl 5 s)`, because Mystique/DHT publish less often than every 5 s. The other 27 cards do not change. Then **remove the line** and restart again: all values return after about 10 s.
+
+## Out of scope (v0.51)
+
+magneto-api / contract / MQTT / desktop / HA / firmware changes; the other 27 cards; layout, groups, order; showing the last value next to the stale text (the API sends none with a 504); auto-refresh; new dependencies, lockfile, `package.json` version (still 0.12.0); bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.48)
 
