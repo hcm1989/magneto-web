@@ -38,7 +38,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.48" };
+export const metadata: Metadata = { title: "Magneto — v0.51" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -143,12 +143,12 @@ export default async function HomePage() {
     <main style={{ maxWidth: 1760, margin: "0 auto", padding: "3rem 1.25rem" }}>
       <style>{GRID_CSS}</style>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.48
+        Magneto — v0.51
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.41 @ 20ce21c ·
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.50 @ 0d6f48d ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.48)
+        web v0.51)
       </p>
 
       <div className="mg-group" role="group" aria-label="Health">
@@ -178,7 +178,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>W</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{power.error}</p>
+          <p style={{ margin: 0, color: power.stale ? "#f0d78c" : "#f0a8a8" }}>{power.error}</p>
         )}
       </section>
 
@@ -190,7 +190,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>V</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{voltage.error}</p>
+          <p style={{ margin: 0, color: voltage.stale ? "#f0d78c" : "#f0a8a8" }}>{voltage.error}</p>
         )}
       </section>
 
@@ -202,7 +202,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>A</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{current.error}</p>
+          <p style={{ margin: 0, color: current.stale ? "#f0d78c" : "#f0a8a8" }}>{current.error}</p>
         )}
       </section>
 
@@ -214,7 +214,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>Hz</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{frequency.error}</p>
+          <p style={{ margin: 0, color: frequency.stale ? "#f0d78c" : "#f0a8a8" }}>{frequency.error}</p>
         )}
       </section>
 
@@ -226,7 +226,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>kWh</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{energy.error}</p>
+          <p style={{ margin: 0, color: energy.stale ? "#f0d78c" : "#f0a8a8" }}>{energy.error}</p>
         )}
       </section>
 
@@ -263,7 +263,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>%</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{dht.error}</p>
+          <p style={{ margin: 0, color: dht.stale ? "#f0d78c" : "#f0a8a8" }}>{dht.error}</p>
         )}
       </section>
 

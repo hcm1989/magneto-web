@@ -10,7 +10,7 @@ export type HealthResult =
 
 export type PowerResult =
   | { ok: true; power_w: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; stale?: true };
 
 export type SabretoothStatusResult =
   | { ok: true; status: "online" | "offline" }
@@ -18,7 +18,7 @@ export type SabretoothStatusResult =
 
 export type SabretoothDhtResult =
   | { ok: true; temperature_c: number; humidity_pct: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; stale?: true };
 
 export type SentinelDoorResult =
   | { ok: true; door: "OPEN" | "CLOSED" }
@@ -112,19 +112,19 @@ export type ApocalypseStatusResult =
 
 export type VoltageResult =
   | { ok: true; voltage_v: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; stale?: true };
 
 export type CurrentResult =
   | { ok: true; current_a: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; stale?: true };
 
 export type FrequencyResult =
   | { ok: true; frequency_hz: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; stale?: true };
 
 export type EnergyResult =
   | { ok: true; energy_kwh: number; energy_wh: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; stale?: true };
 
 function baseUrl(): string {
   return (process.env.MAGNETO_API_BASE_URL || "http://192.168.68.109:8000").replace(
@@ -147,6 +147,23 @@ function failText(label: string, e: unknown): string {
     return e.message;
   }
   return `${label} fetch failed`;
+}
+
+// v0.51: magneto-api v0.50 (0d6f48d) answers 504 {"detail":"<leaf> stale: ..."} on the 6 periodic routes.
+// Show that detail verbatim only if it has the expected leaf prefix and a sane length; else a fixed fallback.
+const STALE_DETAIL_MAX = 160;
+
+async function staleText(res: Response, leaf: string): Promise<string> {
+  try {
+    const data = (await res.json()) as { detail?: unknown };
+    const d = data.detail;
+    if (typeof d === "string" && d.startsWith(`${leaf} stale: `) && d.length <= STALE_DETAIL_MAX) {
+      return d;
+    }
+  } catch {
+    // unparseable or unreadable body: fall through to the fixed text
+  }
+  return `${leaf} stale (HTTP 504)`;
 }
 
 export async function fetchHealth(): Promise<HealthResult> {
@@ -188,6 +205,9 @@ export async function fetchMystiquePower(): Promise<PowerResult> {
     }
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "power_w") };
     }
     if (!res.ok) {
       return { ok: false, error: `power HTTP ${res.status}` };
@@ -238,6 +258,9 @@ export async function fetchSabretoothDht(): Promise<SabretoothDhtResult> {
     }
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "dht") };
     }
     if (!res.ok) {
       return { ok: false, error: `dht HTTP ${res.status}` };
@@ -899,6 +922,9 @@ export async function fetchMystiqueVoltage(): Promise<VoltageResult> {
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "voltage_v") };
+    }
     if (!res.ok) {
       return { ok: false, error: `mystique voltage HTTP ${res.status}` };
     }
@@ -923,6 +949,9 @@ export async function fetchMystiqueCurrent(): Promise<CurrentResult> {
     }
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "current_a") };
     }
     if (!res.ok) {
       return { ok: false, error: `mystique current HTTP ${res.status}` };
@@ -949,6 +978,9 @@ export async function fetchMystiqueFrequency(): Promise<FrequencyResult> {
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "frequency_hz") };
+    }
     if (!res.ok) {
       return { ok: false, error: `mystique frequency HTTP ${res.status}` };
     }
@@ -973,6 +1005,9 @@ export async function fetchMystiqueEnergy(): Promise<EnergyResult> {
     }
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "energy_wh") };
     }
     if (!res.ok) {
       return { ok: false, error: `mystique energy HTTP ${res.status}` };
