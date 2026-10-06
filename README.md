@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.51** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.52** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38`).
 
 ## What it shows
 
@@ -61,6 +61,30 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.52)
+
+**12 s auto-refresh, never overlapping, paused when hidden.** The new client component `app/auto-refresh.tsx` (rendered as `<AutoRefresh />` in `app/page.tsx`, it outputs no markup) calls `router.refresh()` inside `startTransition`. Next re-runs the server page (`force-dynamic`, `no-store`), so the 33 cards are fetched again on the server with the server-only token in `lib/magneto.ts`, and React swaps the result in place (scroll position is kept). The browser only talks to this Next server, never to the FastAPI. The next refresh is scheduled **12 s after the previous render finished** (`setTimeout` chain on `isPending` from `useTransition`), so two refreshes never run at the same time. While the tab is hidden nothing is scheduled; when it becomes visible again the page refreshes at once and the chain resumes. The interval is a fixed constant (`AUTO_REFRESH_MS = 12_000`). Why 12 s: Mystique/DHT publish about every 10 s and magneto-api v0.50 marks a value stale after `MAGNETO_STALE_TTL_S` (default 30 s); 12 s is under half the TTL and not a multiple of the 10 s publish cadence, so the cards never lock onto one phase of the publish cycle. Each refresh is 33 GETs to the Pi (about 2.75 requests/s per open visible tab). Manual refresh is still the browser reload (F5), which also restarts the 12 s timer; there is no Refresh button. Card markup, texts and colours are byte-identical to v0.51 for any single load. Tab title and h1 read `Magneto — v0.52`; the subtitle cites web v0.52. No new dependency (`next/navigation`, `react`).
+
+| Situation | Behaviour |
+| --- | --- |
+| Tab visible, idle | next refresh 12 s after the previous one finished |
+| Refresh in flight (normally ms; at most the 5 s fetch timeout) | no timer armed; the next one is scheduled when it finishes |
+| F5 | normal reload; the 12 s timer starts again after it |
+| Tab hidden | paused; back in view → refresh at once, then every 12 s |
+| Pi API slow or down | cards show the existing `<label> timeout` / errors; auto-refresh continues |
+| Next server stopped (`npm run dev` ended) | the open tab shows the browser's "can't be reached" page after the next tick; reload once the server is back |
+
+```bash
+git pull && npm install && npm run dev          # open http://localhost:3000 and leave it alone
+```
+
+- Tab title and h1 read `Magneto — v0.52`; the cards keep updating by themselves.
+- Stale (Helder, temporary, on the Pi): add `MAGNETO_STALE_TTL_S=5` to `/etc/magneto-api.env` and restart magneto-api. **Without pressing F5**, watch for 1–2 minutes: the 6 Mystique/DHT cards switch between values and amber `…stale: last update N s ago (ttl 5 s)` on their own, roughly every 12 s, in runs of a few cycles. The other 27 cards do not change. Optional: switch to another tab for about 30 s and back: the cards update at once. Then **remove the line** and restart magneto-api again: without any click, all values return within about 10–25 s.
+
+## Out of scope (v0.52)
+
+magneto-api / contract / MQTT / desktop / HA / firmware changes; `lib/magneto.ts`; card markup, texts, colours, layout; a Refresh button; an "auto-refresh · last updated" indicator; a configurable interval; per-card refresh or streaming; retries or backoff; new dependencies, lockfile, `package.json` version (still 0.12.0); bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.51)
 
