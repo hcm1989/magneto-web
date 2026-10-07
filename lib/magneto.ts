@@ -299,6 +299,45 @@ export async function fetchMystiquePowerHistory(): Promise<PowerHistoryResult> {
 }
 
 
+
+
+export type MagnetoEvent = {
+  t: number;
+  key: string;
+  state: string;
+  dur_s?: number;
+};
+
+export type EventsResult =
+  | { ok: true; boot_t: number; events: MagnetoEvent[] }
+  | { ok: false; error: string; empty?: true };
+
+export async function fetchEvents(limit = 200): Promise<EventsResult> {
+  try {
+    const q = Number.isFinite(limit) ? `?limit=${Math.max(1, Math.min(200, Math.floor(limit)))}` : "";
+    const res = await bearerFetch(`/events${q}`);
+    if (res.status === 503) {
+      return { ok: false, error: "no events yet (FastAPI 503)", empty: true };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `events HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as {
+      boot_t?: number;
+      events?: MagnetoEvent[];
+    };
+    if (typeof data.boot_t !== "number" || !Array.isArray(data.events)) {
+      return { ok: false, error: "invalid events payload" };
+    }
+    return { ok: true, boot_t: data.boot_t, events: data.events };
+  } catch (e) {
+    return { ok: false, error: failText("events", e) };
+  }
+}
+
 export async function fetchSabretoothStatus(): Promise<SabretoothStatusResult> {
   try {
     const res = await bearerFetch("/telemetry/sabretooth/status");

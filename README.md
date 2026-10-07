@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.69** (pattern v0.66 `1d8138e` / v0.65 `edeb93b` / v0.64 `286314e` / v0.63 `bd3211d` / v0.62 `7d0c3f2` / v0.61 `463228c` / v0.60 `a440960` / v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.70** (pattern v0.66 `1d8138e` / v0.65 `edeb93b` / v0.64 `286314e` / v0.63 `bd3211d` / v0.62 `7d0c3f2` / v0.61 `463228c` / v0.60 `a440960` / v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
 
 ## What it shows
 
@@ -10,6 +10,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | --- | --- |
 | Mission strip | MQTT · Mystique · Sabretooth · Sentinel · Apocalypse (order v0.64; MQTT←`/health` · Mystique←power · Sabretooth←status · Sentinel←24 ok-count · Apocalypse←status; no extra GETs) |
 | Health | `GET /health` |
+| Events (timeline) | `GET /events` (display-only group last) |
 | Mystique watts | `GET /telemetry/mystique/power` |
 | Mystique voltage | `GET /telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V |
 | Mystique current | `GET /telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A |
@@ -62,6 +63,14 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.70)
+
+**Black-box event timeline.** Fetches `GET /events` (api v0.70). Quiet `Events` MgGroup last (after Apocalypse). Pairs down/stale/offline with up/fresh/online; Lisbon `HH:MM` (+ date if not today PT). Summary: quiet · since HH:MM (collapsed) when no fault in the last hour; otherwise `N faults · 1h` open, untinted. Display-only: not in strip, ticker, groupSum, Sentinel, silent, or other groups' collapse. Titles → v0.70; package stays 0.12.0.
+
+## Out of scope (v0.70)
+
+Desktop / MQTT / firmware / HA; counting Events in groupSum or strip lights; version bumps (still 0.12.0); bot install or touching the Pi.
 
 ## Ready-when (v0.69)
 
