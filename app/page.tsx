@@ -40,7 +40,7 @@ import { MgGroup, MissionStrip } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.63" };
+export const metadata: Metadata = { title: "Magneto — v0.64" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -141,10 +141,11 @@ function missionLights(
     };
   }
 
+  // v0.64 order matches card stack (Sentinel inserted by caller before Apocalypse)
   return [
     mqtt,
-    deviceStatus("Sabretooth", sabre),
     mystique,
+    deviceStatus("Sabretooth", sabre),
     deviceStatus("Apocalypse", apo),
   ];
 }
@@ -244,9 +245,19 @@ export default async function HomePage() {
     return { name: "Sentinel", color, value, title: value };
   }
 
+  // v0.64 strip order: MQTT · Mystique · Sabretooth · Sentinel · Apocalypse
+  const [mqttL, mystiqueL, sabreL, apoL] = missionLights(
+    health,
+    sabreStatus,
+    power,
+    apocalypseStatus,
+  );
   const lights = [
-    ...missionLights(health, sabreStatus, power, apocalypseStatus),
+    mqttL,
+    mystiqueL,
+    sabreL,
     sentinelRollup(sentinelCards),
+    apoL,
   ];
   // v0.58/v0.62: silent only when all strip lights are pure green (five from v0.62)
   const silent = lights.every((L) => L.color === C_GREEN);
@@ -293,15 +304,15 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.63
+        Magneto — v0.64
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.63)
+        web v0.64)
       </p>
 
-      {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click→force-open group + scroll). */}
+      {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order MQTT·Mystique·Sabretooth·Sentinel·Apocalypse). */}
       <MissionStrip lights={lights} />
 
       {/* v0.57 dim cockpit: opacity 0.45 when health.mqtt === "down"; strip stays outside. */}
