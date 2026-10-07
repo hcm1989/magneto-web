@@ -39,7 +39,7 @@ import AutoRefresh from "./auto-refresh";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.56" };
+export const metadata: Metadata = { title: "Magneto — v0.57" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -60,6 +60,7 @@ const label: CSSProperties = {
 // <640 / 640 / 1024 / 1440 / 1920 px). Row spacing comes from card.marginBottom.
 // Keep this string free of ">", "&" and quotes (rendered as raw <style> text).
 const GRID_CSS = [
+  "#cockpit-cards.dim { opacity: 0.45; }",
   ".mg-group { margin-bottom: 1.5rem; }",
   ".mg-group-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.5; margin: 0 0 0.6rem; }",
   ".mg-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; }",
@@ -202,12 +203,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.56
+        Magneto — v0.57
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.56)
+        web v0.57)
       </p>
 
       {/* v0.56 mission strip: derived from health / sabretooth status / mystique power / apocalypse status (no extra GETs). */}
@@ -274,6 +275,11 @@ export default async function HomePage() {
         ))}
       </div>
 
+      {/* v0.57 dim cockpit: opacity 0.45 when health.mqtt === "down"; strip stays outside. */}
+      <div
+        id="cockpit-cards"
+        className={health.ok && health.mqtt === "down" ? "dim" : undefined}
+      >
       <div className="mg-group" role="group" aria-label="Health">
       <div className="mg-group-title">Health</div>
       <div className="mg-grid">
@@ -824,6 +830,7 @@ export default async function HomePage() {
           <p style={{ margin: 0, color: "#f0a8a8" }}>{apocalypseStatus.error}</p>
         )}
       </section>
+      </div>
       </div>
       </div>
     </main>
