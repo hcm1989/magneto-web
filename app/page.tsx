@@ -8,6 +8,7 @@ import {
   fetchMystiqueFrequency,
   fetchMystiquePower,
   fetchMystiquePowerHistory,
+  fetchEvents,
   fetchMystiqueVoltage,
   fetchSabretoothDht,
   fetchSabretoothSentinelAuto,
@@ -41,7 +42,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.69" };
+export const metadata: Metadata = { title: "Magneto — v0.70" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -173,6 +174,98 @@ function powerSparklineSvg(
 /** v0.68: group header summary text + tone. err/stale > waiting > ok. */
 type CardLike = { ok: boolean; error?: string; stale?: boolean };
 type GroupSum = { text: string; tone: SumTone };
+
+
+/** v0.70: Lisbon wall clock for event lines (HH:MM; date prefix if not today PT). */
+function formatLisbonTime(epochSec: number, nowMs = Date.now()): string {
+  const d = new Date(epochSec * 1000);
+  const tz = "Europe/Lisbon";
+  const hm = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+  const dayFmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    day: "2-digit",
+    month: "short",
+  });
+  const today = dayFmt.format(new Date(nowMs));
+  const that = dayFmt.format(d);
+  if (today === that) return hm;
+  return `${that} ${hm}`;
+}
+
+function formatDur(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return "<1 min";
+  const mins = Math.floor(s / 60);
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+const EVENT_KEY_LABEL: Record<string, string> = {
+  mqtt: "mqtt",
+  power_w: "Mystique power",
+  voltage_v: "Mystique voltage",
+  current_a: "Mystique current",
+  frequency_hz: "Mystique frequency",
+  energy_wh: "Mystique energy",
+  dht: "DHT",
+  sabretooth: "Sabretooth",
+  apocalypse: "Apocalypse",
+};
+
+type MagnetoEv = { t: number; key: string; state: string; dur_s?: number };
+
+/** Pair down/stale/offline with following up/fresh/online (newest first), max 20 lines. */
+function pairEventLines(events: MagnetoEv[], nowMs = Date.now()): string[] {
+  const bad = new Set(["down", "stale", "offline"]);
+  const goodFor: Record<string, string> = {
+    down: "up",
+    stale: "fresh",
+    offline: "online",
+  };
+  const used = new Set<number>();
+  const lines: string[] = [];
+  // Newest-first: only emit from fault events; attach newer recovery if present.
+  for (let i = 0; i < events.length && lines.length < 20; i++) {
+    const e = events[i];
+    if (!bad.has(e.state)) continue;
+    const label = EVENT_KEY_LABEL[e.key] ?? e.key;
+    const t0 = formatLisbonTime(e.t, nowMs);
+    const want = goodFor[e.state];
+    let pairIdx = -1;
+    for (let j = 0; j < i; j++) {
+      if (used.has(j)) continue;
+      const p = events[j];
+      if (p.key === e.key && p.state === want) {
+        pairIdx = j;
+        break;
+      }
+    }
+    if (pairIdx >= 0) {
+      used.add(i);
+      used.add(pairIdx);
+      const p = events[pairIdx];
+      const t1 = formatLisbonTime(p.t, nowMs);
+      const dur =
+        typeof p.dur_s === "number" ? formatDur(p.dur_s) : formatDur(p.t - e.t);
+      const endWord =
+        e.state === "down" ? "up" : e.state === "stale" ? "fresh" : "online";
+      lines.push(`${t0} ${label} ${e.state} · ${t1} ${endWord} (${dur})`);
+    } else {
+      used.add(i);
+      const ongoing = formatDur(nowMs / 1000 - e.t);
+      lines.push(`${t0} ${label} ${e.state} · ongoing ${ongoing}`);
+    }
+  }
+  return lines;
+}
+
 
 function groupSum(
   cards: CardLike[],
@@ -340,6 +433,7 @@ export default async function HomePage() {
     current,
     frequency,
     energy,
+    eventsResult,
   ] = await Promise.all([
       fetchHealth(),
       fetchMystiquePower(),
@@ -375,6 +469,7 @@ export default async function HomePage() {
       fetchMystiqueCurrent(),
       fetchMystiqueFrequency(),
       fetchMystiqueEnergy(),
+      fetchEvents(),
     ]);
 
   const sentinelCards = [
@@ -507,6 +602,40 @@ export default async function HomePage() {
   const sentinelSum = sentinelGS.text;
   const apoSum = apoGS.text;
 
+
+  // v0.70 Events — display-only (not in strip / ticker / groupSum / silent / collapse of others)
+  const nowMs = Date.now();
+  let eventsClear = true;
+  let eventsSum = "no events yet";
+  let eventsTone: SumTone = "grey";
+  let eventLines: string[] = [];
+  if (!eventsResult.ok) {
+    if (eventsResult.empty) {
+      eventsClear = true;
+      eventsSum = "no events yet";
+      eventsTone = "grey";
+    } else {
+      eventsClear = true;
+      eventsSum = eventsResult.error;
+      eventsTone = "grey";
+    }
+  } else {
+    eventLines = pairEventLines(eventsResult.events, nowMs);
+    const faultStates = new Set(["down", "stale", "offline"]);
+    const recentFaults = eventsResult.events.filter(
+      (e) => faultStates.has(e.state) && nowMs / 1000 - e.t <= 3600,
+    );
+    if (recentFaults.length === 0) {
+      eventsClear = true;
+      eventsSum = `quiet · since ${formatLisbonTime(eventsResult.boot_t, nowMs)}`;
+      eventsTone = "grey";
+    } else {
+      eventsClear = false;
+      eventsSum = `${recentFaults.length} fault${recentFaults.length === 1 ? "" : "s"} · 1h`;
+      eventsTone = "plain";
+    }
+  }
+
   return (
     <main
       className={silent ? "silent-cockpit" : undefined}
@@ -515,12 +644,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.69
+        Magneto — v0.70
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.69)
+        web v0.70)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -1111,7 +1240,26 @@ export default async function HomePage() {
       </section>
       </div>
       </MgGroup>
+
+      {/* v0.70 Events — display-only (not in strip / ticker / groupSum / silent). */}
+      <MgGroup label="Events" clear={eventsClear} sum={eventsSum} tone={eventsTone}>
+      <div className="mg-grid">
+      <section style={{ ...card, marginBottom: 0 }}>
+        <h2 style={label}>Event timeline</h2>
+        {eventLines.length ? (
+          <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.95rem", fontVariantNumeric: "tabular-nums", opacity: 0.9 }}>
+            {eventLines.map((line, i) => (
+              <li key={i} style={{ marginBottom: "0.35rem" }}>{line}</li>
+            ))}
+          </ul>
+        ) : (
+          <p style={{ margin: 0, opacity: 0.65 }}>{eventsSum}</p>
+        )}
+      </section>
+      </div>
+      </MgGroup>
       </div>
     </main>
   );
 }
+
