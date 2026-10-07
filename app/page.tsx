@@ -36,11 +36,11 @@ import {
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
-import { MgGroup, MissionStrip } from "./strip-nav";
+import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.66" };
+export const metadata: Metadata = { title: "Magneto — v0.67" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -67,8 +67,12 @@ const GRID_CSS = [
   "@keyframes mission-breath { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }",
   ".mission .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }",
   ".mission .light { cursor: pointer; }",
-  /* v0.65 fault ticker under strip (outside cockpit dim; muted; no pulse) */
+  /* v0.65/v0.67 fault ticker under strip (outside cockpit dim; muted; clickable buttons) */
   ".fault-ticker { margin: -0.5rem 0 1.25rem; font-size: 0.85rem; opacity: 0.65; color: #e7ecf1; font-variant-numeric: tabular-nums; }",
+  ".fault-ticker-btn { font: inherit; font-size: inherit; color: inherit; font-variant-numeric: inherit; background: none; border: none; padding: 0; margin: 0; cursor: pointer; }",
+  ".fault-ticker-btn:hover { text-decoration: underline; text-decoration-style: dotted; }",
+  /* v0.67 focus-visible ring on ticker buttons and strip lights */
+  ".fault-ticker-btn:focus-visible, .mission .light:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }",
   /* v0.66: FastAPI 503 no-yet → grey waiting (no breath) */
   ".waiting { color: #6b7280; }",
 
@@ -314,10 +318,10 @@ export default async function HomePage() {
   }
 
 
-  // v0.65/v0.66: muted one-liner under strip from non-green lights (strip order).
+  // v0.65/v0.67: muted ticker items under strip (strip order); client FaultTicker makes them clickable.
   // Sentinel: "N err" / "W waiting" / keep "0 ok". Tip stays full. Grey n/a listed.
-  function faultTickerLine(ls: MissionLight[]): string | null {
-    const parts: string[] = [];
+  function faultTickerItems(ls: MissionLight[]): FaultTickerItem[] | null {
+    const items: FaultTickerItem[] = [];
     for (const L of ls) {
       if (L.value === "…") return null; // loading: hide
       if (L.color === C_GREEN) continue;
@@ -328,11 +332,16 @@ export default async function HomePage() {
         if (errM) short = `${errM[1]} err`;
         else if (waitM) short = `${waitM[1]} waiting`;
       }
-      parts.push(`${L.name} ${short}`);
+      items.push({
+        label: `${L.name} ${short}`,
+        // same mapping as strip-nav.groupForLight (RSC cannot call client exports)
+        group: L.name === "MQTT" ? "Health" : L.name,
+        tone: L.color,
+      });
     }
-    return parts.length ? parts.join(" · ") : null;
+    return items.length ? items : null;
   }
-  const faultTicker = faultTickerLine(lights);
+  const faultTicker = faultTickerItems(lights);
 
   // v0.60/v0.66: collapse when clear; open on amber/red/waiting or any card err/stale/waiting
   const healthClear =
@@ -364,22 +373,18 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.66
+        Magneto — v0.67
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.66)
+        web v0.67)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
       <MissionStrip lights={lights} />
-      {/* v0.65 fault ticker: outside #cockpit-cards so MQTT-down dim leaves it full brightness. */}
-      {faultTicker ? (
-        <p className="fault-ticker" role="status">
-          {faultTicker}
-        </p>
-      ) : null}
+      {/* v0.65/v0.67 fault ticker: outside #cockpit-cards; buttons jump via pinGroup. */}
+      {faultTicker ? <FaultTicker items={faultTicker} /> : null}
 
       {/* v0.57 dim cockpit: opacity 0.45 when health.mqtt === "down"; strip stays outside. */}
       <div

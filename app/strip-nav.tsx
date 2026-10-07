@@ -3,6 +3,8 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
@@ -15,14 +17,21 @@ export type StripLight = {
   title: string;
 };
 
+export type FaultTickerItem = {
+  label: string;
+  group: string;
+  tone: string;
+};
+
 const PIN_EVENT = "magneto-pin-group";
 
-function groupForLight(lightName: string): string {
+export function groupForLight(lightName: string): string {
   return lightName === "MQTT" ? "Health" : lightName;
 }
 
-function pinGroup(group: string) {
+export function pinGroup(group: string) {
   if (typeof window === "undefined") return;
+  if (!group) return;
   window.dispatchEvent(new CustomEvent(PIN_EVENT, { detail: group }));
   const el = document.querySelector(
     `details.mg-group[aria-label="${group}"]`,
@@ -30,6 +39,64 @@ function pinGroup(group: string) {
   if (!el) return;
   el.open = true;
   el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function itemsSig(items: FaultTickerItem[]): string {
+  return items.map((i) => `${i.group}\0${i.label}\0${i.tone}`).join("\n");
+}
+
+/** v0.67: clickable fault ticker (buttons); skips DOM rebuild when list unchanged. */
+export function FaultTicker({ items }: { items: FaultTickerItem[] }) {
+  const rootRef = useRef<HTMLParagraphElement>(null);
+  const sigRef = useRef<string>("");
+  const [display, setDisplay] = useState<FaultTickerItem[]>(items);
+
+  useLayoutEffect(() => {
+    const next = itemsSig(items);
+    if (next === sigRef.current) return; // Q2: skip unchanged rebuild
+    const active = document.activeElement;
+    const keepGroup =
+      active instanceof HTMLElement &&
+      rootRef.current &&
+      rootRef.current.contains(active)
+        ? active.getAttribute("data-group")
+        : null;
+    sigRef.current = next;
+    setDisplay(items);
+    if (keepGroup) {
+      requestAnimationFrame(() => {
+        const btn = rootRef.current?.querySelector(
+          `button[data-group="${keepGroup}"]`,
+        ) as HTMLButtonElement | null;
+        btn?.focus();
+      });
+    }
+  }, [items]);
+
+  if (display.length === 0) return null;
+
+  return (
+    <p className="fault-ticker" role="status" ref={rootRef}>
+      {display.map((it, i) => (
+        <span key={it.group}>
+          {i > 0 ? (
+            <span className="fault-ticker-sep" aria-hidden="true">
+              {" · "}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="fault-ticker-btn"
+            data-group={it.group}
+            data-tone={it.tone}
+            onClick={() => pinGroup(it.group)}
+          >
+            {it.label}
+          </button>
+        </span>
+      ))}
+    </p>
+  );
 }
 
 export function MissionStrip({ lights }: { lights: StripLight[] }) {
