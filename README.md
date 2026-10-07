@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.59** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.60** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
 
 ## What it shows
 
@@ -62,6 +62,25 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.60)
+
+**Collapse green groups.** Each of the five `.mg-group` blocks (Health, Mystique, Sabretooth, Sentinel, Apocalypse) wraps in `<details>`/`<summary>`. Clear groups start collapsed (`open={false}`); auto-expand when the tied strip light is amber/red (Mystique / Sabretooth / Apocalypse) or any card in the group is err/stale. Health clears when `/health` ok and mqtt is `up` or absent (`n/a`); opens on health err or mqtt `down`. Sentinel has no strip gate — clear iff all 24 cards ok. Summary line: `{n} ok · strip value` (e.g. `5 ok · fresh`, `24 ok`, `ok · mqtt up`). Manual toggle via native `<summary>`; auto-collapse again on next load after recover (no sticky pin). Strip, silent, dim, breath unchanged. `lib/magneto.ts` unchanged.
+
+Tab title and h1 read `Magneto — v0.60`. Version stays 0.12.0.
+
+```bash
+npm install
+npm run dev
+```
+
+- All green: five groups collapsed + silent-cockpit.
+- Prove: Sabretooth offline → only Sabretooth open; mqtt relay cut → Health + device groups open + dim + breath; restore → all collapsed. Click summary toggles.
+- Rollback: revert the v0.60 merge, or redeploy the previous (v0.59) build.
+
+## Out of scope (v0.60)
+
+API / desktop / contract / MQTT / firmware / HA; strip/silent/dim/breath changes; tooltips; pins; last-updated; sticky pin persist; version bumps (still 0.12.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.59)
 
