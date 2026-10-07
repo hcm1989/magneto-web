@@ -1142,3 +1142,6 @@ export async function fetchMystiqueEnergy(): Promise<EnergyResult> {
     };
   }
 }
+
+// v0.71 deliberate CI break
+const __v071_break: number = "not-a-number";
