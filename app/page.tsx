@@ -39,7 +39,7 @@ import AutoRefresh from "./auto-refresh";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.61" };
+export const metadata: Metadata = { title: "Magneto — v0.62" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -218,12 +218,47 @@ export default async function HomePage() {
       fetchMystiqueEnergy(),
     ]);
 
-  const lights = missionLights(health, sabreStatus, power, apocalypseStatus);
-  // v0.58: silent only when all four strip lights are pure green
+  const sentinelCards = [
+    door, manual, auto, cmd230v, d1, d2, d3, d4, d5, d6, d7, d8, d9, kb,
+    k1, k2, k3, k4, k5, k6, k7, k8, k9, id1,
+  ];
+
+  // v0.62: Sentinel rollup from the same 24 ok-counts (ON/OFF/OPEN/CLOSED are not faults).
+  function sentinelRollup(cards: { ok: boolean }[]): MissionLight {
+    const okN = cards.filter((r) => r.ok).length;
+    const errN = cards.length - okN;
+    let color: string;
+    let value: string;
+    if (okN === cards.length) {
+      color = C_GREEN;
+      value = `${okN} ok`;
+    } else if (okN === 0) {
+      color = C_RED;
+      value = "0 ok";
+    } else {
+      color = C_AMBER;
+      value = `${okN} ok · ${errN} err`;
+    }
+    return { name: "Sentinel", color, value, title: value };
+  }
+
+  const lights = [
+    ...missionLights(health, sabreStatus, power, apocalypseStatus),
+    sentinelRollup(sentinelCards),
+  ];
+  // v0.58/v0.62: silent only when all strip lights are pure green (five from v0.62)
   const silent = lights.every((L) => L.color === C_GREEN);
 
   function okCount(rs: { ok: boolean }[]): number {
     return rs.filter((r) => r.ok).length;
+  }
+
+  // v0.62: name-based strip lookup (append-safe; do not index into lights[])
+  function stripColorOf(name: string): string {
+    return lights.find((L) => L.name === name)?.color ?? C_GREY;
+  }
+  function stripValueOf(name: string): string {
+    return lights.find((L) => L.name === name)?.value ?? "";
   }
 
   // v0.60: collapse when clear; open when strip amber/red or any card err/stale
@@ -231,25 +266,21 @@ export default async function HomePage() {
     health.ok && health.mqtt !== "down"; // up or absent (n/a); open on err or mqtt down
   const mystiqueCards = [power, voltage, current, frequency, energy];
   const mystiqueClear =
-    lights[2].color === C_GREEN && mystiqueCards.every((r) => r.ok);
+    stripColorOf("Mystique") === C_GREEN && mystiqueCards.every((r) => r.ok);
   const sabreClear =
-    lights[1].color === C_GREEN && sabreStatus.ok && dht.ok;
-  const sentinelCards = [
-    door, manual, auto, cmd230v, d1, d2, d3, d4, d5, d6, d7, d8, d9, kb,
-    k1, k2, k3, k4, k5, k6, k7, k8, k9, id1,
-  ];
-  const sentinelClear = sentinelCards.every((r) => r.ok);
+    stripColorOf("Sabretooth") === C_GREEN && sabreStatus.ok && dht.ok;
+  const sentinelClear = sentinelCards.every((r) => r.ok); // == Sentinel strip green
   const apoClear =
-    lights[3].color === C_GREEN && apocalypseStatus.ok;
+    stripColorOf("Apocalypse") === C_GREEN && apocalypseStatus.ok;
 
   const healthSum = health.ok
     ? `ok · mqtt ${health.mqtt ?? "n/a"}`
     : "err";
-  const mystiqueSum = `${okCount(mystiqueCards)} ok · ${lights[2].value}`;
-  const sabreSum = `${okCount([sabreStatus, dht])} ok · ${lights[1].value}`;
-  const sentinelSum = `${okCount(sentinelCards)} ok`;
+  const mystiqueSum = `${okCount(mystiqueCards)} ok · ${stripValueOf("Mystique")}`;
+  const sabreSum = `${okCount([sabreStatus, dht])} ok · ${stripValueOf("Sabretooth")}`;
+  const sentinelSum = stripValueOf("Sentinel");
   const apoSum = apocalypseStatus.ok
-    ? `ok · ${lights[3].value}`
+    ? `ok · ${stripValueOf("Apocalypse")}`
     : "err";
 
   return (
@@ -260,15 +291,15 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.61
+        Magneto — v0.62
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.61)
+        web v0.62)
       </p>
 
-      {/* v0.56 mission strip: derived from health / sabretooth status / mystique power / apocalypse status (no extra GETs). v0.61: native title= tip per light. */}
+      {/* v0.56 mission strip (+ v0.62 Sentinel rollup from the same 24 sentinel fetches; no extra GETs). v0.61: native title= tip per light. */}
       <div
         className="mission"
         role="group"

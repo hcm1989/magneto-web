@@ -2,13 +2,13 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.61** (pattern v0.60 `a440960` / v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.62** (pattern v0.61 `463228c` / v0.60 `a440960` / v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
 
 ## What it shows
 
 | UI | Source |
 | --- | --- |
-| Mission strip | MQTT ← `/health` mqtt · Sabretooth ← status · Mystique ← power · Apocalypse ← status (no extra GETs) |
+| Mission strip | MQTT ← `/health` mqtt · Sabretooth ← status · Mystique ← power · Apocalypse ← status · Sentinel ← ok-count of the 24 sentinel cards (no extra GETs) |
 | Health | `GET /health` |
 | Mystique watts | `GET /telemetry/mystique/power` |
 | Mystique voltage | `GET /telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V |
@@ -62,6 +62,26 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.62)
+
+**Sentinel strip rollup.** Fifth mission-strip light **Sentinel** (after Apocalypse) derived from the same 24 sentinel fetches already used by the cards. Color A: green when 24 ok, amber when 1…23 ok, red when 0 ok (grey loading on desktop). Value and native `title=` are `24 ok` / `N ok · M err` / `0 ok`. ON/OFF/OPEN/CLOSED are not faults — only `!ok`. Silent-cockpit requires all **five** strip lights green. Dim still mqtt-only. Sentinel group clear stays 24 ok (= strip green). Other strip-gated clears use name-based lookup (append-safe). Breath unchanged. `lib/magneto.ts` unchanged. API untouched (v0.54 @ c39cb6a).
+
+Tab title and h1 read `Magneto — v0.62`. Version stays 0.12.0.
+
+```bash
+npm install
+npm run dev
+```
+
+- All 24 ok + other four green: Sentinel `title=24 ok`, silent on, five groups collapsed.
+- One leaf fail: Sentinel amber `23 ok · 1 err`, Sentinel group open, silent off.
+- All 24 fail / mqtt-down 504s: Sentinel red `0 ok`. Breath/dim/collapse else unchanged. Token leak 0.
+- Rollback: revert the v0.62 merge, or redeploy the previous (v0.61) build.
+
+## Out of scope (v0.62)
+
+API / desktop / contract / MQTT / firmware / HA; new GETs/topics/fields; counting ON/OFF as faults; custom popover; `lib/magneto.ts`; strip/silent/dim/breath redesign beyond the 5th light; pins; last-updated; version bumps (still 0.12.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.61)
 
