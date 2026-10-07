@@ -36,10 +36,11 @@ import {
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
+import { MgGroup, MissionStrip } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.62" };
+export const metadata: Metadata = { title: "Magneto — v0.63" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -65,6 +66,7 @@ const GRID_CSS = [
   /* v0.59 fault-only breath (opacity pulse; GRID_CSS must stay free of quotes) */
   "@keyframes mission-breath { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }",
   ".mission .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }",
+  ".mission .light { cursor: pointer; }",
   ".mission .dot.breath { animation: mission-breath 1.8s ease-in-out infinite; }",
   "@media (prefers-reduced-motion: reduce) { .mission .dot.breath { animation: none; } }",
   /* v0.60 collapse green groups (details/summary; GRID_CSS free of quotes) */
@@ -291,93 +293,23 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.62
+        Magneto — v0.63
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.62)
+        web v0.63)
       </p>
 
-      {/* v0.56 mission strip (+ v0.62 Sentinel rollup from the same 24 sentinel fetches; no extra GETs). v0.61: native title= tip per light. */}
-      <div
-        className="mission"
-        role="group"
-        aria-label="Mission strip"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-          padding: "0.85rem 1rem",
-          marginBottom: "1.5rem",
-          border: "1px solid #2a3540",
-          borderRadius: 10,
-          background: "#12181e",
-        }}
-      >
-        {lights.map((L) => (
-          <div
-            key={L.name}
-            title={L.title}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              minWidth: "9.5rem",
-              padding: "0.35rem 0.55rem",
-              borderRadius: 8,
-              background: "#1a222a",
-            }}
-          >
-            <span
-              aria-hidden
-              className={
-                L.color === C_AMBER || L.color === C_RED ? "dot breath" : "dot"
-              }
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: "50%",
-                background: L.color,
-                boxShadow: `0 0 8px ${L.color}`,
-                flexShrink: 0,
-              }}
-            />
-            <div>
-              <div
-                style={{
-                  fontSize: "0.72rem",
-                  opacity: 0.65,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                {L.name}
-              </div>
-              <div
-                style={{
-                  fontVariantNumeric: "tabular-nums",
-                  color: L.color,
-                  fontSize: "0.95rem",
-                }}
-              >
-                {L.value}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click→force-open group + scroll). */}
+      <MissionStrip lights={lights} />
 
       {/* v0.57 dim cockpit: opacity 0.45 when health.mqtt === "down"; strip stays outside. */}
       <div
         id="cockpit-cards"
         className={health.ok && health.mqtt === "down" ? "dim" : undefined}
       >
-      <details className="mg-group" aria-label="Health" open={!healthClear}>
-      <summary>
-      <span className="mg-group-title">Health</span>
-      <span className="mg-sum">{healthSum}</span>
-      </summary>
+      <MgGroup label="Health" clear={healthClear} sum={healthSum}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>FastAPI /health</h2>
@@ -391,12 +323,8 @@ export default async function HomePage() {
       </section>
 
       </div>
-      </details>
-      <details className="mg-group" aria-label="Mystique" open={!mystiqueClear}>
-      <summary>
-      <span className="mg-group-title">Mystique</span>
-      <span className="mg-sum">{mystiqueSum}</span>
-      </summary>
+      </MgGroup>
+      <MgGroup label="Mystique" clear={mystiqueClear} sum={mystiqueSum}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Mystique power</h2>
@@ -459,12 +387,8 @@ export default async function HomePage() {
       </section>
 
       </div>
-      </details>
-      <details className="mg-group" aria-label="Sabretooth" open={!sabreClear}>
-      <summary>
-      <span className="mg-group-title">Sabretooth</span>
-      <span className="mg-sum">{sabreSum}</span>
-      </summary>
+      </MgGroup>
+      <MgGroup label="Sabretooth" clear={sabreClear} sum={sabreSum}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Sabretooth status</h2>
@@ -499,12 +423,8 @@ export default async function HomePage() {
       </section>
 
       </div>
-      </details>
-      <details className="mg-group" aria-label="Sentinel" open={!sentinelClear}>
-      <summary>
-      <span className="mg-group-title">Sentinel</span>
-      <span className="mg-sum">{sentinelSum}</span>
-      </summary>
+      </MgGroup>
+      <MgGroup label="Sentinel" clear={sentinelClear} sum={sentinelSum}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Sentinel door</h2>
@@ -915,12 +835,8 @@ export default async function HomePage() {
       </section>
 
       </div>
-      </details>
-      <details className="mg-group" aria-label="Apocalypse" open={!apoClear}>
-      <summary>
-      <span className="mg-group-title">Apocalypse</span>
-      <span className="mg-sum">{apoSum}</span>
-      </summary>
+      </MgGroup>
+      <MgGroup label="Apocalypse" clear={apoClear} sum={apoSum}>
       <div className="mg-grid">
       <section style={{ ...card, marginBottom: 0 }}>
         <h2 style={label}>Apocalypse status</h2>
@@ -939,7 +855,7 @@ export default async function HomePage() {
         )}
       </section>
       </div>
-      </details>
+      </MgGroup>
       </div>
     </main>
   );
