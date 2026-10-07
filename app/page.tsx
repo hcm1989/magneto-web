@@ -40,7 +40,7 @@ import { MgGroup, MissionStrip } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.65" };
+export const metadata: Metadata = { title: "Magneto — v0.66" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -69,6 +69,8 @@ const GRID_CSS = [
   ".mission .light { cursor: pointer; }",
   /* v0.65 fault ticker under strip (outside cockpit dim; muted; no pulse) */
   ".fault-ticker { margin: -0.5rem 0 1.25rem; font-size: 0.85rem; opacity: 0.65; color: #e7ecf1; font-variant-numeric: tabular-nums; }",
+  /* v0.66: FastAPI 503 no-yet → grey waiting (no breath) */
+  ".waiting { color: #6b7280; }",
 
   ".mission .dot.breath { animation: mission-breath 1.8s ease-in-out infinite; }",
   "@media (prefers-reduced-motion: reduce) { .mission .dot.breath { animation: none; } }",
@@ -91,6 +93,17 @@ const C_GREEN = "#6ee7a8";
 const C_AMBER = "#f0d78c";
 const C_RED = "#f0a8a8";
 const C_GREY = "#6b7280";
+
+// v0.66: FastAPI 503 "no <leaf> yet" → grey waiting (lib/magneto.ts error strings; no API change)
+const WAITING_RE = /^no .+ yet \(FastAPI 503\)$/;
+function isWaiting(error: string | undefined): boolean {
+  return typeof error === "string" && WAITING_RE.test(error);
+}
+function cardErrColor(r: { error?: string; stale?: boolean }): string {
+  if (r.stale) return C_AMBER;
+  if (isWaiting(r.error)) return C_GREY;
+  return C_RED;
+}
 
 type MissionLight = { name: string; color: string; value: string; title: string };
 
@@ -119,7 +132,12 @@ function missionLights(
     name: string,
     r: Awaited<ReturnType<typeof fetchSabretoothStatus>>,
   ): MissionLight {
-    if (!r.ok) return { name, color: C_RED, value: "err", title: r.error };
+    // v0.66: err > waiting > ok (offline amber stays err-tier)
+    if (!r.ok) {
+      if (isWaiting(r.error))
+        return { name, color: C_GREY, value: "waiting", title: "waiting" };
+      return { name, color: C_RED, value: "err", title: r.error };
+    }
     if (r.status === "online")
       return { name, color: C_GREEN, value: "online", title: "online" };
     return { name, color: C_AMBER, value: "offline", title: "offline" };
@@ -129,11 +147,19 @@ function missionLights(
   if (power.ok) {
     mystique = { name: "Mystique", color: C_GREEN, value: "fresh", title: "fresh" };
   } else if (power.stale) {
+    // err-tier (amber) beats waiting
     mystique = {
       name: "Mystique",
       color: C_AMBER,
       value: "stale",
       title: power.error || "stale",
+    };
+  } else if (isWaiting(power.error)) {
+    mystique = {
+      name: "Mystique",
+      color: C_GREY,
+      value: "waiting",
+      title: "waiting",
     };
   } else {
     mystique = {
@@ -229,21 +255,31 @@ export default async function HomePage() {
     k1, k2, k3, k4, k5, k6, k7, k8, k9, id1,
   ];
 
-  // v0.62: Sentinel rollup from the same 24 ok-counts (ON/OFF/OPEN/CLOSED are not faults).
-  function sentinelRollup(cards: { ok: boolean }[]): MissionLight {
+  // v0.62/v0.66: Sentinel rollup — err > waiting > ok (ON/OFF/OPEN/CLOSED are not faults).
+  function sentinelRollup(
+    cards: { ok: boolean; error?: string }[],
+  ): MissionLight {
     const okN = cards.filter((r) => r.ok).length;
-    const errN = cards.length - okN;
+    const waitN = cards.filter((r) => !r.ok && isWaiting(r.error)).length;
+    const errN = cards.length - okN - waitN;
     let color: string;
     let value: string;
     if (okN === cards.length) {
       color = C_GREEN;
       value = `${okN} ok`;
-    } else if (okN === 0) {
-      color = C_RED;
-      value = "0 ok";
+    } else if (errN > 0) {
+      // any hard err: amber N ok · M err; red 0 ok only when all 24 err
+      if (errN === cards.length) {
+        color = C_RED;
+        value = "0 ok";
+      } else {
+        color = C_AMBER;
+        value = `${okN} ok · ${errN} err`;
+      }
     } else {
-      color = C_AMBER;
-      value = `${okN} ok · ${errN} err`;
+      // no err, some waiting → grey
+      color = C_GREY;
+      value = `${okN} ok · ${waitN} waiting`;
     }
     return { name: "Sentinel", color, value, title: value };
   }
@@ -278,8 +314,8 @@ export default async function HomePage() {
   }
 
 
-  // v0.65: muted one-liner under strip from non-green lights (strip order).
-  // Sentinel partial → short "N err"; all-fail keeps strip short "0 ok". Tip stays full.
+  // v0.65/v0.66: muted one-liner under strip from non-green lights (strip order).
+  // Sentinel: "N err" / "W waiting" / keep "0 ok". Tip stays full. Grey n/a listed.
   function faultTickerLine(ls: MissionLight[]): string | null {
     const parts: string[] = [];
     for (const L of ls) {
@@ -287,8 +323,10 @@ export default async function HomePage() {
       if (L.color === C_GREEN) continue;
       let short = L.value;
       if (L.name === "Sentinel") {
-        const m = L.value.match(/(\d+)\s+err/);
-        if (m) short = `${m[1]} err`;
+        const errM = L.value.match(/(\d+)\s+err/);
+        const waitM = L.value.match(/(\d+)\s+waiting/);
+        if (errM) short = `${errM[1]} err`;
+        else if (waitM) short = `${waitM[1]} waiting`;
       }
       parts.push(`${L.name} ${short}`);
     }
@@ -296,7 +334,7 @@ export default async function HomePage() {
   }
   const faultTicker = faultTickerLine(lights);
 
-  // v0.60: collapse when clear; open when strip amber/red or any card err/stale
+  // v0.60/v0.66: collapse when clear; open on amber/red/waiting or any card err/stale/waiting
   const healthClear =
     health.ok && health.mqtt !== "down"; // up or absent (n/a); open on err or mqtt down
   const mystiqueCards = [power, voltage, current, frequency, energy];
@@ -326,12 +364,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.65
+        Magneto — v0.66
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.65)
+        web v0.66)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -357,7 +395,7 @@ export default async function HomePage() {
             {health.status}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{health.error}</p>
+          <p className={isWaiting(health.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(health) }}>{health.error}</p>
         )}
       </section>
 
@@ -373,7 +411,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>W</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: power.stale ? "#f0d78c" : "#f0a8a8" }}>{power.error}</p>
+          <p className={isWaiting(power.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(power) }}>{power.error}</p>
         )}
       </section>
 
@@ -385,7 +423,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>V</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: voltage.stale ? "#f0d78c" : "#f0a8a8" }}>{voltage.error}</p>
+          <p className={isWaiting(voltage.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(voltage) }}>{voltage.error}</p>
         )}
       </section>
 
@@ -397,7 +435,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>A</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: current.stale ? "#f0d78c" : "#f0a8a8" }}>{current.error}</p>
+          <p className={isWaiting(current.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(current) }}>{current.error}</p>
         )}
       </section>
 
@@ -409,7 +447,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>Hz</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: frequency.stale ? "#f0d78c" : "#f0a8a8" }}>{frequency.error}</p>
+          <p className={isWaiting(frequency.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(frequency) }}>{frequency.error}</p>
         )}
       </section>
 
@@ -421,7 +459,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>kWh</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: energy.stale ? "#f0d78c" : "#f0a8a8" }}>{energy.error}</p>
+          <p className={isWaiting(energy.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(energy) }}>{energy.error}</p>
         )}
       </section>
 
@@ -442,7 +480,7 @@ export default async function HomePage() {
             {sabreStatus.status}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{sabreStatus.error}</p>
+          <p className={isWaiting(sabreStatus.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(sabreStatus) }}>{sabreStatus.error}</p>
         )}
       </section>
 
@@ -457,7 +495,7 @@ export default async function HomePage() {
             <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>%</span>
           </p>
         ) : (
-          <p style={{ margin: 0, color: dht.stale ? "#f0d78c" : "#f0a8a8" }}>{dht.error}</p>
+          <p className={isWaiting(dht.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(dht) }}>{dht.error}</p>
         )}
       </section>
 
@@ -478,7 +516,7 @@ export default async function HomePage() {
             {door.door}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{door.error}</p>
+          <p className={isWaiting(door.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(door) }}>{door.error}</p>
         )}
       </section>
 
@@ -495,7 +533,7 @@ export default async function HomePage() {
             {manual.manual}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{manual.error}</p>
+          <p className={isWaiting(manual.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(manual) }}>{manual.error}</p>
         )}
       </section>
 
@@ -512,7 +550,7 @@ export default async function HomePage() {
             {auto.auto}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{auto.error}</p>
+          <p className={isWaiting(auto.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(auto) }}>{auto.error}</p>
         )}
       </section>
 
@@ -529,7 +567,7 @@ export default async function HomePage() {
             {cmd230v.cmd_230v}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{cmd230v.error}</p>
+          <p className={isWaiting(cmd230v.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(cmd230v) }}>{cmd230v.error}</p>
         )}
       </section>
 
@@ -546,7 +584,7 @@ export default async function HomePage() {
             {d1.d1}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d1.error}</p>
+          <p className={isWaiting(d1.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d1) }}>{d1.error}</p>
         )}
       </section>
 
@@ -563,7 +601,7 @@ export default async function HomePage() {
             {d2.d2}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d2.error}</p>
+          <p className={isWaiting(d2.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d2) }}>{d2.error}</p>
         )}
       </section>
 
@@ -580,7 +618,7 @@ export default async function HomePage() {
             {d3.d3}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d3.error}</p>
+          <p className={isWaiting(d3.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d3) }}>{d3.error}</p>
         )}
       </section>
 
@@ -597,7 +635,7 @@ export default async function HomePage() {
             {d4.d4}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d4.error}</p>
+          <p className={isWaiting(d4.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d4) }}>{d4.error}</p>
         )}
       </section>
 
@@ -614,7 +652,7 @@ export default async function HomePage() {
             {d5.d5}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d5.error}</p>
+          <p className={isWaiting(d5.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d5) }}>{d5.error}</p>
         )}
       </section>
 
@@ -631,7 +669,7 @@ export default async function HomePage() {
             {d6.d6}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d6.error}</p>
+          <p className={isWaiting(d6.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d6) }}>{d6.error}</p>
         )}
       </section>
 
@@ -648,7 +686,7 @@ export default async function HomePage() {
             {d7.d7}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d7.error}</p>
+          <p className={isWaiting(d7.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d7) }}>{d7.error}</p>
         )}
       </section>
 
@@ -665,7 +703,7 @@ export default async function HomePage() {
             {d8.d8}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d8.error}</p>
+          <p className={isWaiting(d8.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d8) }}>{d8.error}</p>
         )}
       </section>
 
@@ -682,7 +720,7 @@ export default async function HomePage() {
             {d9.d9}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{d9.error}</p>
+          <p className={isWaiting(d9.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(d9) }}>{d9.error}</p>
         )}
       </section>
 
@@ -699,7 +737,7 @@ export default async function HomePage() {
             {kb.kb}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{kb.error}</p>
+          <p className={isWaiting(kb.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(kb) }}>{kb.error}</p>
         )}
       </section>
 
@@ -716,7 +754,7 @@ export default async function HomePage() {
             {k1.k1}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k1.error}</p>
+          <p className={isWaiting(k1.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k1) }}>{k1.error}</p>
         )}
       </section>
 
@@ -733,7 +771,7 @@ export default async function HomePage() {
             {k2.k2}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k2.error}</p>
+          <p className={isWaiting(k2.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k2) }}>{k2.error}</p>
         )}
       </section>
 
@@ -750,7 +788,7 @@ export default async function HomePage() {
             {k3.k3}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k3.error}</p>
+          <p className={isWaiting(k3.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k3) }}>{k3.error}</p>
         )}
       </section>
 
@@ -767,7 +805,7 @@ export default async function HomePage() {
             {k4.k4}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k4.error}</p>
+          <p className={isWaiting(k4.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k4) }}>{k4.error}</p>
         )}
       </section>
 
@@ -784,7 +822,7 @@ export default async function HomePage() {
             {k5.k5}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k5.error}</p>
+          <p className={isWaiting(k5.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k5) }}>{k5.error}</p>
         )}
       </section>
 
@@ -801,7 +839,7 @@ export default async function HomePage() {
             {k6.k6}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k6.error}</p>
+          <p className={isWaiting(k6.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k6) }}>{k6.error}</p>
         )}
       </section>
 
@@ -818,7 +856,7 @@ export default async function HomePage() {
             {k7.k7}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k7.error}</p>
+          <p className={isWaiting(k7.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k7) }}>{k7.error}</p>
         )}
       </section>
 
@@ -835,7 +873,7 @@ export default async function HomePage() {
             {k8.k8}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k8.error}</p>
+          <p className={isWaiting(k8.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k8) }}>{k8.error}</p>
         )}
       </section>
 
@@ -852,7 +890,7 @@ export default async function HomePage() {
             {k9.k9}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{k9.error}</p>
+          <p className={isWaiting(k9.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(k9) }}>{k9.error}</p>
         )}
       </section>
 
@@ -869,7 +907,7 @@ export default async function HomePage() {
             {id1.id1}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{id1.error}</p>
+          <p className={isWaiting(id1.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(id1) }}>{id1.error}</p>
         )}
       </section>
 
@@ -890,7 +928,7 @@ export default async function HomePage() {
             {apocalypseStatus.status}
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#f0a8a8" }}>{apocalypseStatus.error}</p>
+          <p className={isWaiting(apocalypseStatus.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(apocalypseStatus) }}>{apocalypseStatus.error}</p>
         )}
       </section>
       </div>
