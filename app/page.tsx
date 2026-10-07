@@ -39,7 +39,7 @@ import AutoRefresh from "./auto-refresh";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.60" };
+export const metadata: Metadata = { title: "Magneto — v0.61" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -87,7 +87,7 @@ const C_AMBER = "#f0d78c";
 const C_RED = "#f0a8a8";
 const C_GREY = "#6b7280";
 
-type MissionLight = { name: string; color: string; value: string };
+type MissionLight = { name: string; color: string; value: string; title: string };
 
 function missionLights(
   health: Awaited<ReturnType<typeof fetchHealth>>,
@@ -95,39 +95,48 @@ function missionLights(
   power: Awaited<ReturnType<typeof fetchMystiquePower>>,
   apo: Awaited<ReturnType<typeof fetchApocalypseStatus>>,
 ): MissionLight[] {
+  // v0.61: native title= one-liner from fields already in this render path (no new API).
   let mqtt: MissionLight;
   if (!health.ok) {
-    mqtt = { name: "MQTT", color: C_RED, value: "err" };
+    mqtt = { name: "MQTT", color: C_RED, value: "err", title: health.error };
   } else if (health.mqtt === "up") {
-    mqtt = { name: "MQTT", color: C_GREEN, value: "up" };
+    mqtt = { name: "MQTT", color: C_GREEN, value: "up", title: "up" };
   } else if (health.mqtt === "down") {
     const n = health.mqtt_down_for_s;
-    mqtt = {
-      name: "MQTT",
-      color: C_RED,
-      value: typeof n === "number" ? `down ${Math.round(n)}s` : "down",
-    };
+    const value = typeof n === "number" ? `down ${Math.round(n)}s` : "down";
+    mqtt = { name: "MQTT", color: C_RED, value, title: value };
   } else {
     // grace <= 0: api returns {status:"ok"} only — grey n/a (do not fake green)
-    mqtt = { name: "MQTT", color: C_GREY, value: "n/a" };
+    mqtt = { name: "MQTT", color: C_GREY, value: "n/a", title: "n/a" };
   }
 
   function deviceStatus(
     name: string,
     r: Awaited<ReturnType<typeof fetchSabretoothStatus>>,
   ): MissionLight {
-    if (!r.ok) return { name, color: C_RED, value: "err" };
-    if (r.status === "online") return { name, color: C_GREEN, value: "online" };
-    return { name, color: C_AMBER, value: "offline" };
+    if (!r.ok) return { name, color: C_RED, value: "err", title: r.error };
+    if (r.status === "online")
+      return { name, color: C_GREEN, value: "online", title: "online" };
+    return { name, color: C_AMBER, value: "offline", title: "offline" };
   }
 
   let mystique: MissionLight;
   if (power.ok) {
-    mystique = { name: "Mystique", color: C_GREEN, value: "fresh" };
+    mystique = { name: "Mystique", color: C_GREEN, value: "fresh", title: "fresh" };
   } else if (power.stale) {
-    mystique = { name: "Mystique", color: C_AMBER, value: "stale" };
+    mystique = {
+      name: "Mystique",
+      color: C_AMBER,
+      value: "stale",
+      title: power.error || "stale",
+    };
   } else {
-    mystique = { name: "Mystique", color: C_RED, value: "err" };
+    mystique = {
+      name: "Mystique",
+      color: C_RED,
+      value: "err",
+      title: power.error || "err",
+    };
   }
 
   return [
@@ -251,15 +260,15 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.60
+        Magneto — v0.61
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.60)
+        web v0.61)
       </p>
 
-      {/* v0.56 mission strip: derived from health / sabretooth status / mystique power / apocalypse status (no extra GETs). */}
+      {/* v0.56 mission strip: derived from health / sabretooth status / mystique power / apocalypse status (no extra GETs). v0.61: native title= tip per light. */}
       <div
         className="mission"
         role="group"
@@ -278,6 +287,7 @@ export default async function HomePage() {
         {lights.map((L) => (
           <div
             key={L.name}
+            title={L.title}
             style={{
               display: "flex",
               alignItems: "center",
