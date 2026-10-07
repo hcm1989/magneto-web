@@ -42,7 +42,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.70" };
+export const metadata: Metadata = { title: "Magneto — v0.72.1" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -119,6 +119,7 @@ function cardErrColor(r: { error?: string; stale?: boolean }): string {
 function powerSparklineSvg(
   samples: [number, number][],
   muted: boolean,
+  now_w: number | null,
 ): { svg: string; label: string } | null {
   if (!samples.length) return null;
   const GAP = 30;
@@ -164,9 +165,9 @@ function powerSparklineSvg(
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true">${paths}</svg>`;
   const min_w = Math.min(...ws);
   const max_w = Math.max(...ws);
-  const now_w = ws[ws.length - 1];
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-  const label = `min ${fmt(min_w)} W · max ${fmt(max_w)} W · now ${fmt(now_w)} W`;
+  const nowTxt = now_w === null ? "—" : fmt(now_w);
+  const label = `min ${fmt(min_w)} W · max ${fmt(max_w)} W · now ${nowTxt} W`;
   return { svg, label };
 }
 
@@ -644,12 +645,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.70
+        Magneto — v0.72.1
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.70)
+        web v0.72.1)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -706,7 +707,7 @@ export default async function HomePage() {
             );
           }
           const muted = !power.ok; // grey line when power card stale/err/waiting
-          const sp = powerSparklineSvg(powerHistory.samples, muted);
+          const sp = powerSparklineSvg(powerHistory.samples, muted, powerHistory.now_w);
           if (!sp) return null;
           return (
             <>

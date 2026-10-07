@@ -253,7 +253,7 @@ export type PowerHistoryResult =
       samples: [number, number][];
       min_w: number;
       max_w: number;
-      now_w: number;
+      now_w: number | null;
     }
   | { ok: false; error: string; stale?: boolean };
 
@@ -274,14 +274,15 @@ export async function fetchMystiquePowerHistory(): Promise<PowerHistoryResult> {
       samples?: [number, number][];
       min_w?: number;
       max_w?: number;
-      now_w?: number;
+      now_w?: number | null;
     };
+    // v0.72.1: now_w may be null until the first LIVE power_w after API start
     if (
       typeof data.window_s !== "number" ||
       !Array.isArray(data.samples) ||
       typeof data.min_w !== "number" ||
       typeof data.max_w !== "number" ||
-      typeof data.now_w !== "number"
+      !(typeof data.now_w === "number" || data.now_w === null)
     ) {
       return { ok: false, error: "invalid power history payload" };
     }
