@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.64** (pattern v0.63 `bd3211d` / v0.62 `7d0c3f2` / v0.61 `463228c` / v0.60 `a440960` / v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.65** (pattern v0.64 `286314e` / v0.63 `bd3211d` / v0.62 `7d0c3f2` / v0.61 `463228c` / v0.60 `a440960` / v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542` / v0.58 `9808d34`).
 
 ## What it shows
 
@@ -62,6 +62,26 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.65)
+
+**Fault ticker.** One muted line under the mission strip (outside `#cockpit-cards`, so MQTT-down dim leaves it full brightness). Hidden when all five lights are green. Otherwise lists non-green lights in strip order as `Name shortValue` joined by ` · `. Built only from existing strip colors/values (no new GETs). Grey `n/a` is listed. Sentinel partial faults use short form `Sentinel N err` (tip keeps full `23 ok · 1 err`); Sentinel fully red matches strip short value **`Sentinel 0 ok`**. `role="status"` for screen readers. No color fill, no pulse. Silent / breath / dim / collapse / jump unchanged. `lib/magneto.ts` unchanged. API untouched (v0.54 @ c39cb6a).
+
+Tab title and h1 read `Magneto — v0.65`. Version stays 0.12.0.
+
+```bash
+npm install
+npm run dev
+```
+
+- All green: no ticker; silent on.
+- Sabretooth offline → ticker `Sabretooth offline`; recover → gone.
+- One Sentinel leaf err → ticker `Sentinel 1 err` (tip still full); mqtt-down → ticker includes `MQTT down Ns` and likely `Sentinel 0 ok`; cards dim, ticker bright. Token leak 0.
+- Rollback: revert the v0.65 merge, or redeploy the previous (v0.64) build.
+
+## Out of scope (v0.65)
+
+API / desktop / contract / MQTT / firmware / HA; colored/pulsing ticker; putting ticker inside `#cockpit-cards`; new GETs/topics/fields; changing strip tip text; version bumps (still 0.12.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.64)
 

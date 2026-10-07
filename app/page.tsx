@@ -40,7 +40,7 @@ import { MgGroup, MissionStrip } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.64" };
+export const metadata: Metadata = { title: "Magneto — v0.65" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -67,6 +67,9 @@ const GRID_CSS = [
   "@keyframes mission-breath { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }",
   ".mission .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }",
   ".mission .light { cursor: pointer; }",
+  /* v0.65 fault ticker under strip (outside cockpit dim; muted; no pulse) */
+  ".fault-ticker { margin: -0.5rem 0 1.25rem; font-size: 0.85rem; opacity: 0.65; color: #e7ecf1; font-variant-numeric: tabular-nums; }",
+
   ".mission .dot.breath { animation: mission-breath 1.8s ease-in-out infinite; }",
   "@media (prefers-reduced-motion: reduce) { .mission .dot.breath { animation: none; } }",
   /* v0.60 collapse green groups (details/summary; GRID_CSS free of quotes) */
@@ -274,6 +277,25 @@ export default async function HomePage() {
     return lights.find((L) => L.name === name)?.value ?? "";
   }
 
+
+  // v0.65: muted one-liner under strip from non-green lights (strip order).
+  // Sentinel partial → short "N err"; all-fail keeps strip short "0 ok". Tip stays full.
+  function faultTickerLine(ls: MissionLight[]): string | null {
+    const parts: string[] = [];
+    for (const L of ls) {
+      if (L.value === "…") return null; // loading: hide
+      if (L.color === C_GREEN) continue;
+      let short = L.value;
+      if (L.name === "Sentinel") {
+        const m = L.value.match(/(\d+)\s+err/);
+        if (m) short = `${m[1]} err`;
+      }
+      parts.push(`${L.name} ${short}`);
+    }
+    return parts.length ? parts.join(" · ") : null;
+  }
+  const faultTicker = faultTickerLine(lights);
+
   // v0.60: collapse when clear; open when strip amber/red or any card err/stale
   const healthClear =
     health.ok && health.mqtt !== "down"; // up or absent (n/a); open on err or mqtt down
@@ -304,16 +326,22 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.64
+        Magneto — v0.65
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.64)
+        web v0.65)
       </p>
 
-      {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order MQTT·Mystique·Sabretooth·Sentinel·Apocalypse). */}
+      {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
       <MissionStrip lights={lights} />
+      {/* v0.65 fault ticker: outside #cockpit-cards so MQTT-down dim leaves it full brightness. */}
+      {faultTicker ? (
+        <p className="fault-ticker" role="status">
+          {faultTicker}
+        </p>
+      ) : null}
 
       {/* v0.57 dim cockpit: opacity 0.45 when health.mqtt === "down"; strip stays outside. */}
       <div
