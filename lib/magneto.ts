@@ -246,6 +246,59 @@ export async function fetchMystiquePower(): Promise<PowerResult> {
   }
 }
 
+export type PowerHistoryResult =
+  | {
+      ok: true;
+      window_s: number;
+      samples: [number, number][];
+      min_w: number;
+      max_w: number;
+      now_w: number;
+    }
+  | { ok: false; error: string; stale?: boolean };
+
+export async function fetchMystiquePowerHistory(): Promise<PowerHistoryResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/power/history");
+    if (res.status === 503) {
+      return { ok: false, error: "no power_w history yet (FastAPI 503)" };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `power history HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as {
+      window_s?: number;
+      samples?: [number, number][];
+      min_w?: number;
+      max_w?: number;
+      now_w?: number;
+    };
+    if (
+      typeof data.window_s !== "number" ||
+      !Array.isArray(data.samples) ||
+      typeof data.min_w !== "number" ||
+      typeof data.max_w !== "number" ||
+      typeof data.now_w !== "number"
+    ) {
+      return { ok: false, error: "invalid power history payload" };
+    }
+    return {
+      ok: true,
+      window_s: data.window_s,
+      samples: data.samples,
+      min_w: data.min_w,
+      max_w: data.max_w,
+      now_w: data.now_w,
+    };
+  } catch (e) {
+    return { ok: false, error: failText("power history", e) };
+  }
+}
+
+
 export async function fetchSabretoothStatus(): Promise<SabretoothStatusResult> {
   try {
     const res = await bearerFetch("/telemetry/sabretooth/status");
