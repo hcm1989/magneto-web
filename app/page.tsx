@@ -39,7 +39,7 @@ import AutoRefresh from "./auto-refresh";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.57" };
+export const metadata: Metadata = { title: "Magneto — v0.58" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -61,6 +61,7 @@ const label: CSSProperties = {
 // Keep this string free of ">", "&" and quotes (rendered as raw <style> text).
 const GRID_CSS = [
   "#cockpit-cards.dim { opacity: 0.45; }",
+  "main.silent-cockpit .mission, main.silent-cockpit #cockpit-cards { filter: saturate(0.22); }",
   ".mg-group { margin-bottom: 1.5rem; }",
   ".mg-group-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.5; margin: 0 0 0.6rem; }",
   ".mg-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; }",
@@ -198,21 +199,29 @@ export default async function HomePage() {
       fetchMystiqueEnergy(),
     ]);
 
+  const lights = missionLights(health, sabreStatus, power, apocalypseStatus);
+  // v0.58: silent only when all four strip lights are pure green
+  const silent = lights.every((L) => L.color === C_GREEN);
+
   return (
-    <main style={{ maxWidth: 1760, margin: "0 auto", padding: "3rem 1.25rem" }}>
+    <main
+      className={silent ? "silent-cockpit" : undefined}
+      style={{ maxWidth: 1760, margin: "0 auto", padding: "3rem 1.25rem" }}
+    >
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.57
+        Magneto — v0.58
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.57)
+        web v0.58)
       </p>
 
       {/* v0.56 mission strip: derived from health / sabretooth status / mystique power / apocalypse status (no extra GETs). */}
       <div
+        className="mission"
         role="group"
         aria-label="Mission strip"
         style={{
@@ -226,7 +235,7 @@ export default async function HomePage() {
           background: "#12181e",
         }}
       >
-        {missionLights(health, sabreStatus, power, apocalypseStatus).map((L) => (
+        {lights.map((L) => (
           <div
             key={L.name}
             style={{

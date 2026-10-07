@@ -2,7 +2,7 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.57** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.58** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d` / v0.56 `d088636` / v0.57 `457c542`).
 
 ## What it shows
 
@@ -62,6 +62,25 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.58)
+
+**Silent cockpit — color only on fault.** When all four mission-strip lights are pure green (MQTT `up`, Sabretooth `online`, Mystique `fresh`, Apocalypse `online`), `<main>` gets `silent-cockpit` and CSS applies `filter: saturate(0.22)` to `.mission` + `#cockpit-cards` only (subtitle stays readable). Any non-green strip light (amber / red / grey `n/a` / loading / err) clears silence → full chroma. v0.57 dim still applies when `mqtt==="down"` and stacks with full color (not silent). Implemented via saturate filter (not remapping ~63 inline hex colors). `lib/magneto.ts` unchanged.
+
+Tab title and h1 read `Magneto — v0.58`. Version stays 0.12.0.
+
+```bash
+npm install
+npm run dev
+```
+
+- All green: calm desaturated strip + cards; no `.dim`.
+- Prove: v0.54 relay cut → full color + `#cockpit-cards.dim`. Restore → silent again. Optional: Sabretooth `offline` → full color, no dim. Wrong token → full color.
+- Rollback: revert the v0.58 merge, or redeploy the previous (v0.57) build.
+
+## Out of scope (v0.58)
+
+API / desktop / contract / MQTT / firmware / HA; group collapse; breath; strip tooltips; last-updated; api pins; package-lock; token remap of every inline hex; new GETs or topics; versions (still 0.12.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.57)
 
