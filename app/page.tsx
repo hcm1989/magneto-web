@@ -39,7 +39,7 @@ import AutoRefresh from "./auto-refresh";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.52" };
+export const metadata: Metadata = { title: "Magneto — v0.56" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -68,6 +68,63 @@ const GRID_CSS = [
   "@media (min-width: 1440px) { .mg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }",
   "@media (min-width: 1920px) { .mg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }",
 ].join("\n");
+
+
+const C_GREEN = "#6ee7a8";
+const C_AMBER = "#f0d78c";
+const C_RED = "#f0a8a8";
+const C_GREY = "#6b7280";
+
+type MissionLight = { name: string; color: string; value: string };
+
+function missionLights(
+  health: Awaited<ReturnType<typeof fetchHealth>>,
+  sabre: Awaited<ReturnType<typeof fetchSabretoothStatus>>,
+  power: Awaited<ReturnType<typeof fetchMystiquePower>>,
+  apo: Awaited<ReturnType<typeof fetchApocalypseStatus>>,
+): MissionLight[] {
+  let mqtt: MissionLight;
+  if (!health.ok) {
+    mqtt = { name: "MQTT", color: C_RED, value: "err" };
+  } else if (health.mqtt === "up") {
+    mqtt = { name: "MQTT", color: C_GREEN, value: "up" };
+  } else if (health.mqtt === "down") {
+    const n = health.mqtt_down_for_s;
+    mqtt = {
+      name: "MQTT",
+      color: C_RED,
+      value: typeof n === "number" ? `down ${Math.round(n)}s` : "down",
+    };
+  } else {
+    // grace <= 0: api returns {status:"ok"} only — grey n/a (do not fake green)
+    mqtt = { name: "MQTT", color: C_GREY, value: "n/a" };
+  }
+
+  function deviceStatus(
+    name: string,
+    r: Awaited<ReturnType<typeof fetchSabretoothStatus>>,
+  ): MissionLight {
+    if (!r.ok) return { name, color: C_RED, value: "err" };
+    if (r.status === "online") return { name, color: C_GREEN, value: "online" };
+    return { name, color: C_AMBER, value: "offline" };
+  }
+
+  let mystique: MissionLight;
+  if (power.ok) {
+    mystique = { name: "Mystique", color: C_GREEN, value: "fresh" };
+  } else if (power.stale) {
+    mystique = { name: "Mystique", color: C_AMBER, value: "stale" };
+  } else {
+    mystique = { name: "Mystique", color: C_RED, value: "err" };
+  }
+
+  return [
+    mqtt,
+    deviceStatus("Sabretooth", sabre),
+    mystique,
+    deviceStatus("Apocalypse", apo),
+  ];
+}
 
 export default async function HomePage() {
   const [
@@ -145,13 +202,77 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.52
+        Magneto — v0.56
       </h1>
-      <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "2rem", fontSize: "0.95rem" }}>
-        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.50 @ 0d6f48d ·
+      <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
+        Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.52)
+        web v0.56)
       </p>
+
+      {/* v0.56 mission strip: derived from health / sabretooth status / mystique power / apocalypse status (no extra GETs). */}
+      <div
+        role="group"
+        aria-label="Mission strip"
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "0.75rem",
+          padding: "0.85rem 1rem",
+          marginBottom: "1.5rem",
+          border: "1px solid #2a3540",
+          borderRadius: 10,
+          background: "#12181e",
+        }}
+      >
+        {missionLights(health, sabreStatus, power, apocalypseStatus).map((L) => (
+          <div
+            key={L.name}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              minWidth: "9.5rem",
+              padding: "0.35rem 0.55rem",
+              borderRadius: 8,
+              background: "#1a222a",
+            }}
+          >
+            <span
+              aria-hidden
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: "50%",
+                background: L.color,
+                boxShadow: `0 0 8px ${L.color}`,
+                flexShrink: 0,
+              }}
+            />
+            <div>
+              <div
+                style={{
+                  fontSize: "0.72rem",
+                  opacity: 0.65,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                }}
+              >
+                {L.name}
+              </div>
+              <div
+                style={{
+                  fontVariantNumeric: "tabular-nums",
+                  color: L.color,
+                  fontSize: "0.95rem",
+                }}
+              >
+                {L.value}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="mg-group" role="group" aria-label="Health">
       <div className="mg-group-title">Health</div>

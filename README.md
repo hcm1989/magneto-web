@@ -2,12 +2,13 @@
 
 QE CyberHome **Next.js** client — browser → Magneto FastAPI only.
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.52** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38`).
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.56** (pattern v0.17 `4435b72` / v0.20 `25f0508` / v0.24 `a6f755d` / v0.27 `a6fdaef` / v0.30 `b64463b` / v0.33 `08bf665` / v0.36 `d41d4b5` / v0.39 `b861de8` / v0.42 `73cecda` / v0.44 `bf1b42b` / v0.48 `2661d3d` / v0.51 `d572f38` / v0.52 `34bce8d`).
 
 ## What it shows
 
 | UI | Source |
 | --- | --- |
+| Mission strip | MQTT ← `/health` mqtt · Sabretooth ← status · Mystique ← power · Apocalypse ← status (no extra GETs) |
 | Health | `GET /health` |
 | Mystique watts | `GET /telemetry/mystique/power` |
 | Mystique voltage | `GET /telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V |
@@ -61,6 +62,32 @@ npm run dev   # http://localhost:3000
 ```
 
 Bots do **not** install on Windows, deploy to Vercel, or the Pi. Helder merges and runs `npm run dev` himself.
+
+## Ready-when (v0.56)
+
+**Mission strip: MQTT · Sabretooth · Mystique · Apocalypse.** A row of four status lights under the subtitle, derived from four of the existing 33 GETs (no new requests, topics or API change). `lib/magneto.ts` `fetchHealth` keeps api v0.54 `mqtt` / `mqtt_down_for_s` when present. Colours reuse the card palette: green `#6ee7a8`, amber `#f0d78c`, red `#f0a8a8`, grey `#6b7280`.
+
+| Light | Source | Green | Amber | Red | Grey |
+| --- | --- | --- | --- | --- | --- |
+| MQTT | `GET /health` | `up` | — | `down Ns` / health err | `n/a` when grace ≤ 0 (no mqtt field) |
+| Sabretooth | `GET …/sabretooth/status` | `online` | `offline` | 401 / 503 / 504 / net | — |
+| Mystique | `GET …/mystique/power` | `fresh` (200) | `stale` (504) | else | — |
+| Apocalypse | `GET …/apocalypse/status` | `online` | `offline` | 401 / 503 / 504 / net | — |
+
+Cards unchanged. Tab title and h1 read `Magneto — v0.56`; subtitle cites api v0.54 @ c39cb6a and web v0.56. Version stays 0.12.0.
+
+```bash
+npm install
+npm run dev          # optional: npm run build
+```
+
+- Tab title and h1 read `Magneto — v0.56`; normal: strip all green (`up` / `online` / `fresh` / `online`).
+- Prove (Helder): with the Pi API on default grace, cut MQTT via the v0.54 relay (magneto-api README). Within one auto-refresh: MQTT red `down Ns`; past grace Mystique amber `stale`, Sabretooth + Apocalypse red. Restore the relay: strip returns green. Optional: publish Sabretooth status `offline` → amber.
+- Rollback: revert the v0.56 merge commit, or redeploy the previous (v0.52) build.
+
+## Out of scope (v0.56)
+
+API / desktop / contract / MQTT / firmware / HA changes; dim UI on link-down; last-updated indicator; api requirement pins; package-lock; new GETs or topics; card markup beyond the strip; versions (still 0.12.0); dependencies; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.52)
 

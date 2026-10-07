@@ -5,7 +5,13 @@
  */
 
 export type HealthResult =
-  | { ok: true; status: string }
+  | {
+      ok: true;
+      status: string;
+      /** Present when MAGNETO_LINK_GRACE_S > 0 (api v0.54). Absent → strip shows grey "n/a". */
+      mqtt?: "up" | "down";
+      mqtt_down_for_s?: number;
+    }
   | { ok: false; error: string };
 
 export type PowerResult =
@@ -175,8 +181,23 @@ export async function fetchHealth(): Promise<HealthResult> {
     if (!res.ok) {
       return { ok: false, error: `health HTTP ${res.status}` };
     }
-    const data = (await res.json()) as { status?: string };
-    return { ok: true, status: data.status ?? "ok" };
+    const data = (await res.json()) as {
+      status?: string;
+      mqtt?: string;
+      mqtt_down_for_s?: number | null;
+    };
+    // v0.56: keep mqtt / mqtt_down_for_s for the mission strip (api leaves them off when grace <= 0).
+    const out: { ok: true; status: string; mqtt?: "up" | "down"; mqtt_down_for_s?: number } = {
+      ok: true,
+      status: data.status ?? "ok",
+    };
+    if (data.mqtt === "up" || data.mqtt === "down") {
+      out.mqtt = data.mqtt;
+      if (typeof data.mqtt_down_for_s === "number" && Number.isFinite(data.mqtt_down_for_s)) {
+        out.mqtt_down_for_s = data.mqtt_down_for_s;
+      }
+    }
+    return out;
   } catch (e) {
     return {
       ok: false,
