@@ -36,11 +36,11 @@ import {
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
-import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem } from "./strip-nav";
+import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.67" };
+export const metadata: Metadata = { title: "Magneto — v0.68" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -84,6 +84,10 @@ const GRID_CSS = [
   ".mg-group summary::-webkit-details-marker { display: none; }",
   ".mg-group-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.5; margin: 0; }",
   ".mg-sum { font-size: 0.9rem; opacity: 0.85; margin-left: auto; font-variant-numeric: tabular-nums; }",
+  /* v0.68 group header tone (no breath) */
+  ".mg-sum.sum-grey { color: #6b7280; }",
+  ".mg-sum.sum-amber { color: #f0d78c; }",
+  ".mg-sum.sum-red { color: #f0a8a8; }",
   ".mg-group .mg-grid { padding: 0.15rem 0.9rem 0.35rem; }",
   ".mg-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; }",
   "@media (min-width: 640px) { .mg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }",
@@ -107,6 +111,66 @@ function cardErrColor(r: { error?: string; stale?: boolean }): string {
   if (r.stale) return C_AMBER;
   if (isWaiting(r.error)) return C_GREY;
   return C_RED;
+}
+
+/** v0.68: group header summary text + tone. err/stale > waiting > ok. */
+type CardLike = { ok: boolean; error?: string; stale?: boolean };
+type GroupSum = { text: string; tone: SumTone };
+
+function groupSum(
+  cards: CardLike[],
+  opts: {
+    mode: "multi" | "single" | "health" | "sentinel";
+    allOkText?: string;
+    mystique?: boolean;
+    health?: { ok: boolean; mqtt?: string | null };
+  },
+): GroupSum {
+  if (opts.mode === "health" && opts.health) {
+    const h = opts.health;
+    if (!h.ok) return { text: "err", tone: "red" };
+    const mqtt = h.mqtt ?? "n/a";
+    const text = `ok · mqtt ${mqtt}`;
+    if (mqtt === "down") return { text, tone: "red" };
+    if (mqtt !== "up") return { text, tone: "grey" }; // n/a
+    return { text, tone: "plain" };
+  }
+
+  if (opts.mode === "single") {
+    const c = cards[0];
+    if (!c) return { text: "err", tone: "red" };
+    if (c.ok) return { text: opts.allOkText ?? "ok", tone: "plain" };
+    if (c.stale) return { text: "err", tone: "red" };
+    if (isWaiting(c.error)) return { text: "waiting", tone: "grey" };
+    return { text: "err", tone: "red" };
+  }
+
+  const okN = cards.filter((c) => c.ok).length;
+  const staleN = cards.filter((c) => !c.ok && !!c.stale).length;
+  const waitN = cards.filter(
+    (c) => !c.ok && !c.stale && isWaiting(c.error),
+  ).length;
+  const errN = cards.length - okN - staleN - waitN;
+  const hardN = errN + staleN;
+
+  if (hardN > 0) {
+    // Mystique: every non-ok is stale → amber "N ok · M stale"
+    if (opts.mystique && staleN === hardN && errN === 0) {
+      return { text: `${okN} ok · ${staleN} stale`, tone: "amber" };
+    }
+    if (opts.mode === "sentinel") {
+      // v0.62: red "0 ok" only when all 24 err-tier; else amber "N ok · M err"
+      if (okN === 0 && hardN === cards.length) {
+        return { text: "0 ok", tone: "red" };
+      }
+      return { text: `${okN} ok · ${hardN} err`, tone: "amber" };
+    }
+    return { text: `${okN} ok · ${hardN} err`, tone: "red" };
+  }
+  if (waitN > 0) {
+    return { text: `${okN} ok · ${waitN} waiting`, tone: "grey" };
+  }
+  return { text: opts.allOkText ?? `${okN} ok`, tone: "plain" };
 }
 
 type MissionLight = { name: string; color: string; value: string; title: string };
@@ -355,15 +419,34 @@ export default async function HomePage() {
   const apoClear =
     stripColorOf("Apocalypse") === C_GREEN && apocalypseStatus.ok;
 
-  const healthSum = health.ok
-    ? `ok · mqtt ${health.mqtt ?? "n/a"}`
-    : "err";
-  const mystiqueSum = `${okCount(mystiqueCards)} ok · ${stripValueOf("Mystique")}`;
-  const sabreSum = `${okCount([sabreStatus, dht])} ok · ${stripValueOf("Sabretooth")}`;
-  const sentinelSum = stripValueOf("Sentinel");
-  const apoSum = apocalypseStatus.ok
-    ? `ok · ${stripValueOf("Apocalypse")}`
-    : "err";
+  // v0.68: groupSum — err/stale > waiting > ok; tone matches strip in prove scenes
+  const healthGS = groupSum([], {
+    mode: "health",
+    health: { ok: health.ok, mqtt: health.ok ? health.mqtt : null },
+  });
+  const mystiqueGS = groupSum(mystiqueCards, {
+    mode: "multi",
+    mystique: true,
+    allOkText: `${mystiqueCards.length} ok · fresh`,
+  });
+  const sabreCards = [sabreStatus, dht];
+  const sabreGS = groupSum(sabreCards, {
+    mode: "multi",
+    allOkText: `${sabreCards.length} ok · online`,
+  });
+  const sentinelGS = groupSum(sentinelCards, {
+    mode: "sentinel",
+    allOkText: `${sentinelCards.length} ok`,
+  });
+  const apoGS = groupSum([apocalypseStatus], {
+    mode: "single",
+    allOkText: "ok · online",
+  });
+  const healthSum = healthGS.text;
+  const mystiqueSum = mystiqueGS.text;
+  const sabreSum = sabreGS.text;
+  const sentinelSum = sentinelGS.text;
+  const apoSum = apoGS.text;
 
   return (
     <main
@@ -373,12 +456,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.67
+        Magneto — v0.68
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.67)
+        web v0.68)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -391,7 +474,7 @@ export default async function HomePage() {
         id="cockpit-cards"
         className={health.ok && health.mqtt === "down" ? "dim" : undefined}
       >
-      <MgGroup label="Health" clear={healthClear} sum={healthSum}>
+      <MgGroup label="Health" clear={healthClear} sum={healthSum} tone={healthGS.tone}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>FastAPI /health</h2>
@@ -406,7 +489,7 @@ export default async function HomePage() {
 
       </div>
       </MgGroup>
-      <MgGroup label="Mystique" clear={mystiqueClear} sum={mystiqueSum}>
+      <MgGroup label="Mystique" clear={mystiqueClear} sum={mystiqueSum} tone={mystiqueGS.tone}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Mystique power</h2>
@@ -470,7 +553,7 @@ export default async function HomePage() {
 
       </div>
       </MgGroup>
-      <MgGroup label="Sabretooth" clear={sabreClear} sum={sabreSum}>
+      <MgGroup label="Sabretooth" clear={sabreClear} sum={sabreSum} tone={sabreGS.tone}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Sabretooth status</h2>
@@ -506,7 +589,7 @@ export default async function HomePage() {
 
       </div>
       </MgGroup>
-      <MgGroup label="Sentinel" clear={sentinelClear} sum={sentinelSum}>
+      <MgGroup label="Sentinel" clear={sentinelClear} sum={sentinelSum} tone={sentinelGS.tone}>
       <div className="mg-grid">
       <section style={card}>
         <h2 style={label}>Sentinel door</h2>
@@ -918,7 +1001,7 @@ export default async function HomePage() {
 
       </div>
       </MgGroup>
-      <MgGroup label="Apocalypse" clear={apoClear} sum={apoSum}>
+      <MgGroup label="Apocalypse" clear={apoClear} sum={apoSum} tone={apoGS.tone}>
       <div className="mg-grid">
       <section style={{ ...card, marginBottom: 0 }}>
         <h2 style={label}>Apocalypse status</h2>

@@ -192,15 +192,19 @@ export function MissionStrip({ lights }: { lights: StripLight[] }) {
   );
 }
 
+export type SumTone = "plain" | "grey" | "amber" | "red";
+
 export function MgGroup({
   label,
   clear,
   sum,
+  tone = "plain",
   children,
 }: {
   label: string;
   clear: boolean;
   sum: string;
+  tone?: SumTone;
   children: ReactNode;
 }) {
   const [pinned, setPinned] = useState(false);
@@ -225,7 +229,7 @@ export function MgGroup({
     >
       <summary>
         <span className="mg-group-title">{label}</span>
-        <span className="mg-sum">{sum}</span>
+        <span className={tone === "plain" ? "mg-sum" : `mg-sum sum-${tone}`}>{sum}</span>
       </summary>
       {children}
     </details>
