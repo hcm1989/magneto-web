@@ -5,6 +5,7 @@ import {
   fetchHealth,
   fetchMystiqueCurrent,
   fetchMystiqueEnergy,
+  fetchMystiqueEnergyToday,
   fetchMystiqueFrequency,
   fetchMystiquePower,
   fetchMystiquePowerHistory,
@@ -42,7 +43,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.70" };
+export const metadata: Metadata = { title: "Magneto — v0.73" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -433,6 +434,7 @@ export default async function HomePage() {
     current,
     frequency,
     energy,
+    energyToday,
     eventsResult,
   ] = await Promise.all([
       fetchHealth(),
@@ -469,6 +471,7 @@ export default async function HomePage() {
       fetchMystiqueCurrent(),
       fetchMystiqueFrequency(),
       fetchMystiqueEnergy(),
+      fetchMystiqueEnergyToday(),
       fetchEvents(),
     ]);
 
@@ -644,12 +647,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.70
+        Magneto — v0.73
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.70)
+        web v0.73)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -767,6 +770,36 @@ export default async function HomePage() {
           </p>
         ) : (
           <p className={isWaiting(energy.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(energy) }}>{energy.error}</p>
+        )}
+      </section>
+
+
+      <section style={card}>
+        <h2 style={label}>Mystique energy today</h2>
+        {energyToday.ok ? (
+          <p style={{ margin: 0, fontSize: "1.35rem" }}>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>
+              today {energyToday.today_kwh} kWh
+            </span>
+            {energyToday.yesterday_kwh != null ? (
+              <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 8 }}>
+                · yesterday {energyToday.yesterday_kwh} kWh
+                {energyToday.yesterday_partial ? " (partial)" : ""}
+              </span>
+            ) : null}
+            {energyToday.partial && energyToday.since ? (
+              <span style={{ opacity: 0.65, fontSize: "0.95rem", marginLeft: 8 }}>
+                since {energyToday.since}
+              </span>
+            ) : null}
+          </p>
+        ) : (
+          <p
+            className={isWaiting(energyToday.error) ? "waiting" : undefined}
+            style={{ margin: 0, color: cardErrColor(energyToday) }}
+          >
+            {energyToday.error}
+          </p>
         )}
       </section>
 
