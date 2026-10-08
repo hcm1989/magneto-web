@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node scripts/check-eurh.mjs && tsc --noEmit",
+    "check-eurh": "node scripts/check-eurh.mjs"
   },
   "dependencies": {
     "next": "^15.0.0",
