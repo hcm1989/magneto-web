@@ -132,6 +132,20 @@ export type EnergyResult =
   | { ok: true; energy_kwh: number; energy_wh: number }
   | { ok: false; error: string; stale?: true };
 
+export type EnergyTodayResult =
+  | {
+      ok: true;
+      tz: string;
+      day_start: string;
+      today_kwh: number;
+      partial: boolean;
+      since: string | null;
+      yesterday_kwh: number | null;
+      yesterday_partial: boolean | null;
+      as_of: string;
+    }
+  | { ok: false; error: string; stale?: true };
+
 function baseUrl(): string {
   return (process.env.MAGNETO_API_BASE_URL || "http://192.168.68.109:8000").replace(
     /\/$/,
@@ -1139,6 +1153,71 @@ export async function fetchMystiqueEnergy(): Promise<EnergyResult> {
     return {
       ok: false,
       error: failText("mystique energy", e),
+    };
+  }
+}
+
+export async function fetchMystiqueEnergyToday(): Promise<EnergyTodayResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/energy/today");
+    if (res.status === 503) {
+      const detail = await res.json().catch(() => ({})) as { detail?: string };
+      const d = typeof detail.detail === "string" ? detail.detail : "no energy today yet";
+      return { ok: false, error: `${d} (FastAPI 503)` };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (res.status === 504) {
+      return { ok: false, stale: true, error: await staleText(res, "energy_wh") };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `mystique energy today HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as {
+      tz?: unknown;
+      day_start?: unknown;
+      today_kwh?: unknown;
+      partial?: unknown;
+      since?: unknown;
+      yesterday_kwh?: unknown;
+      yesterday_partial?: unknown;
+      as_of?: unknown;
+    };
+    if (
+      typeof data.tz !== "string" ||
+      typeof data.day_start !== "string" ||
+      typeof data.today_kwh !== "number" ||
+      !Number.isFinite(data.today_kwh) ||
+      typeof data.partial !== "boolean" ||
+      typeof data.as_of !== "string"
+    ) {
+      return { ok: false, error: "invalid mystique energy today payload" };
+    }
+    const since = data.since == null ? null : String(data.since);
+    const yesterday_kwh =
+      data.yesterday_kwh == null
+        ? null
+        : typeof data.yesterday_kwh === "number" && Number.isFinite(data.yesterday_kwh)
+          ? data.yesterday_kwh
+          : null;
+    const yesterday_partial =
+      data.yesterday_partial == null ? null : Boolean(data.yesterday_partial);
+    return {
+      ok: true,
+      tz: data.tz,
+      day_start: data.day_start,
+      today_kwh: data.today_kwh,
+      partial: data.partial,
+      since,
+      yesterday_kwh,
+      yesterday_partial,
+      as_of: data.as_of,
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      error: failText("mystique energy today", e),
     };
   }
 }
