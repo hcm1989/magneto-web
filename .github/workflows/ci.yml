@@ -21,5 +21,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/check-eurh.mjs
+      - run: node scripts/check-billcard.mjs
       - run: npm run typecheck
       - run: npm run build
