@@ -9,6 +9,8 @@ import {
   fetchMystiqueFrequency,
   fetchMystiquePower,
   fetchMystiquePowerHistory,
+  formatPowerEurPerHour,
+  powerEurPerHourTooltip,
   fetchEvents,
   fetchMystiqueVoltage,
   fetchSabretoothDht,
@@ -43,7 +45,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.73" };
+export const metadata: Metadata = { title: "Magneto — v0.74" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -648,12 +650,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.73
+        Magneto — v0.74
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.73)
+        web v0.74)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -686,10 +688,29 @@ export default async function HomePage() {
       <section style={card}>
         <h2 style={label}>Mystique power</h2>
         {power.ok ? (
-          <p style={{ margin: 0, fontSize: "1.35rem" }}>
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>{power.power_w}</span>
-            <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>W</span>
-          </p>
+          <>
+            <p style={{ margin: 0, fontSize: "1.35rem" }}>
+              <span style={{ fontVariantNumeric: "tabular-nums" }}>{power.power_w}</span>
+              <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 6 }}>W</span>
+            </p>
+            {(() => {
+              const eurh = formatPowerEurPerHour(power.power_w);
+              if (eurh == null) return null;
+              return (
+                <p
+                  title={powerEurPerHourTooltip()}
+                  style={{
+                    margin: "0.2rem 0 0",
+                    fontSize: "0.95rem",
+                    opacity: 0.65,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {eurh}
+                </p>
+              );
+            })()}
+          </>
         ) : (
           <p className={isWaiting(power.error) ? "waiting" : undefined} style={{ margin: 0, color: cardErrColor(power) }}>{power.error}</p>
         )}

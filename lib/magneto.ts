@@ -4,6 +4,12 @@
  * Never import this module from Client Components.
  */
 
+export {
+  EDP_ENERGY_EUR_PER_KWH,
+  formatPowerEurPerHour,
+  powerEurPerHourTooltip,
+} from "@/lib/eurh.mjs";
+
 export type HealthResult =
   | {
       ok: true;
