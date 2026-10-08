@@ -775,11 +775,11 @@ export default async function HomePage() {
 
 
       <section style={card}>
-        <h2 style={label}>Mystique energy today</h2>
+        <h2 style={label}>Mystique energy Today</h2>
         {energyToday.ok ? (
           <p style={{ margin: 0, fontSize: "1.35rem" }}>
             <span style={{ fontVariantNumeric: "tabular-nums" }}>
-              today {energyToday.today_kwh} kWh
+              Today {energyToday.today_kwh} kWh
             </span>
             {energyToday.yesterday_kwh != null ? (
               <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 8 }}>
