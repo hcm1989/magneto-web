@@ -120,6 +120,7 @@ function cardErrColor(r: { error?: string; stale?: boolean }): string {
 function powerSparklineSvg(
   samples: [number, number][],
   muted: boolean,
+  now_w: number | null,
 ): { svg: string; label: string } | null {
   if (!samples.length) return null;
   const GAP = 30;
@@ -165,9 +166,9 @@ function powerSparklineSvg(
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true">${paths}</svg>`;
   const min_w = Math.min(...ws);
   const max_w = Math.max(...ws);
-  const now_w = ws[ws.length - 1];
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-  const label = `min ${fmt(min_w)} W · max ${fmt(max_w)} W · now ${fmt(now_w)} W`;
+  const nowTxt = now_w === null ? "—" : fmt(now_w);
+  const label = `min ${fmt(min_w)} W · max ${fmt(max_w)} W · now ${nowTxt} W`;
   return { svg, label };
 }
 
@@ -709,7 +710,7 @@ export default async function HomePage() {
             );
           }
           const muted = !power.ok; // grey line when power card stale/err/waiting
-          const sp = powerSparklineSvg(powerHistory.samples, muted);
+          const sp = powerSparklineSvg(powerHistory.samples, muted, powerHistory.now_w);
           if (!sp) return null;
           return (
             <>
