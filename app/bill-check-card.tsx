@@ -94,9 +94,22 @@ export default function BillCheckCard() {
 
   const shellTone = toneForBillCheck(result);
   const shellColor = colorForTone(shellTone);
+  const billsForAlert =
+    result && result.ok ? (selectBills(result.bills) as BillRow[]) : [];
+  const hasBillAlert =
+    shellTone === "amber" ||
+    shellTone === "red" ||
+    billsForAlert.some(
+      (b) => toneForVerdict(typeof b.verdict === "string" ? b.verdict : null) === "amber",
+    );
 
   return (
-    <section style={card} aria-label="Mystique bill check" data-bill-check="1">
+    <section
+      style={card}
+      aria-label="Mystique bill check"
+      data-bill-check="1"
+      {...(hasBillAlert ? { "data-bill-alert": "1" } : {})}
+    >
       <h2 style={label}>Mystique bill check</h2>
       {result == null ? (
         <p style={lineStyle({ opacity: 0.65 })}>loading…</p>

@@ -68,7 +68,11 @@ const label: CSSProperties = {
 // Keep this string free of ">", "&" and quotes (rendered as raw <style> text).
 const GRID_CSS = [
   "#cockpit-cards.dim { opacity: 0.45; }",
-  "main.silent-cockpit .mission, main.silent-cockpit #cockpit-cards { filter: saturate(0.22); }",
+  "main.silent-cockpit .mission { filter: saturate(0.22); }",
+  /* v0.76: mute per card; bill-check warning lines opt out (like strip/ticker outside filter) */
+  "main.silent-cockpit #cockpit-cards .mg-grid section { filter: saturate(0.22); }",
+  "main.silent-cockpit #cockpit-cards .mg-group summary { filter: saturate(0.22); }",
+  "main.silent-cockpit #cockpit-cards .mg-grid section[data-bill-alert] { filter: none; }",
   /* v0.59 fault-only breath (opacity pulse; GRID_CSS must stay free of quotes) */
   "@keyframes mission-breath { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }",
   ".mission .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }",

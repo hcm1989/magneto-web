@@ -17,6 +17,7 @@ import {
   toneForBillCheck,
   toneForVerdict,
   BILL_CHECK_MS,
+  C_RED,
 } from "../lib/billcard.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,7 +93,30 @@ const selected = selectBills([
 assert(selected.length === 3, "max 3");
 assert(selected[0].end === "2026-09-10", "newest first");
 
-// source scans
+// garbage ends last so they cannot push real bills off the 3-row card
+const withGarbage = selectBills([
+  { start: "2026-01-01", end: "not-a-date", label: "garbage" },
+  { start: "2026-08-11", end: "2026-09-10", label: "aug" },
+  { start: "2026-07-01", end: "2026-07-31", label: "jul" },
+  { start: "2026-06-01", end: "2026-06-30", label: "jun" },
+  { start: "2026-05-01", end: "bogus", label: "bad2" },
+]);
+assert(withGarbage.length === 3, "max 3 with garbage");
+assert(withGarbage.every((b) => /^\d{4}-\d{2}-\d{2}$/.test(b.end)), "only valid ends in top 3");
+assert(withGarbage[0].end === "2026-09-10", "newest valid first vs garbage");
+assert(withGarbage.map((b) => b.label).join(",") === "aug,jul,jun", "garbage last");
+
+assert(C_RED === "#f0a8a8", "cockpit C_RED");
+
+// silent-mode exemption for bill warning lines (per-card filter + data-bill-alert)
+const page = fs.readFileSync(path.join(root, "app/page.tsx"), "utf8");
+assert(page.includes("section[data-bill-alert]"), "silent exemption selector");
+assert(page.includes("mg-grid section"), "per-card silent mute");
+assert(!/silent-cockpit #cockpit-cards \{ filter/.test(page), "no whole-cockpit silent filter");
+const cardSrc = fs.readFileSync(path.join(root, "app/bill-check-card.tsx"), "utf8");
+assert(cardSrc.includes("data-bill-alert"), "card sets data-bill-alert");
+
+// source scans — no wrong anywhere in bill paths
 const files = [
   "lib/billcard.mjs",
   "app/bill-check-card.tsx",
@@ -105,13 +129,17 @@ for (const f of files) {
   if (!fs.existsSync(fp)) continue;
   const src = fs.readFileSync(fp, "utf8");
   assert(!/\bwrong\b/i.test(src), `no wrong in ${f}`);
-  if (f.includes("billcard") || f.includes("bill-check")) {
-    assert(!/0\.1638/.test(src) || f.includes("check"), `no hardcode price in ${f}`);
-    assert(!/0\.2833/.test(src), `no hardcode power price in ${f}`);
-  }
 }
-// billcard must not hardcode prices
-const bc = fs.readFileSync(path.join(root, "lib/billcard.mjs"), "utf8");
-assert(!/0\.1638/.test(bc) && !/0\.2833/.test(bc), "billcard no prices");
+// Hard-coded bill prices must not appear in card sources (scan ALWAYS — never skip via 'check' in path)
+const priceFiles = [
+  "lib/billcard.mjs",
+  "app/bill-check-card.tsx",
+  "app/api/bill-check/route.ts",
+];
+for (const f of priceFiles) {
+  const src = fs.readFileSync(path.join(root, f), "utf8");
+  assert(!/0\.1638/.test(src), `no hardcode energy price in ${f}`);
+  assert(!/0\.2833/.test(src), `no hardcode power price in ${f}`);
+}
 
 console.log(`check-billcard: ok (${n} asserts)`);
