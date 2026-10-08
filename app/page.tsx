@@ -41,11 +41,12 @@ import {
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
+import BillCheckCard from "./bill-check-card";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.74" };
+export const metadata: Metadata = { title: "Magneto — v0.76" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -67,7 +68,11 @@ const label: CSSProperties = {
 // Keep this string free of ">", "&" and quotes (rendered as raw <style> text).
 const GRID_CSS = [
   "#cockpit-cards.dim { opacity: 0.45; }",
-  "main.silent-cockpit .mission, main.silent-cockpit #cockpit-cards { filter: saturate(0.22); }",
+  "main.silent-cockpit .mission { filter: saturate(0.22); }",
+  /* v0.76: mute per card; bill-check warning lines opt out (like strip/ticker outside filter) */
+  "main.silent-cockpit #cockpit-cards .mg-grid section { filter: saturate(0.22); }",
+  "main.silent-cockpit #cockpit-cards .mg-group summary { filter: saturate(0.22); }",
+  "main.silent-cockpit #cockpit-cards .mg-grid section[data-bill-alert] { filter: none; }",
   /* v0.59 fault-only breath (opacity pulse; GRID_CSS must stay free of quotes) */
   "@keyframes mission-breath { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }",
   ".mission .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }",
@@ -650,12 +655,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.74
+        Magneto — v0.76
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.74)
+        web v0.76)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -824,6 +829,8 @@ export default async function HomePage() {
           </p>
         )}
       </section>
+
+      <BillCheckCard />
 
       </div>
       </MgGroup>

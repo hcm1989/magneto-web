@@ -1228,3 +1228,79 @@ export async function fetchMystiqueEnergyToday(): Promise<EnergyTodayResult> {
     };
   }
 }
+
+export type BillSnap = {
+  wh: number;
+  t: string;
+  late: boolean;
+  date: string;
+};
+
+export type BillRow = {
+  status: string;
+  reason?: string | null;
+  verdict?: string | null;
+  label?: string | null;
+  start?: string;
+  end?: string;
+  days?: number;
+  billed_kwh?: number;
+  amount_due_eur?: number;
+  billed_eur?: number;
+  other_charges_eur?: number;
+  other_charges_label?: string;
+  snap_start?: BillSnap | null;
+  snap_end_plus_1?: BillSnap | null;
+  our_kwh?: number | null;
+  our_eur?: number | null;
+  delta_kwh?: number | null;
+  delta_eur?: number | null;
+};
+
+export type BillCheckResult =
+  | {
+      ok: true;
+      prices: { energy_eur_per_kwh: number; power_eur_per_day: number };
+      bills: BillRow[];
+    }
+  | { ok: false; error: string };
+
+export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/energy/bill-check");
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: string };
+      const d =
+        typeof detail.detail === "string" ? detail.detail : "no bills yet";
+      return { ok: false, error: `${d} (FastAPI 503)` };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `bill-check HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as {
+      prices?: { energy_eur_per_kwh?: unknown; power_eur_per_day?: unknown };
+      bills?: unknown;
+    };
+    const pe = data.prices?.energy_eur_per_kwh;
+    const pp = data.prices?.power_eur_per_day;
+    if (
+      typeof pe !== "number" ||
+      !Number.isFinite(pe) ||
+      typeof pp !== "number" ||
+      !Number.isFinite(pp) ||
+      !Array.isArray(data.bills)
+    ) {
+      return { ok: false, error: "invalid bill-check payload" };
+    }
+    return {
+      ok: true,
+      prices: { energy_eur_per_kwh: pe, power_eur_per_day: pp },
+      bills: data.bills as BillRow[],
+    };
+  } catch (e) {
+    return { ok: false, error: failText("bill-check", e) };
+  }
+}
