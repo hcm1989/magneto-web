@@ -142,4 +142,19 @@ for (const f of priceFiles) {
   assert(!/0\.2833/.test(src), `no hardcode power price in ${f}`);
 }
 
+// v0.79: one-decimal display + title
+assert(formatKwh(0.1) === "0.1", "0.1 kWh");
+assert(formatKwh(1) === "1", "1 kWh int");
+assert(formatSignedKwh(0.1) === "+0.1", "+0.1");
+assert(formatSignedKwh(-0.2) === `${MINUS}0.2`, "−0.2");
+
+const pageSrc = fs.readFileSync(path.join(root, "app", "page.tsx"), "utf8");
+assert(pageSrc.includes('title: "Magneto — v0.79"'), "page title v0.79");
+assert(
+  pageSrc.includes("Number(energyToday.today_kwh).toFixed(1)"),
+  "Today toFixed(1)",
+);
+assert(!pageSrc.includes('title: "Magneto — v0.76"'), "no v0.76 title");
+
 console.log(`check-billcard: ok (${n} asserts)`);
+
