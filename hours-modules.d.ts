@@ -6,6 +6,8 @@ declare module "@/lib/hours.mjs" {
   export const SCALE_FLOOR: number;
   export const SCALE_STEP: number;
 
+  export type AxisLabel = { label: string; idx: number; pct: number };
+
   export type HourBar = {
     start: string;
     kwh: number;
@@ -27,7 +29,7 @@ declare module "@/lib/hours.mjs" {
         maxY: number;
         maxLabel: string;
         day: string;
-        axisLabels: string[];
+        axisLabels: AxisLabel[];
         ariaLabel: string;
         textAlt: string;
       }
@@ -38,14 +40,16 @@ declare module "@/lib/hours.mjs" {
         maxY: number;
         maxLabel: string;
         day: null;
-        axisLabels: string[];
+        axisLabels: AxisLabel[];
         ariaLabel?: string;
         textAlt?: string;
       };
 
   export function listHourStarts(dayIso: string, timeZone?: string): string[];
+  export function resolveTz(tz: string | undefined | null): string;
   export function scaleMaxKwh(kwhList: number[]): { maxY: number; label: string };
   export function hourLabelHH(startIso: string): string;
+  export function axisLabelSlots(frame: string[]): AxisLabel[];
   export function tooltipFor(
     bar: { start: string; kwh?: number; partial?: boolean; in_progress?: boolean; future?: boolean },
     nextStart?: string,

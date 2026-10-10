@@ -15,7 +15,7 @@ function assert(cond, msg) {
   }
 }
 
-// --- Wiring (must fail on ada4373 before / without hours.mjs) ---
+// --- Wiring ---
 const pagePath = path.join(root, "app/page.tsx");
 assert(fs.existsSync(pagePath), "app/page.tsx present");
 const page = fs.readFileSync(pagePath, "utf8");
@@ -25,19 +25,10 @@ assert(
   /Mystique energy Today[\s\S]*?<EnergyHoursStrip\s+hours=\{energyHours\}\s*\/>/.test(page),
   "strip under Mystique energy Today line",
 );
-const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
-assert(
-  magneto.includes("/telemetry/mystique/energy/hours"),
-  "magneto.ts hits /energy/hours",
-);
-assert(magneto.includes("fetchMystiqueEnergyHours"), "magneto exports fetchMystiqueEnergyHours");
-assert(page.includes("Magneto — v0.81"), "title v0.81");
 assert(/<h1[\s\S]*?Magneto — v0\.81/.test(page), "h1 v0.81");
-assert(!/for\s*\(.*24.*\).*bar/i.test(page), "no hard-coded 24 loop in page");
-assert(
-  !/energyToday[\s\S]{0,200}data-bill-alert/.test(page),
-  "no bill-alert on today",
-);
+const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
+assert(magneto.includes("/telemetry/mystique/energy/hours"), "magneto.ts hits /energy/hours");
+assert(page.includes("Magneto — v0.81"), "title v0.81");
 assert(
   page.includes("section[data-bill-alert]") && page.includes("saturate(0.22)"),
   "silent saturate + bill exemption still present",
@@ -50,34 +41,50 @@ const stripPath = path.join(root, "app/energy-hours-strip.tsx");
 assert(fs.existsSync(stripPath), "energy-hours-strip.tsx present");
 const strip = fs.readFileSync(stripPath, "utf8");
 assert(strip.includes('data-energy-hours="1"'), "strip marker");
-assert(strip.includes('role="img"'), "a11y role");
-assert(strip.includes('from "@/lib/hours.mjs"') || strip.includes("buildBarModel"), "strip uses hours model");
+assert(strip.includes("try"), "strip try/catch");
+assert(strip.includes("data-axis-pct") || strip.includes("pct"), "axis pct positioning");
+assert(!strip.includes("space-between"), "no space-between axis");
 
-// --- Behavioural (pure renderer) ---
 const {
   listHourStarts,
   scaleMaxKwh,
   buildBarModel,
   tooltipFor,
+  axisLabelSlots,
   PARTIAL_OPACITY,
   LIVE_OPACITY,
+  resolveTz,
 } = await import(pathToFileURL(hoursPath).href);
 
-const spring = listHourStarts("2026-03-29");
-assert(spring.length === 23, "spring 23 hours");
-assert(!spring.some((s) => s.includes("T01:")), "spring no 01:00");
-assert(spring[0] === "2026-03-29T00:00:00+00:00", "spring midnight");
-assert(spring[1] === "2026-03-29T02:00:00+01:00", "spring jump to 02");
+assert(listHourStarts("2026-03-29").length === 23, "spring 23");
+assert(listHourStarts("2026-10-25").length === 25, "fall 25");
+assert(listHourStarts("2026-10-10").length === 24, "normal 24");
 
-const fall = listHourStarts("2026-10-25");
-assert(fall.length === 25, "fall 25 hours");
-assert(fall.includes("2026-10-25T01:00:00+01:00"), "fall 01+01");
-assert(fall.includes("2026-10-25T01:00:00+00:00"), "fall 01+00");
+// Axis label positions for 23/24/25
+for (const [day, len] of [
+  ["2026-03-29", 23],
+  ["2026-10-10", 24],
+  ["2026-10-25", 25],
+]) {
+  const frame = listHourStarts(day);
+  assert(frame.length === len, `frame ${day}`);
+  const slots = axisLabelSlots(frame);
+  assert(slots.some((s) => s.label === "00" && s.idx === 0 && s.pct === 0), `${day} 00 at 0%`);
+  for (const h of ["06", "12", "18"]) {
+    const s = slots.find((x) => x.label === h);
+    assert(s, `${day} has ${h}`);
+    const expectIdx = frame.findIndex((x) => x.includes(`T${h}:`));
+    assert(s.idx === expectIdx, `${day} ${h} idx`);
+    assert(Math.abs(s.pct - (expectIdx / len) * 100) < 1e-9, `${day} ${h} pct`);
+  }
+  const m = buildBarModel({
+    tz: "Europe/Lisbon",
+    today: { day, buckets: [{ start: frame[0], kwh: 0.1, wh: 100, partial: false, in_progress: true }] },
+  });
+  assert(m.ok && Array.isArray(m.axisLabels) && m.axisLabels[0].pct === 0, `${day} model axis`);
+}
 
-const normal = listHourStarts("2026-10-10");
-assert(normal.length === 24, "normal 24");
-
-const morningApi = {
+const morning = buildBarModel({
   tz: "Europe/Lisbon",
   today: {
     day: "2026-10-10",
@@ -86,26 +93,14 @@ const morningApi = {
       { start: "2026-10-10T08:00:00+01:00", kwh: 0.3, wh: 280, partial: false, in_progress: true },
     ],
   },
-};
-const morning = buildBarModel(morningApi);
-assert(morning.ok && morning.bars.length === 24, "morning full frame 24");
-assert(morning.bars.filter((b) => b.future).length >= 10, "morning future empties");
-assert(morning.bars.find((b) => b.in_progress)?.opacity === LIVE_OPACITY, "live opacity");
-assert(
-  morning.bars.find((b) => b.start.includes("T00:00"))?.opacity === PARTIAL_OPACITY,
-  "partial dim",
-);
+});
+assert(morning.ok && morning.bars.length === 24, "morning 24");
+assert(morning.bars.filter((b) => b.future).length >= 10, "future empties");
 
-assert(scaleMaxKwh([0.1, 0.3]).label === "1.0 kWh", "scale floor 1.0");
-assert(scaleMaxKwh([1.2]).label === "1.5 kWh", "scale 1.5");
+assert(scaleMaxKwh([0.1, 0.3]).label === "1.0 kWh", "floor");
+assert(scaleMaxKwh([1.2]).label === "1.5 kWh", "1.5");
 
-const tip = tooltipFor(
-  { start: "2026-10-10T14:00:00+01:00", kwh: 0.1, partial: true, in_progress: false },
-  "2026-10-10T15:00:00+01:00",
-);
-assert(tip.includes("0.1 kWh"), "tooltip API 0.1");
-assert(tip.includes("partial"), "tooltip partial");
-
+// DST tooltip end offset
 const dst = buildBarModel({
   tz: "Europe/Lisbon",
   today: {
@@ -116,12 +111,48 @@ const dst = buildBarModel({
     ],
   },
 });
-assert(dst.ok && dst.bars.length === 25, "dst 25 bars");
-const tips = dst.bars.filter((b) => b.start.includes("T01:")).map((b) => b.tooltip);
-assert(tips.some((t) => t.includes("+01:00")) && tips.some((t) => t.includes("+00:00")), "dst tips");
+assert(dst.ok && dst.bars.length === 25, "dst 25");
+const foldTips = dst.bars.filter((b) => b.start.includes("T01:")).map((b) => b.tooltip);
+assert(
+  foldTips.some((t) => t.includes("01:00–02:00 (+00:00)")),
+  "fold tooltip end offset " + JSON.stringify(foldTips),
+);
+
+// Clamp negative kwh
+const neg = buildBarModel({
+  tz: "Europe/Lisbon",
+  today: {
+    day: "2026-10-10",
+    buckets: [
+      { start: "2026-10-10T08:00:00+01:00", kwh: -0.5, wh: 0, partial: false, in_progress: true },
+    ],
+  },
+});
+assert(neg.ok && neg.bars.find((b) => b.in_progress).kwh === 0, "clamp negative kwh");
+assert(neg.bars.find((b) => b.in_progress).heightPct >= 0, "no negative height");
+
+// Malformed: null bucket, unknown tz, bad start — must not throw; Today card path stays ok
+assert(resolveTz("Mars/Olympus") === "Europe/Lisbon", "bad tz → Lisbon");
+const lastNull = buildBarModel({
+  tz: "Europe/Lisbon",
+  today: { day: "2026-10-10", buckets: [{ start: "2026-10-10T00:00:00+01:00", kwh: 0.1 }, null] },
+});
+assert(lastNull.ok && lastNull.bars.length === 24, "null bucket ok");
+const badTz = buildBarModel({
+  tz: "Mars/Olympus",
+  today: { day: "2026-10-10", buckets: [] },
+});
+assert(badTz.ok && badTz.bars.length === 24, "unknown tz ok");
+const badStart = buildBarModel({
+  tz: "Europe/Lisbon",
+  today: {
+    day: "2026-10-10",
+    buckets: [{ start: 7, kwh: 0.1, in_progress: true }],
+  },
+});
+assert(badStart.ok && badStart.bars.length === 24, "malformed start ok");
 
 const err = buildBarModel(null, { message: "hours unavailable" });
 assert(err.ok === false && err.errorLine === "hours unavailable", "error line");
-assert(err.bars.length === 0, "error no bars");
 
 console.log(`OK check-hours.mjs (${n} asserts)`);

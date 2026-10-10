@@ -20,8 +20,8 @@ const track: CSSProperties = {
 };
 
 const axis: CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
+  position: "relative",
+  height: "1.1em",
   marginTop: 4,
   fontSize: "0.7rem",
   opacity: 0.45,
@@ -57,9 +57,14 @@ const srOnly: CSSProperties = {
 };
 
 export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }) {
-  const model = hours.ok
-    ? buildBarModel(hours.data)
-    : buildBarModel(null, { message: "hours unavailable" });
+  let model;
+  try {
+    model = hours.ok
+      ? buildBarModel(hours.data)
+      : buildBarModel(null, { message: "hours unavailable" });
+  } catch {
+    model = buildBarModel(null, { message: "hours unavailable" });
+  }
 
   if (!model.ok) {
     return (
@@ -108,9 +113,20 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
         })}
       </div>
       <div style={axis}>
-        {model.axisLabels.map((l) => (
-          <span key={l}>{l}</span>
-        ))}
+        {model.axisLabels.map((l) => {
+          const lab = typeof l === "string" ? l : l.label;
+          const pct = typeof l === "string" ? 0 : l.pct;
+          return (
+            <span
+              key={lab}
+              data-axis-label={lab}
+              data-axis-pct={String(pct)}
+              style={{ position: "absolute", left: `${pct}%` }}
+            >
+              {lab}
+            </span>
+          );
+        })}
       </div>
       <p style={srOnly}>{model.textAlt}</p>
     </div>
