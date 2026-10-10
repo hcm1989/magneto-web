@@ -172,7 +172,8 @@ assert(formatSignedKwh(0.1) === "+0.1", "bill delta +0.1 one decimal");
 assert(formatSignedKwh(-0.2) === `${MINUS}0.2`, "bill delta −0.2 one decimal");
 assert(formatKwh(1) === "1", "1 kWh int");
 // title after display asserts
-assert(pageSrc.includes('title: "Magneto — v0.79"'), "page title v0.79");
+assert(pageSrc.includes('title: "Magneto — v0.81"'), "page title v0.81");
+assert(!pageSrc.includes('title: "Magneto — v0.79"'), "no v0.79 title");
 assert(!pageSrc.includes('title: "Magneto — v0.76"'), "no v0.76 title");
 
 console.log(`check-billcard: ok (${n} asserts)`);
