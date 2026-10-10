@@ -1229,6 +1229,36 @@ export async function fetchMystiqueEnergyToday(): Promise<EnergyTodayResult> {
   }
 }
 
+
+export type EnergyHoursResult =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; error: string; status?: number };
+
+export async function fetchMystiqueEnergyHours(): Promise<EnergyHoursResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/energy/hours");
+    if (res.status === 503) {
+      return { ok: false, error: "hours unavailable", status: 503 };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "hours unavailable", status: 401 };
+    }
+    if (res.status === 504) {
+      return { ok: false, error: "hours stale", status: 504 };
+    }
+    if (!res.ok) {
+      return { ok: false, error: "hours unavailable", status: res.status };
+    }
+    const data = (await res.json()) as Record<string, unknown>;
+    if (!data || typeof data !== "object" || !data.today) {
+      return { ok: false, error: "hours unavailable" };
+    }
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: "hours unavailable", status: 0 };
+  }
+}
+
 export type BillSnap = {
   wh: number;
   t: string;

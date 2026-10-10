@@ -6,6 +6,7 @@ import {
   fetchMystiqueCurrent,
   fetchMystiqueEnergy,
   fetchMystiqueEnergyToday,
+  fetchMystiqueEnergyHours,
   fetchMystiqueFrequency,
   fetchMystiquePower,
   fetchMystiquePowerHistory,
@@ -41,12 +42,13 @@ import {
   fetchSabretoothStatus,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
+import EnergyHoursStrip from "./energy-hours-strip";
 import BillCheckCard from "./bill-check-card";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.79" };
+export const metadata: Metadata = { title: "Magneto — v0.81" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -443,6 +445,7 @@ export default async function HomePage() {
     frequency,
     energy,
     energyToday,
+    energyHours,
     eventsResult,
   ] = await Promise.all([
       fetchHealth(),
@@ -480,6 +483,7 @@ export default async function HomePage() {
       fetchMystiqueFrequency(),
       fetchMystiqueEnergy(),
       fetchMystiqueEnergyToday(),
+      fetchMystiqueEnergyHours(),
       fetchEvents(),
     ]);
 
@@ -828,6 +832,7 @@ export default async function HomePage() {
             {energyToday.error}
           </p>
         )}
+        <EnergyHoursStrip hours={energyHours} />
       </section>
 
       <BillCheckCard />
