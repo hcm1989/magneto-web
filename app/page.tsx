@@ -46,7 +46,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.76" };
+export const metadata: Metadata = { title: "Magneto — v0.79" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -806,11 +806,11 @@ export default async function HomePage() {
         {energyToday.ok ? (
           <p style={{ margin: 0, fontSize: "1.35rem" }}>
             <span style={{ fontVariantNumeric: "tabular-nums" }}>
-              Today {energyToday.today_kwh} kWh
+              Today {Number(energyToday.today_kwh).toFixed(1)} kWh
             </span>
             {energyToday.yesterday_kwh != null ? (
               <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 8 }}>
-                · yesterday {energyToday.yesterday_kwh} kWh
+                · yesterday {Number(energyToday.yesterday_kwh).toFixed(1)} kWh
                 {energyToday.yesterday_partial ? " (partial)" : ""}
               </span>
             ) : null}
