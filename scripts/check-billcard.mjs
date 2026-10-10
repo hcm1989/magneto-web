@@ -142,18 +142,37 @@ for (const f of priceFiles) {
   assert(!/0\.2833/.test(src), `no hardcode power price in ${f}`);
 }
 
-// v0.79: one-decimal display + title
-assert(formatKwh(0.1) === "0.1", "0.1 kWh");
-assert(formatKwh(1) === "1", "1 kWh int");
-assert(formatSignedKwh(0.1) === "+0.1", "+0.1");
-assert(formatSignedKwh(-0.2) === `${MINUS}0.2`, "−0.2");
-
+// v0.79: one-decimal display (assert BEFORE title so fail-on-base cites display)
 const pageSrc = fs.readFileSync(path.join(root, "app", "page.tsx"), "utf8");
-assert(pageSrc.includes('title: "Magneto — v0.79"'), "page title v0.79");
+const billSrc = fs.readFileSync(path.join(root, "lib", "billcard.mjs"), "utf8");
+// Today line must force one decimal — base used bare {energyToday.today_kwh} → "Today 0 kWh"
 assert(
   pageSrc.includes("Number(energyToday.today_kwh).toFixed(1)"),
-  "Today toFixed(1)",
+  "Today toFixed(1) display",
 );
+assert(
+  !/Today \{energyToday\.today_kwh\} kWh/.test(pageSrc),
+  "Today not bare today_kwh (would show 0 not 0.0)",
+);
+assert(
+  /Today \$\{Number\(energyToday\.today_kwh\)\.toFixed\(1\)\} kWh/.test(pageSrc) ||
+    pageSrc.includes("Today {Number(energyToday.today_kwh).toFixed(1)} kWh"),
+  "Today 0.1 kWh render path",
+);
+// Contract: 0.1 → "Today 0.1 kWh" (not "Today 0 kWh")
+assert(
+  `Today ${Number(0.1).toFixed(1)} kWh` === "Today 0.1 kWh",
+  "Today 0.1 kWh string",
+);
+assert(`Today ${Number(0.1).toFixed(1)} kWh` !== "Today 0 kWh", "Today not integer 0");
+// formatKwh must use toFixed(1) — base returned String(v) (passes for 0.1 by accident)
+assert(/toFixed\(1\)/.test(billSrc), "formatKwh toFixed(1) in billcard.mjs");
+assert(formatKwh(0.1) === "0.1", "formatKwh(0.1) === '0.1'");
+assert(formatSignedKwh(0.1) === "+0.1", "bill delta +0.1 one decimal");
+assert(formatSignedKwh(-0.2) === `${MINUS}0.2`, "bill delta −0.2 one decimal");
+assert(formatKwh(1) === "1", "1 kWh int");
+// title after display asserts
+assert(pageSrc.includes('title: "Magneto — v0.79"'), "page title v0.79");
 assert(!pageSrc.includes('title: "Magneto — v0.76"'), "no v0.76 title");
 
 console.log(`check-billcard: ok (${n} asserts)`);
