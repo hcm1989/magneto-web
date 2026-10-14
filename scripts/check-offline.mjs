@@ -104,6 +104,13 @@ if (M) {
   assert(!run([ok(ages(5, 5), "online")], sOff).sabretooth.offline, "status online + fresh dht clears");
   assert(run([ok(ages(5, 90), "online")], sOff).sabretooth.offline, "Sabretooth hysteresis holds at 90 s");
   assert(!run([ok(ages(5, 5), null), ok(ages(5, 5), null)]).sabretooth.offline, "unknown status (503) never raises");
+  // Fix (Benje): raised by stale DHT while status is 503 (null) must clear on a fresh DHT
+  {
+    const s503 = run([ok(ages(5, 200), null), ok(ages(5, 230), null)]);
+    assert(s503.sabretooth.offline, "st null: stale DHT x2 raises");
+    assert(!run([ok(ages(5, 10), null)], s503).sabretooth.offline, "st null: fresh DHT (<60) clears");
+    assert(run([ok(ages(5, 90), null)], s503).sabretooth.offline, "st null: DHT 90 s holds");
+  }
 
   // Text
   assert(formatOfflineFor(3599) === "offline 59 min" && formatOfflineFor(3600) === "offline 1 h", "hours from 60 min");
