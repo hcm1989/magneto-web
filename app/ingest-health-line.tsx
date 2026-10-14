@@ -99,8 +99,10 @@ export default function IngestHealthLine() {
     <p data-ingest-health="1" style={wrap} aria-label="Mystique ingest health">
       {model.tokens.map((t, i) => (
         <span key={t.text + i}>
-          {i > 0 ? " · " : null}
-          <span style={t.amber ? { color: C_AMBER, opacity: 1 } : undefined}>{t.text}</span>
+          {i > 0 ? <span style={{ color: C_MUTED }}> · </span> : null}
+          <span style={t.amber ? { color: C_AMBER, opacity: 1 } : { color: C_MUTED }}>
+            {t.text}
+          </span>
         </span>
       ))}
     </p>
