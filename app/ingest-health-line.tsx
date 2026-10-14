@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   buildIngestLine,
   C_AMBER,
   C_MUTED,
+  createApplyGate,
+  createIngestPoller,
   INGEST_POLL_MS,
   UNAVAILABLE,
 } from "@/lib/ingest.mjs";
@@ -13,64 +15,59 @@ type Result =
   | { ok: true; data: Record<string, unknown> }
   | { ok: false; error: string };
 
+/** No parent opacity — muted tokens dim themselves; amber stays vivid. */
 const wrap: CSSProperties = {
   margin: "8px 0 0",
   fontSize: "0.8rem",
-  opacity: 0.55,
   fontVariantNumeric: "tabular-nums",
-  color: C_MUTED,
 };
+
+const mutedTok: CSSProperties = { color: C_MUTED, opacity: 0.55 };
+const amberTok: CSSProperties = { color: C_AMBER, opacity: 1 };
 
 export default function IngestHealthLine() {
   const [result, setResult] = useState<Result | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/ingest", { cache: "no-store" });
-      const data = (await res.json()) as Result;
-      setResult(data);
-    } catch {
-      setResult({ ok: false, error: UNAVAILABLE });
-    }
-  }, []);
+  const gateRef = useRef(createApplyGate());
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let cancelled = false;
+    const gate = gateRef.current;
+    let active: ReturnType<typeof createIngestPoller> | null = null;
 
-    const schedule = () => {
-      clearTimeout(timer);
-      if (cancelled || document.hidden) return;
-      timer = setTimeout(async () => {
-        if (document.hidden) return;
-        await load();
-        schedule();
-      }, INGEST_POLL_MS);
-    };
-
-    const onVis = () => {
-      if (!document.hidden) {
-        void load().then(schedule);
-      } else {
-        clearTimeout(timer);
+    const fetchOnce = async () => {
+      const id = gate.start();
+      try {
+        const res = await fetch("/api/ingest", { cache: "no-store" });
+        const data = (await res.json()) as Result;
+        if (!gate.isCurrent(id)) return;
+        setResult(data);
+      } catch {
+        if (!gate.isCurrent(id)) return;
+        setResult({ ok: false, error: UNAVAILABLE });
       }
     };
 
-    // Benje: Refresh (auto-refresh tick) also fetches ingest
-    const onRefresh = () => {
-      void load().then(schedule);
+    const begin = () => {
+      active?.stop();
+      active = createIngestPoller({
+        fetchFn: fetchOnce,
+        intervalMs: INGEST_POLL_MS,
+        isHidden: () => document.hidden,
+      });
+      void active.start();
     };
 
-    void load().then(schedule);
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("magneto-refresh", onRefresh);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("magneto-refresh", onRefresh);
+    const onVis = () => {
+      if (!document.hidden) begin();
+      else active?.stop();
     };
-  }, [load]);
+
+    begin();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      active?.stop();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
 
   const model =
     result == null
@@ -81,7 +78,7 @@ export default function IngestHealthLine() {
 
   if (model == null) {
     return (
-      <p data-ingest-health="1" style={wrap} aria-label="Mystique ingest health">
+      <p data-ingest-health="1" style={{ ...wrap, ...mutedTok }} aria-label="Mystique ingest health">
         …
       </p>
     );
@@ -89,7 +86,7 @@ export default function IngestHealthLine() {
 
   if (!model.ok) {
     return (
-      <p data-ingest-health="1" style={wrap} aria-label="Mystique ingest health">
+      <p data-ingest-health="1" style={{ ...wrap, ...mutedTok }} aria-label="Mystique ingest health">
         {model.plain}
       </p>
     );
@@ -99,10 +96,8 @@ export default function IngestHealthLine() {
     <p data-ingest-health="1" style={wrap} aria-label="Mystique ingest health">
       {model.tokens.map((t, i) => (
         <span key={t.text + i}>
-          {i > 0 ? <span style={{ color: C_MUTED }}> · </span> : null}
-          <span style={t.amber ? { color: C_AMBER, opacity: 1 } : { color: C_MUTED }}>
-            {t.text}
-          </span>
+          {i > 0 ? <span style={mutedTok}> · </span> : null}
+          <span style={t.amber ? amberTok : mutedTok}>{t.text}</span>
         </span>
       ))}
     </p>

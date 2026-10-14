@@ -67,6 +67,7 @@ declare module "@/lib/hours.mjs" {
 declare module "@/lib/ingest.mjs" {
   export const INGEST_POLL_MS: number;
   export const LIVE_STALE_S: number;
+  export const UPTIME_CAP_DAYS: number;
   export const C_AMBER: string;
   export const C_MUTED: string;
   export const UNAVAILABLE: string;
@@ -85,4 +86,15 @@ declare module "@/lib/ingest.mjs" {
     body: Record<string, unknown> | null | undefined,
     opts?: { unavailable?: boolean },
   ): LineModel;
+  export function createApplyGate(): {
+    start(): number;
+    isCurrent(id: number): boolean;
+  };
+  export function createIngestPoller(opts: {
+    fetchFn: () => Promise<void>;
+    intervalMs?: number;
+    isHidden?: () => boolean;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start(): Promise<void>; schedule(): void; stop(): void };
 }

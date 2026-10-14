@@ -18,11 +18,7 @@ export default function AutoRefresh() {
     if (isPending) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
-      if (!document.hidden) {
-        // v0.83: Benje — Refresh also fetches ingest (client line listens)
-        window.dispatchEvent(new Event("magneto-refresh"));
-        startTransition(() => router.refresh());
-      }
+      if (!document.hidden) startTransition(() => router.refresh());
     };
     const onVisibility = () => {
       clearTimeout(timer);
