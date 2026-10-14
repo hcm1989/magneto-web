@@ -1389,3 +1389,47 @@ export async function fetchMystiqueEnergyDays(): Promise<EnergyDaysResult> {
     return { ok: false, error: "days unavailable", status: 0 };
   }
 }
+
+export type OfflineStatusResult =
+  | {
+      ok: true;
+      live_age_s: Record<string, number | null>;
+      sabretooth_status: "online" | "offline" | null;
+    }
+  | { ok: false; error: string; status?: number };
+
+/**
+ * v0.87: inputs for the calm offline banner — existing routes only (no API change).
+ * GET /telemetry/mystique/ingest (live_age_s) + GET /telemetry/sabretooth/status.
+ * Sabretooth 503 ("no status yet") → null status; any other failure / 401 → unavailable.
+ */
+export async function fetchOfflineStatus(): Promise<OfflineStatusResult> {
+  try {
+    const [ing, st] = await Promise.all([
+      bearerFetch("/telemetry/mystique/ingest"),
+      bearerFetch("/telemetry/sabretooth/status"),
+    ]);
+    for (const r of [ing, st]) {
+      if (r.status === 401) return { ok: false, error: "status unavailable", status: 401 };
+    }
+    if (!ing.ok) return { ok: false, error: "status unavailable", status: ing.status };
+    if (!st.ok && st.status !== 503) {
+      return { ok: false, error: "status unavailable", status: st.status };
+    }
+    const body = (await ing.json()) as { live_age_s?: unknown };
+    const raw = body && typeof body === "object" ? body.live_age_s : null;
+    if (!raw || typeof raw !== "object") return { ok: false, error: "status unavailable" };
+    const live_age_s: Record<string, number | null> = {};
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      live_age_s[k] = typeof v === "number" && Number.isFinite(v) ? v : null;
+    }
+    let sabretooth_status: "online" | "offline" | null = null;
+    if (st.ok) {
+      const sb = (await st.json()) as { status?: unknown };
+      if (sb.status === "online" || sb.status === "offline") sabretooth_status = sb.status;
+    }
+    return { ok: true, live_age_s, sabretooth_status };
+  } catch {
+    return { ok: false, error: "status unavailable", status: 0 };
+  }
+}

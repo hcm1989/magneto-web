@@ -1,0 +1,43 @@
+declare module "@/lib/offline.mjs" {
+  export const OFFLINE_POLL_MS: number;
+  export const RAISE_S: number;
+  export const CLEAR_S: number;
+  export const RAISE_POLLS: number;
+  export const C_AMBER: string;
+  export const C_MUTED: string;
+  export const UNAVAILABLE: string;
+  export const MYSTIQUE_LEAVES: string[];
+
+  export type OfflineToken = { text: string; amber: boolean };
+  export type OfflineLine = { tokens: OfflineToken[]; visible: boolean; text: string };
+  export type DeviceState = { offline: boolean; streak: number; age: number | null };
+  export type OfflineState = {
+    mystique: DeviceState;
+    sabretooth: DeviceState;
+    unavailable: boolean;
+    seen: boolean;
+  };
+
+  export function mystiqueAge(liveAges: unknown): number | null;
+  export function sabretoothAge(liveAges: unknown): number | null;
+  export function formatOfflineFor(ageS: number | null): string;
+  export function createOfflineState(): OfflineState;
+  export function stepOffline(state: OfflineState, input: unknown): OfflineState;
+  export function buildOfflineLine(state: OfflineState): OfflineLine;
+  export function createOfflineController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onModel: (line: OfflineLine) => void;
+    doc?: {
+      hidden: boolean;
+      addEventListener: (t: string, f: () => void) => void;
+      removeEventListener: (t: string, f: () => void) => void;
+    } | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): {
+    start(): Promise<void>;
+    refresh(): Promise<void>;
+    stop(): void;
+    getState(): OfflineState;
+  };
+}
