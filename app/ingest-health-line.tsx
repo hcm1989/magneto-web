@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   buildIngestLine,
   C_AMBER,
@@ -95,10 +95,10 @@ export default function IngestHealthLine() {
   return (
     <p data-ingest-health="1" style={wrap} aria-label="Mystique ingest health">
       {model.tokens.map((t, i) => (
-        <span key={t.text + i}>
+        <Fragment key={t.text + i}>
           {i > 0 ? <span style={mutedTok}> · </span> : null}
           <span style={t.amber ? amberTok : mutedTok}>{t.text}</span>
-        </span>
+        </Fragment>
       ))}
     </p>
   );
