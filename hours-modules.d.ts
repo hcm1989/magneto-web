@@ -98,3 +98,72 @@ declare module "@/lib/ingest.mjs" {
     clearTimeoutFn?: typeof clearTimeout;
   }): { start(): Promise<void>; schedule(): void; stop(): void };
 }
+
+declare module "@/lib/days.mjs" {
+  export const TZ: string;
+  export const PARTIAL_OPACITY: number;
+  export const LIVE_OPACITY: number;
+  export const EMPTY_OPACITY: number;
+  export const SCALE_FLOOR: number;
+  export const SCALE_STEP: number;
+  export const DAYS_POLL_MS: number;
+  export const DAYS_QUERY: number;
+  export const UNAVAILABLE: string;
+
+  export type AxisLabel = { label: string; idx: number; pct: number };
+
+  export type DayBar = {
+    day: string;
+    kwh: number | null;
+    wh: number | null;
+    partial: boolean;
+    in_progress: boolean;
+    today: boolean;
+    empty: boolean;
+    dst_hours: number;
+    opacity: number;
+    heightPct: number;
+    marker: boolean;
+    label: string;
+    tooltip: string;
+  };
+
+  export type DayBarModel =
+    | {
+        ok: true;
+        errorLine: null;
+        bars: DayBar[];
+        maxY: number;
+        maxLabel: string;
+        axisLabels: AxisLabel[];
+        ariaLabel: string;
+        textAlt: string;
+      }
+    | {
+        ok: false;
+        errorLine: string;
+        bars: DayBar[];
+        maxY: number;
+        maxLabel: string;
+        axisLabels: AxisLabel[];
+        ariaLabel?: string;
+        textAlt?: string;
+      };
+
+  export function resolveTz(tz: string | undefined | null): string;
+  export function scaleMaxKwh(kwhList: number[]): { maxY: number; label: string };
+  export function weekdayShort(dayIso: string, timeZone?: string): string;
+  export function tooltipFor(bar: {
+    day: string;
+    kwh: number | null;
+    empty?: boolean;
+    partial?: boolean;
+    in_progress?: boolean;
+    today?: boolean;
+    dst_hours?: number;
+  }): string;
+  export function buildDayBarModel(
+    api: Record<string, unknown> | null,
+    err?: { kind?: string; message?: string } | null,
+  ): DayBarModel;
+}
