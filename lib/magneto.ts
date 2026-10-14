@@ -1359,3 +1359,33 @@ export async function fetchMystiqueIngest(): Promise<IngestHealthResult> {
   }
 }
 
+
+export type EnergyDaysResult =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; error: string; status?: number };
+
+/** v0.86: GET /telemetry/mystique/energy/days?days=7 — display-only week bars. */
+export async function fetchMystiqueEnergyDays(): Promise<EnergyDaysResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/energy/days?days=7");
+    if (res.status === 503) {
+      return { ok: false, error: "days unavailable", status: 503 };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "days unavailable", status: 401 };
+    }
+    if (res.status === 504) {
+      return { ok: false, error: "days unavailable", status: 504 };
+    }
+    if (!res.ok) {
+      return { ok: false, error: "days unavailable", status: res.status };
+    }
+    const data = (await res.json()) as Record<string, unknown>;
+    if (!data || typeof data !== "object" || !Array.isArray(data.days)) {
+      return { ok: false, error: "days unavailable" };
+    }
+    return { ok: true, data };
+  } catch {
+    return { ok: false, error: "days unavailable", status: 0 };
+  }
+}

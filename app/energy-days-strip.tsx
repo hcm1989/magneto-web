@@ -1,0 +1,209 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  buildDayBarModel,
+  DAYS_POLL_MS,
+  UNAVAILABLE,
+} from "@/lib/days.mjs";
+import { createApplyGate, createIngestPoller } from "@/lib/ingest.mjs";
+
+type Result =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; error: string };
+
+const wrap: CSSProperties = {
+  marginTop: 10,
+  position: "relative",
+};
+
+const track: CSSProperties = {
+  display: "flex",
+  alignItems: "flex-end",
+  gap: 4,
+  height: 56,
+  borderBottom: "1px solid rgba(255,255,255,0.12)",
+  paddingTop: 14,
+};
+
+const axis: CSSProperties = {
+  display: "flex",
+  gap: 4,
+  marginTop: 4,
+  fontSize: "0.7rem",
+  opacity: 0.45,
+  fontVariantNumeric: "tabular-nums",
+};
+
+const maxLbl: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  right: 0,
+  fontSize: "0.65rem",
+  opacity: 0.5,
+  fontVariantNumeric: "tabular-nums",
+};
+
+const errLine: CSSProperties = {
+  margin: "8px 0 0",
+  fontSize: "0.8rem",
+  opacity: 0.55,
+  color: "#9ca3af",
+};
+
+const srOnly: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clip: "rect(0,0,0,0)",
+  whiteSpace: "nowrap",
+  border: 0,
+};
+
+const markerStyle: CSSProperties = {
+  position: "absolute",
+  top: -6,
+  left: "50%",
+  transform: "translateX(-50%)",
+  width: 4,
+  height: 4,
+  borderRadius: "50%",
+  background: "#9ca3af",
+  opacity: 0.85,
+};
+
+export default function EnergyDaysStrip() {
+  const [result, setResult] = useState<Result | null>(null);
+  const gateRef = useRef(createApplyGate());
+
+  useEffect(() => {
+    const gate = gateRef.current;
+    let active: ReturnType<typeof createIngestPoller> | null = null;
+
+    const fetchOnce = async () => {
+      const id = gate.start();
+      try {
+        const res = await fetch("/api/days", { cache: "no-store" });
+        const data = (await res.json()) as Result;
+        if (!gate.isCurrent(id)) return;
+        setResult(data);
+      } catch {
+        if (!gate.isCurrent(id)) return;
+        setResult({ ok: false, error: UNAVAILABLE });
+      }
+    };
+
+    const begin = () => {
+      active?.stop();
+      active = createIngestPoller({
+        fetchFn: fetchOnce,
+        intervalMs: DAYS_POLL_MS,
+        isHidden: () => document.hidden,
+      });
+      void active.start();
+    };
+
+    const onVis = () => {
+      if (!document.hidden) begin();
+      else active?.stop();
+    };
+
+    begin();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      active?.stop();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+
+  let model;
+  try {
+    model =
+      result == null
+        ? null
+        : result.ok
+          ? buildDayBarModel(result.data)
+          : buildDayBarModel(null, { message: UNAVAILABLE });
+  } catch {
+    model = buildDayBarModel(null, { message: UNAVAILABLE });
+  }
+
+  if (model == null) {
+    return (
+      <div className="energy-days" data-energy-days="1" style={wrap}>
+        <p style={errLine}>…</p>
+      </div>
+    );
+  }
+
+  if (!model.ok) {
+    return (
+      <div className="energy-days" data-energy-days="1" style={wrap}>
+        <p style={errLine}>{model.errorLine}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="energy-days"
+      data-energy-days="1"
+      role="img"
+      aria-label={model.ariaLabel}
+      style={wrap}
+    >
+      <span style={maxLbl}>{model.maxLabel}</span>
+      <div style={track}>
+        {model.bars.map((b) => {
+          const isSlot = b.empty;
+          const h = isSlot
+            ? 2
+            : Math.max(b.heightPct, b.kwh != null && b.kwh > 0 || b.in_progress ? 4 : 0);
+          return (
+            <div
+              key={b.day}
+              title={b.tooltip}
+              aria-label={b.tooltip}
+              data-day={b.day}
+              data-partial={b.partial ? "1" : "0"}
+              data-today={b.today || b.in_progress ? "1" : "0"}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                position: "relative",
+                height: isSlot ? 2 : `${h}%`,
+                background: isSlot
+                  ? "transparent"
+                  : b.in_progress
+                    ? "rgba(110, 231, 168, 0.85)"
+                    : "rgba(110, 231, 168, 0.55)",
+                opacity: b.opacity,
+                borderRadius: "2px 2px 0 0",
+                boxShadow: isSlot ? "inset 0 0 0 1px rgba(255,255,255,0.08)" : undefined,
+                alignSelf: "flex-end",
+              }}
+            >
+              {b.marker ? <span style={markerStyle} data-partial-marker="1" /> : null}
+            </div>
+          );
+        })}
+      </div>
+      <div style={axis}>
+        {model.bars.map((b) => (
+          <span
+            key={b.day + "-lbl"}
+            data-axis-label={b.label}
+            data-day={b.day}
+            style={{ flex: 1, textAlign: "center", minWidth: 0 }}
+          >
+            {b.label}
+          </span>
+        ))}
+      </div>
+      <p style={srOnly}>{model.textAlt}</p>
+    </div>
+  );
+}
