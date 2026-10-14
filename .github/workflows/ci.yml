@@ -23,5 +23,6 @@ jobs:
       - run: node scripts/check-eurh.mjs
       - run: node scripts/check-billcard.mjs
       - run: node scripts/check-hours.mjs
+      - run: node scripts/check-ingest.mjs
       - run: npm run typecheck
       - run: npm run build

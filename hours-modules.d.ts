@@ -63,3 +63,26 @@ declare module "@/lib/hours.mjs" {
     detail?: string,
   ): { message: string };
 }
+
+declare module "@/lib/ingest.mjs" {
+  export const INGEST_POLL_MS: number;
+  export const LIVE_STALE_S: number;
+  export const C_AMBER: string;
+  export const C_MUTED: string;
+  export const UNAVAILABLE: string;
+
+  export type Token = { text: string; amber: boolean };
+  export type LineModel =
+    | { ok: true; tokens: Token[]; plain: string }
+    | { ok: false; plain: string; tokens: Token[] };
+
+  export function formatLiveAge(age: number | null | undefined): Token;
+  export function formatRejects(rejects: Record<string, unknown> | null | undefined): Token;
+  export function formatHolds(episodes: unknown): Token;
+  export function formatRebases(count: unknown): Token;
+  export function formatUptime(uptimeS: unknown): Token;
+  export function buildIngestLine(
+    body: Record<string, unknown> | null | undefined,
+    opts?: { unavailable?: boolean },
+  ): LineModel;
+}

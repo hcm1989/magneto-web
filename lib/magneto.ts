@@ -1334,3 +1334,28 @@ export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
     return { ok: false, error: failText("bill-check", e) };
   }
 }
+
+export type IngestHealthResult =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; error: string; status?: number };
+
+/** v0.83: GET /telemetry/mystique/ingest — display-only health line. */
+export async function fetchMystiqueIngest(): Promise<IngestHealthResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/ingest");
+    if (res.status === 401) {
+      return { ok: false, error: "health unavailable", status: 401 };
+    }
+    if (!res.ok) {
+      return { ok: false, error: "health unavailable", status: res.status };
+    }
+    const data = (await res.json()) as Record<string, unknown>;
+    if (!data || typeof data !== "object" || typeof data.uptime_s !== "number") {
+      return { ok: false, error: "health unavailable" };
+    }
+    return { ok: true, data };
+  } catch {
+    return { ok: false, error: "health unavailable", status: 0 };
+  }
+}
+
