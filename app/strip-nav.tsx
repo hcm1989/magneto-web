@@ -41,12 +41,6 @@ export function pinGroup(group: string) {
   el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
-/** v0.87: pin a group open without scrolling (offline banner must not hide in a collapsed group). */
-export function pinGroupOpen(group: string) {
-  if (typeof window === "undefined" || !group) return;
-  window.dispatchEvent(new CustomEvent(PIN_EVENT, { detail: group }));
-}
-
 function itemsSig(items: FaultTickerItem[]): string {
   return items.map((i) => `${i.group}\0${i.label}\0${i.tone}`).join("\n");
 }

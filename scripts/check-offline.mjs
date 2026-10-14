@@ -25,20 +25,17 @@ const read = (p) => (fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.jo
 const page = read("app/page.tsx");
 assert(/import OfflineBanner from "\.\/offline-banner"/.test(page), "page imports OfflineBanner");
 assert(
-  /<EnergyDaysStrip\s*\/>\s*<OfflineBanner\s*\/>\s*<IngestHealthLine\s*\/>/.test(page),
-  "banner directly above the ingest line",
+  /<EnergyDaysStrip\s*\/>\s*<IngestHealthLine\s*\/>/.test(page) && !/<OfflineBanner\s*\/>\s*<IngestHealthLine/.test(page),
+  "v0.88: in-card spot removed (ingest line alone)",
 );
-assert(
-  page.includes("main.silent-cockpit #cockpit-cards .mg-grid section:has([data-offline-banner]) { filter: none; }"),
-  "silent mode does not grey the banner",
-);
-assert(/Magneto — v0\.87/.test(page) && page.includes("web v0.87"), "title v0.87");
+assert(!page.includes(":has([data-offline-banner])"), "v0.88: card-level silent opt-out removed");
+assert(/Magneto — v0\.88/.test(page) && page.includes("web v0.88"), "title v0.88");
 const banner = read("app/offline-banner.tsx");
 assert(banner.includes("createOfflineController"), "banner uses the real controller");
-assert(banner.includes('data-offline-banner="1"'), "banner marker");
+assert(banner.includes("bannerHostProps("), "banner spreads bannerHostProps (marker + live region)");
 assert(banner.includes('"/api/offline"'), "banner fetches /api/offline");
-assert(/l\.visible && !shown\.current\) pinGroupOpen\("Mystique"\)/.test(banner), "raise opens the Mystique group (collapse never hides it)");
-assert(/export function pinGroupOpen[\s\S]{0,200}dispatchEvent\(new CustomEvent\(PIN_EVENT/.test(read("app/strip-nav.tsx")), "pinGroupOpen pins without scrolling");
+assert(!banner.includes("pinGroupOpen"), "v0.88: no auto-open of the Mystique group");
+assert(!read("app/strip-nav.tsx").includes("pinGroupOpen"), "v0.88: pinGroupOpen export removed");
 assert(!/AUTO_REFRESH|12_000|12000|router\.refresh/.test(banner), "banner not on the 12 s tick");
 assert(!/#f0a8a8|C_RED|color:\s*["']?red/i.test(banner), "banner never red");
 const route = read("app/api/offline/route.ts");

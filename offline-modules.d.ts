@@ -24,6 +24,15 @@ declare module "@/lib/offline.mjs" {
   export function createOfflineState(): OfflineState;
   export function stepOffline(state: OfflineState, input: unknown): OfflineState;
   export function buildOfflineLine(state: OfflineState): OfflineLine;
+  export function bannerHostProps(line: { visible: boolean } | null | undefined): {
+    role: "status";
+    "aria-live": "polite";
+    "aria-atomic": "true";
+    "aria-label": string;
+    "data-offline-banner": "1";
+    "data-empty": "1" | undefined;
+    style: import("react").CSSProperties;
+  };
   export function createOfflineController(opts: {
     fetchFn: () => Promise<unknown>;
     onModel: (line: OfflineLine) => void;
