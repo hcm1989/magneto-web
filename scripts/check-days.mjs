@@ -70,7 +70,7 @@ const {
 
 assert(SCALE_FLOOR === 5.0, "floor 5");
 assert(SCALE_STEP === 2.5, "step 2.5");
-assert(DAYS_POLL_MS === 300_000, "poll 5 min");
+assert(DAYS_POLL_MS === 300_000, "cadence: DAYS_POLL_MS is 300000 not 12000");
 assert(PARTIAL_OPACITY === 0.4, "partial opacity 0.4");
 
 // Weekday short names (Lisbon)
@@ -162,7 +162,7 @@ assert(!gate.isCurrent(id1) && gate.isCurrent(id2), "apply gate");
     clearTimeoutFn,
   });
   await poller.start();
-  assert(hits.length === 1 && hits[0] === 0, "fetch at t=0");
+  assert(hits.length === 1 && hits[0] === 0, "cadence: fetch at t=0");
 
   async function advance(ms) {
     const target = now + ms;
@@ -182,13 +182,15 @@ assert(!gate.isCurrent(id1) && gate.isCurrent(id2), "apply gate");
   }
 
   await advance(12_000);
-  assert(hits.length === 1, "no fetch at 12 s");
+  assert(hits.length === 1, "cadence: no fetch at 12 s");
   await advance(300_000 - 12_000); // → 5 min
-  assert(hits.length === 2 && hits[1] === 300_000, "fetch at 5 min");
+  assert(hits.length === 2 && hits[1] === 300_000, "cadence: fetch at 5 min");
   await advance(300_000); // → 10 min
-  assert(hits.length === 3 && hits[2] === 600_000, "fetch at 10 min");
+  assert(hits.length === 3 && hits[2] === 600_000, "cadence: fetch at 10 min");
   await advance(12_000); // → 10m12s
-  assert(hits.length === 3, "still no 12 s tick fetch");
+  assert(hits.length === 3, "cadence: still no fetch at 10m12s");
+  // Interval must be 5 min: a 12 s mutation would have fetched at t=12s above.
+  assert(DAYS_POLL_MS === 300_000 && DAYS_POLL_MS !== 12_000, "cadence: interval not 12s");
   poller.stop();
 }
 
