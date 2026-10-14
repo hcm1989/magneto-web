@@ -25,5 +25,6 @@ jobs:
       - run: node scripts/check-hours.mjs
       - run: node scripts/check-ingest.mjs
       - run: node scripts/check-days.mjs
+      - run: node scripts/check-offline.mjs
       - run: npm run typecheck
       - run: npm run build

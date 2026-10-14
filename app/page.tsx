@@ -45,12 +45,13 @@ import AutoRefresh from "./auto-refresh";
 import EnergyHoursStrip from "./energy-hours-strip";
 import EnergyDaysStrip from "./energy-days-strip";
 import IngestHealthLine from "./ingest-health-line";
+import OfflineBanner from "./offline-banner";
 import BillCheckCard from "./bill-check-card";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.86" };
+export const metadata: Metadata = { title: "Magneto — v0.87" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -77,6 +78,8 @@ const GRID_CSS = [
   "main.silent-cockpit #cockpit-cards .mg-grid section { filter: saturate(0.22); }",
   "main.silent-cockpit #cockpit-cards .mg-group summary { filter: saturate(0.22); }",
   "main.silent-cockpit #cockpit-cards .mg-grid section[data-bill-alert] { filter: none; }",
+  /* v0.87: silent never hides or greys the offline banner (its card opts out while it shows) */
+  "main.silent-cockpit #cockpit-cards .mg-grid section:has([data-offline-banner]) { filter: none; }",
   /* v0.59 fault-only breath (opacity pulse; GRID_CSS must stay free of quotes) */
   "@keyframes mission-breath { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }",
   ".mission .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }",
@@ -661,12 +664,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.86
+        Magneto — v0.87
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.86)
+        web v0.87)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -836,6 +839,7 @@ export default async function HomePage() {
         )}
         <EnergyHoursStrip hours={energyHours} />
         <EnergyDaysStrip />
+        <OfflineBanner />
         <IngestHealthLine />
       </section>
 

@@ -7,13 +7,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
 let n = 0;
+const fails = [];
 function assert(cond, msg) {
   n++;
   if (!cond) {
+    fails.push(msg);
     console.error("FAIL:", msg);
-    process.exit(1);
   }
 }
+process.on("beforeExit", () => {
+  if (fails.length) {
+    console.error(`check-days: ${fails.length} of ${n} asserts FAILED`);
+    process.exit(1);
+  }
+});
 
 // --- Wiring (fail on main) ---
 const pagePath = path.join(root, "app/page.tsx");
@@ -24,8 +31,8 @@ assert(
   /<EnergyHoursStrip[\s\S]*?<EnergyDaysStrip\s*\/>[\s\S]*?<IngestHealthLine/.test(page),
   "days after hours before ingest",
 );
-assert(/Magneto — v0\.86/.test(page), "title v0.86");
-assert(page.includes("web v0.86"), "cite web v0.86");
+assert(/Magneto — v0\.87/.test(page), "title v0.87");
+assert(page.includes("web v0.87"), "cite web v0.87");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(
@@ -77,6 +84,18 @@ assert(PARTIAL_OPACITY === 0.4, "partial opacity 0.4");
 assert(weekdayShort("2026-10-12") === "Mon", "Mon");
 assert(weekdayShort("2026-10-13") === "Tue", "Tue");
 assert(weekdayShort("2026-10-14") === "Wed", "Wed");
+// v0.87 riders (Benje): weekday from getUTCDay on the date string; impossible dates → em dash
+assert(weekdayShort("2026-02-30") === "—", "rider: impossible 2026-02-30 → —");
+assert(weekdayShort("2026-13-01") === "—", "rider: impossible month 13 → —");
+assert(weekdayShort("2025-02-29") === "—", "rider: non-leap 02-29 → —");
+assert(weekdayShort("2024-02-29") === "Thu", "rider: leap 2024-02-29 Thu");
+assert(weekdayShort("2026-03-29") === "Sun", "rider: DST day Sun");
+assert(weekdayShort("2026-10-25") === "Sun", "rider: DST end Sun");
+{
+  const src = fs.readFileSync(daysPath, "utf8");
+  const body = src.slice(src.indexOf("export function weekdayShort"), src.indexOf("export function tooltipFor"));
+  assert(body.includes("getUTCDay") && !body.includes("Intl.DateTimeFormat"), "rider: weekday via getUTCDay, no Intl");
+}
 
 const sc = scaleMaxKwh([0.3, 1.2]);
 assert(sc.maxY === 5.0 && sc.label === "5.0 kWh", "floor when under 5");
@@ -204,4 +223,4 @@ assert(!gate.isCurrent(id1) && gate.isCurrent(id2), "apply gate");
   assert(page.includes("<EnergyDaysStrip"), "mutation: page JSX EnergyDaysStrip");
 }
 
-console.log(`ok ${n} checks`);
+if (!fails.length) console.log(`ok ${n} checks`);
