@@ -131,3 +131,31 @@ declare module "@/lib/inputs.mjs" {
     clearTimeoutFn?: typeof clearTimeout;
   }): { start(): Promise<void>; refresh(): Promise<void>; stop(): void; getState(): InputsState };
 }
+
+declare module "@/lib/bus.mjs" {
+  export type BusToken = { text: string; role: "verdict" | "muted" };
+  export type BusLine = { text: string; tokens: BusToken[]; greyed: boolean; title: string };
+  export type BusState = { ring: unknown[]; line: BusLine | null; shown?: BusLine };
+  export const BUS_POLL_MS: number;
+  export const WINDOW_S: number;
+  export const REJECTS_DEGRADED: number;
+  export const REBASES_DEGRADED: number;
+  export const LIVE_STALE_S: number;
+  export const MYSTIQUE_AGE_KEYS: string[];
+  export const C_VERDICT: string;
+  export const C_MUTED: string;
+  export const OPACITY_GREY: number;
+  export const UNAVAILABLE: string;
+  export function toSample(body: unknown): unknown;
+  export function createBusState(): BusState;
+  export function stepBus(state: BusState, input: unknown): BusState;
+  export function buildBusLine(state: BusState): BusLine;
+  export function tokenColor(t: BusToken): string;
+  export function createBusController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onLine: (line: BusLine, state: BusState) => void;
+    doc?: Document | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start(): Promise<void>; refresh(): Promise<void>; stop(): void; getState(): BusState; getPolls(): number };
+}

@@ -30,5 +30,6 @@ jobs:
       - run: node scripts/check-peak.mjs
       - run: node scripts/check-nearlimit.mjs
       - run: node scripts/check-inputs.mjs
+      - run: node scripts/check-bus.mjs
       - run: npm run typecheck
       - run: npm run build
