@@ -29,5 +29,6 @@ jobs:
       - run: node scripts/check-banner-top.mjs
       - run: node scripts/check-peak.mjs
       - run: node scripts/check-nearlimit.mjs
+      - run: node scripts/check-inputs.mjs
       - run: npm run typecheck
       - run: npm run build

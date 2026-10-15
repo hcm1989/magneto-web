@@ -1531,3 +1531,55 @@ export async function fetchOfflineStatus(): Promise<OfflineStatusResult> {
     return { ok: false, error: "status unavailable", status: 0 };
   }
 }
+
+/**
+ * v0.93: read-only Sentinel inputs for the 5 s line (/api/inputs). Existing routes only:
+ * /telemetry/sabretooth/status + /telemetry/sabretooth/sentinel/{k1..k9,manual,auto}.
+ * 401 anywhere or a network error → {ok:false}; 503 → null leaf; 504 (link down) → named in
+ * link_down so the client keeps that leaf's last known value. No writes of any kind.
+ */
+export type SentinelInputsResult =
+  | {
+      ok: true;
+      status: "online" | "offline" | null;
+      status_link_down: boolean;
+      leaves: Record<string, "ON" | "OFF" | null>;
+      link_down: string[];
+    }
+  | { ok: false; error: string };
+
+const INPUT_LEAVES = ["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "manual", "auto"] as const;
+
+export async function fetchSentinelInputs(): Promise<SentinelInputsResult> {
+  try {
+    const [st, ...ls] = await Promise.all([
+      bearerFetch("/telemetry/sabretooth/status"),
+      ...INPUT_LEAVES.map((n) => bearerFetch(`/telemetry/sabretooth/sentinel/${n}`)),
+    ]);
+    if (st.status === 401 || ls.some((r) => r.status === 401)) {
+      return { ok: false, error: "inputs unavailable" };
+    }
+    let status: "online" | "offline" | null = null;
+    if (st.status === 200) {
+      const b = (await st.json()) as { status?: unknown };
+      if (b.status === "online" || b.status === "offline") status = b.status;
+    }
+    const leaves: Record<string, "ON" | "OFF" | null> = {};
+    const link_down: string[] = [];
+    for (let i = 0; i < INPUT_LEAVES.length; i++) {
+      const n = INPUT_LEAVES[i];
+      const r = ls[i];
+      leaves[n] = null;
+      if (r.status === 504) {
+        link_down.push(n);
+      } else if (r.status === 200) {
+        const b = (await r.json()) as Record<string, unknown>;
+        const v = b ? b[n] : null;
+        leaves[n] = v === "ON" || v === "OFF" ? v : null;
+      }
+    }
+    return { ok: true, status, status_link_down: st.status === 504, leaves, link_down };
+  } catch {
+    return { ok: false, error: "inputs unavailable" };
+  }
+}
