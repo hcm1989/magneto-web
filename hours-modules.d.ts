@@ -5,6 +5,9 @@ declare module "@/lib/hours.mjs" {
   export const EMPTY_OPACITY: number;
   export const SCALE_FLOOR: number;
   export const SCALE_STEP: number;
+  export const CAPTION: string;
+  export const WH_KWH_BOUNDARY: number;
+  export function formatEnergyWh(wh: number): string;
 
   export type AxisLabel = { label: string; idx: number; pct: number };
 
@@ -16,6 +19,8 @@ declare module "@/lib/hours.mjs" {
     in_progress: boolean;
     empty: boolean;
     future: boolean;
+    gap?: boolean;
+    state?: "live" | "gap" | "zero" | "future" | "value" | "partial";
     opacity: number;
     heightPct: number;
     tooltip?: string;
@@ -53,6 +58,7 @@ declare module "@/lib/hours.mjs" {
   export function tooltipFor(
     bar: { start: string; kwh?: number; partial?: boolean; in_progress?: boolean; future?: boolean },
     nextStart?: string,
+    showOffset?: boolean,
   ): string;
   export function buildBarModel(
     api: Record<string, unknown> | null,
@@ -109,6 +115,8 @@ declare module "@/lib/days.mjs" {
   export const DAYS_POLL_MS: number;
   export const DAYS_QUERY: number;
   export const UNAVAILABLE: string;
+  export const CAPTION: string;
+  export function dayLabel(dayIso: string): string;
 
   export type AxisLabel = { label: string; idx: number; pct: number };
 
@@ -125,6 +133,7 @@ declare module "@/lib/days.mjs" {
     heightPct: number;
     marker: boolean;
     label: string;
+    state?: "live" | "gap" | "value" | "partial";
     tooltip: string;
   };
 

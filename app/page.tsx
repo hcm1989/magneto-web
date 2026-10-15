@@ -54,7 +54,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.94" };
+export const metadata: Metadata = { title: "Magneto — v0.95" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -665,12 +665,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.94
+        Magneto — v0.95
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.94)
+        web v0.95)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -820,19 +820,26 @@ export default async function HomePage() {
         <h2 style={label}>Mystique energy Today</h2>
         {energyToday.ok ? (
           <p style={{ margin: 0, fontSize: "1.35rem" }}>
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>
+            {/* v0.95: each value stays whole (nowrap tokens); a plain space between tokens is the only wrap point */}
+            <span style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }} data-today-token="today">
               Today {Number(energyToday.today_kwh).toFixed(1)} kWh
             </span>
             {energyToday.yesterday_kwh != null ? (
-              <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 8 }}>
-                · yesterday {Number(energyToday.yesterday_kwh).toFixed(1)} kWh
-                {energyToday.yesterday_partial ? " (partial)" : ""}
-              </span>
+              <>
+                {" "}
+                <span style={{ opacity: 0.65, fontSize: "1rem", marginLeft: 4, whiteSpace: "nowrap" }} data-today-token="yesterday">
+                  · yesterday {Number(energyToday.yesterday_kwh).toFixed(1)} kWh
+                  {energyToday.yesterday_partial ? " (partial)" : ""}
+                </span>
+              </>
             ) : null}
             {energyToday.partial && energyToday.since ? (
-              <span style={{ opacity: 0.65, fontSize: "0.95rem", marginLeft: 8 }}>
-                since {energyToday.since}
-              </span>
+              <>
+                {" "}
+                <span style={{ opacity: 0.65, fontSize: "0.95rem", marginLeft: 4, whiteSpace: "nowrap" }} data-today-token="since">
+                  · counting since {energyToday.since}
+                </span>
+              </>
             ) : null}
           </p>
         ) : (

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { buildBarModel } from "@/lib/hours.mjs";
+import { buildBarModel, CAPTION } from "@/lib/hours.mjs";
 
 export type EnergyHoursResult =
   | { ok: true; data: Record<string, unknown> }
@@ -36,6 +36,19 @@ const maxLbl: CSSProperties = {
   opacity: 0.5,
   fontVariantNumeric: "tabular-nums",
 };
+
+/** v0.95: caption (left) in the same row as the max label (right). */
+const capLbl: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  fontSize: "0.65rem",
+  opacity: 0.5,
+};
+
+/** v0.95: quiet "live edge" on the in-progress bar; dashed outline for missing data. */
+const LIVE_EDGE = "inset 0 1px 0 rgba(229, 231, 235, 0.6)";
+const GAP_BORDER = "1px dashed rgba(255, 255, 255, 0.18)";
 
 const errLine: CSSProperties = {
   margin: "8px 0 0",
@@ -78,13 +91,15 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
     <div
       className="energy-hours"
       data-energy-hours="1"
-      role="img"
+      role="group"
       aria-label={model.ariaLabel}
       style={wrap}
     >
-      <span style={maxLbl}>{model.maxLabel}</span>
-      <div style={track}>
+      <span style={capLbl} aria-hidden="true" data-caption="1">{CAPTION}</span>
+      <span style={maxLbl} aria-hidden="true">max {model.maxLabel}</span>
+      <div style={track} role="list">
         {model.bars.map((b) => {
+          const isGap = b.state === "gap";
           const isSlot = b.future || (b.empty && b.kwh <= 0 && !b.in_progress);
           const h = isSlot
             ? 2
@@ -92,12 +107,15 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
           return (
             <div
               key={b.start}
+              role="listitem"
               title={b.tooltip}
               aria-label={b.tooltip}
+              data-state={b.state}
               style={{
                 flex: 1,
                 minWidth: 0,
-                height: isSlot ? 2 : `${h}%`,
+                height: isGap ? 6 : isSlot ? 2 : `${h}%`,
+                boxSizing: "border-box",
                 background: isSlot
                   ? "transparent"
                   : b.in_progress
@@ -105,7 +123,14 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
                     : "rgba(110, 231, 168, 0.55)",
                 opacity: b.opacity,
                 borderRadius: "2px 2px 0 0",
-                boxShadow: isSlot ? "inset 0 0 0 1px rgba(255,255,255,0.08)" : undefined,
+                border: isGap ? GAP_BORDER : undefined,
+                boxShadow: isGap
+                  ? undefined
+                  : isSlot
+                    ? "inset 0 0 0 1px rgba(255,255,255,0.08)"
+                    : b.in_progress
+                      ? LIVE_EDGE
+                      : undefined,
                 alignSelf: "flex-end",
               }}
             />
