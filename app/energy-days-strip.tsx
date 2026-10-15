@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   buildDayBarModel,
+  CAPTION,
   DAYS_POLL_MS,
   UNAVAILABLE,
 } from "@/lib/days.mjs";
@@ -43,6 +44,19 @@ const maxLbl: CSSProperties = {
   opacity: 0.5,
   fontVariantNumeric: "tabular-nums",
 };
+
+/** v0.95: caption (left) in the same row as the max label (right). */
+const capLbl: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  fontSize: "0.65rem",
+  opacity: 0.5,
+};
+
+/** v0.95: quiet "live edge" on the in-progress bar; dashed outline for missing data. */
+const LIVE_EDGE = "inset 0 1px 0 rgba(229, 231, 235, 0.6)";
+const GAP_BORDER = "1px dashed rgba(255, 255, 255, 0.18)";
 
 const errLine: CSSProperties = {
   margin: "8px 0 0",
@@ -151,22 +165,26 @@ export default function EnergyDaysStrip() {
     <div
       className="energy-days"
       data-energy-days="1"
-      role="img"
+      role="group"
       aria-label={model.ariaLabel}
       style={wrap}
     >
-      <span style={maxLbl}>{model.maxLabel}</span>
-      <div style={track}>
+      <span style={capLbl} aria-hidden="true" data-caption="1">{CAPTION}</span>
+      <span style={maxLbl} aria-hidden="true">max {model.maxLabel}</span>
+      <div style={track} role="list">
         {model.bars.map((b) => {
           const isSlot = b.empty;
+          const isGap = b.state === "gap";
           const h = isSlot
             ? 2
             : Math.max(b.heightPct, b.kwh != null && b.kwh > 0 || b.in_progress ? 4 : 0);
           return (
             <div
               key={b.day}
+              role="listitem"
               title={b.tooltip}
               aria-label={b.tooltip}
+              data-state={b.state}
               data-day={b.day}
               data-partial={b.partial ? "1" : "0"}
               data-today={b.today || b.in_progress ? "1" : "0"}
@@ -174,7 +192,8 @@ export default function EnergyDaysStrip() {
                 flex: 1,
                 minWidth: 0,
                 position: "relative",
-                height: isSlot ? 2 : `${h}%`,
+                height: isGap ? 6 : isSlot ? 2 : `${h}%`,
+                boxSizing: "border-box",
                 background: isSlot
                   ? "transparent"
                   : b.in_progress
@@ -182,7 +201,8 @@ export default function EnergyDaysStrip() {
                     : "rgba(110, 231, 168, 0.55)",
                 opacity: b.opacity,
                 borderRadius: "2px 2px 0 0",
-                boxShadow: isSlot ? "inset 0 0 0 1px rgba(255,255,255,0.08)" : undefined,
+                border: isGap ? GAP_BORDER : undefined,
+                boxShadow: isGap ? undefined : isSlot ? "inset 0 0 0 1px rgba(255,255,255,0.08)" : b.in_progress ? LIVE_EDGE : undefined,
                 alignSelf: "flex-end",
               }}
             >

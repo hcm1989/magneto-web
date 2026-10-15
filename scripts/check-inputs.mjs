@@ -30,7 +30,7 @@ const route = read("app/api/inputs/route.ts");
 const mag = read("lib/magneto.ts");
 const ar = read("app/auto-refresh.tsx");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(/Magneto — v0\.94/.test(page) && page.includes("web v0.94"), "title v0.94");
+assert(/Magneto — v0\.95/.test(page) && page.includes("web v0.95"), "title v0.95");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/inputs.mjs exists");
 assert(/<MgGroup label="Sentinel"[^>]*>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelInputsLine \/>\s*<div className="mg-grid">/.test(page), "inputs line at the top of the Sentinel group");
