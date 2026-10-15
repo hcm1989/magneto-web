@@ -32,5 +32,6 @@ jobs:
       - run: node scripts/check-inputs.mjs
       - run: node scripts/check-bus.mjs
       - run: node scripts/check-energy-polish.mjs
+      - run: node scripts/check-dst-offset.mjs
       - run: npm run typecheck
       - run: npm run build

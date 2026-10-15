@@ -22,7 +22,7 @@ const read = (p) => (fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.jo
 
 // --- Wiring (fail on main) ---
 const page = read("app/page.tsx");
-assert(/Magneto — v0\.95/.test(page) && page.includes("web v0.95"), "title v0.95");
+assert(/Magneto — v0\.96/.test(page) && page.includes("web v0.96"), "title v0.96");
 assert(page.includes('import PowerPeakLine from "./power-peak-line"'), "page imports PowerPeakLine");
 const cardStart = page.indexOf("<h2 style={label}>Mystique power</h2>");
 const cardEnd = cardStart >= 0 ? page.indexOf("</section>", cardStart) : -1;
