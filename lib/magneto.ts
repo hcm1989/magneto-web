@@ -1390,6 +1390,39 @@ export async function fetchMystiqueEnergyDays(): Promise<EnergyDaysResult> {
   }
 }
 
+export type PowerPeakResult =
+  | { ok: true; data: Record<string, unknown> }
+  | { ok: false; error: string; status?: number };
+
+/** v0.91: GET /telemetry/mystique/power/peak — today's peak (display-only, own 60 s chain). */
+export async function fetchMystiquePowerPeak(): Promise<PowerPeakResult> {
+  try {
+    const res = await bearerFetch("/telemetry/mystique/power/peak");
+    if (res.status === 503) {
+      return { ok: false, error: "no peak yet", status: 503 };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: "peak unavailable", status: 401 };
+    }
+    if (!res.ok) {
+      return { ok: false, error: "peak unavailable", status: res.status };
+    }
+    const data = (await res.json()) as Record<string, unknown>;
+    if (
+      !data ||
+      typeof data !== "object" ||
+      typeof data.peak_w !== "number" ||
+      !Number.isFinite(data.peak_w) ||
+      typeof data.hhmm !== "string"
+    ) {
+      return { ok: false, error: "peak unavailable" };
+    }
+    return { ok: true, data };
+  } catch {
+    return { ok: false, error: "peak unavailable", status: 0 };
+  }
+}
+
 export type OfflineStatusResult =
   | {
       ok: true;
