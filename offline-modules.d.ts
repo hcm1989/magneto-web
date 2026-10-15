@@ -35,7 +35,7 @@ declare module "@/lib/offline.mjs" {
   };
   export function createOfflineController(opts: {
     fetchFn: () => Promise<unknown>;
-    onModel: (line: OfflineLine) => void;
+    onModel: (line: OfflineLine, state: OfflineState) => void;
     doc?: {
       hidden: boolean;
       addEventListener: (t: string, f: () => void) => void;
@@ -66,4 +66,37 @@ declare module "@/lib/peak.mjs" {
       | undefined,
     opts?: { muted?: boolean },
   ): { text: string; title: string; dash: boolean; opacity: number };
+}
+
+declare module "@/lib/nearlimit.mjs" {
+  export const CONTRACTED_VA: number;
+  export const WARN_W: number;
+  export const CLEAR_W: number;
+  export const HOLD_S: number;
+  export const CLEAR_HOLD_S: number;
+  export const MAX_GAP_S: number;
+  export const S_RAISE_POLLS: number;
+  export const NEAR_POLL_MS: number;
+  export const NEAR_WINDOW_S: number;
+  export function createNearController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onState: (st: NearState) => void;
+    doc?: { hidden: boolean; addEventListener: Function; removeEventListener: Function };
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start(): Promise<void>; refresh(): Promise<void>; stop(): void; getState(): NearState };
+  export type NearState = {
+    raised: boolean; by: "W" | "VA" | null; value: number | null; heldS: number | null;
+    sStreak: number; sRaised: boolean;
+  };
+  export type NearToken = { text: string; amber: boolean };
+  export function scanPower(samples: unknown, startRaised?: boolean): { raised: boolean; w: number | null; heldS: number | null };
+  export function createNearState(): NearState;
+  export function stepNear(prev: NearState | null, input: unknown): NearState;
+  export function formatKilo(x: number): string;
+  export function formatHeld(s: number): string;
+  export function buildNearTokens(st: NearState | null): NearToken[];
+  export function withNearLimit(
+    line: { tokens: NearToken[] } | null, st: NearState | null, mystiqueOffline: boolean,
+  ): { tokens: NearToken[]; visible: boolean; text: string };
 }
