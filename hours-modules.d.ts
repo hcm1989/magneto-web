@@ -57,7 +57,6 @@ declare module "@/lib/hours.mjs" {
   export function axisLabelSlots(frame: string[]): AxisLabel[];
   export function tooltipFor(
     bar: { start: string; kwh?: number; partial?: boolean; in_progress?: boolean; future?: boolean },
-    nextStart?: string,
     showOffset?: boolean,
   ): string;
   export function buildBarModel(

@@ -25,10 +25,10 @@ assert(
   /Mystique energy Today[\s\S]*?<EnergyHoursStrip\s+hours=\{energyHours\}\s*\/>/.test(page),
   "strip under Mystique energy Today line",
 );
-assert(/<h1[\s\S]*?Magneto — v0\.95/.test(page), "h1 v0.95");
+assert(/<h1[\s\S]*?Magneto — v0\.96/.test(page), "h1 v0.96");
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(magneto.includes("/telemetry/mystique/energy/hours"), "magneto.ts hits /energy/hours");
-assert(page.includes("Magneto — v0.95"), "title v0.95");
+assert(page.includes("Magneto — v0.96"), "title v0.96");
 assert(
   page.includes("section[data-bill-alert]") && page.includes("saturate(0.22)"),
   "silent saturate + bill exemption still present",
@@ -100,7 +100,7 @@ assert(morning.bars.filter((b) => b.future).length >= 10, "future empties");
 assert(scaleMaxKwh([0.1, 0.3]).label === "1.0 kWh", "floor");
 assert(scaleMaxKwh([1.2]).label === "1.5 kWh", "1.5");
 
-// DST tooltip end offset
+// DST fold: each 01:00 hour in its own offset (v0.96 exact)
 const dst = buildBarModel({
   tz: "Europe/Lisbon",
   today: {
@@ -114,8 +114,8 @@ const dst = buildBarModel({
 assert(dst.ok && dst.bars.length === 25, "dst 25");
 const foldTips = dst.bars.filter((b) => b.start.includes("T01:")).map((b) => b.tooltip);
 assert(
-  foldTips.some((t) => t.includes("01:00–02:00 (+00:00)")),
-  "fold tooltip end offset " + JSON.stringify(foldTips),
+  JSON.stringify(foldTips) === JSON.stringify(["01:00–02:00 (+01:00) · 200 Wh", "01:00–02:00 (+00:00) · 100 Wh so far"]),
+  "v0.96 fold tooltips exact (own offset each) " + JSON.stringify(foldTips),
 );
 
 // Clamp negative kwh
