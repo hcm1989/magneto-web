@@ -1583,3 +1583,22 @@ export async function fetchSentinelInputs(): Promise<SentinelInputsResult> {
     return { ok: false, error: "inputs unavailable" };
   }
 }
+
+/** v0.99: read-only load-shed DRY-RUN snapshot (GET /loadshed/dryrun). Never a write. */
+export type LoadshedDryrunResult =
+  | { ok: true; body: unknown }
+  | { ok: false; kind: "offline" | "unauthorized" | "token" | "waiting" };
+
+export async function fetchLoadshedDryrun(): Promise<LoadshedDryrunResult> {
+  if (!token()) return { ok: false, kind: "token" };
+  try {
+    const res = await bearerFetch("/loadshed/dryrun");
+    if (res.status === 401) return { ok: false, kind: "unauthorized" };
+    if (res.status === 500) return { ok: false, kind: "token" };
+    if (res.status === 503) return { ok: false, kind: "waiting" };
+    if (res.status !== 200) return { ok: false, kind: "offline" };
+    return { ok: true, body: await res.json() };
+  } catch {
+    return { ok: false, kind: "offline" };
+  }
+}
