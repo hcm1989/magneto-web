@@ -9,6 +9,7 @@ export {
   formatPowerEurPerHour,
   powerEurPerHourTooltip,
 } from "@/lib/eurh.mjs";
+import { NEAR_WINDOW_S } from "@/lib/nearlimit.mjs";
 
 export type HealthResult =
   | {
@@ -1428,12 +1429,12 @@ export type OfflineStatusResult =
       ok: true;
       live_age_s: Record<string, number | null>;
       sabretooth_status: "online" | "offline" | null;
-      near: NearLimitInput;
     }
   | { ok: false; error: string; status?: number };
 
 /**
- * v0.92: near-limit inputs, fetched in the same 30 s banner poll (never the 12 s tick).
+ * v0.92: near-limit inputs for its own 10 s chain (/api/near-limit; never the 12 s tick, not the
+ * 30 s banner poll). History trimmed to the last NEAR_WINDOW_S (90 s, see lib/nearlimit.mjs).
  * power_ok only on a 200 from /power (504 link/TTL 12 s → false: never warn on stale data).
  * S = V·I fallback needs /voltage and /current both 200. Any failure → that part false.
  */
@@ -1458,7 +1459,7 @@ async function numField(res: Response, key: string): Promise<number | null> {
   }
 }
 
-async function fetchNearLimitInput(): Promise<NearLimitInput> {
+export async function fetchNearLimitInput(): Promise<NearLimitInput> {
   const none: NearLimitInput = {
     power_ok: false, now_w: null, samples: [], v_ok: false, voltage_v: null, i_ok: false, current_a: null,
   };
@@ -1480,6 +1481,9 @@ async function fetchNearLimitInput(): Promise<NearLimitInput> {
           (x): x is [number, number] =>
             Array.isArray(x) && x.length === 2 && typeof x[0] === "number" && typeof x[1] === "number",
         );
+        // Only the window the model needs (server t; never the client clock)
+        const lastT = samples.length ? samples[samples.length - 1][0] : 0;
+        samples = samples.filter((x) => x[0] >= lastT - NEAR_WINDOW_S);
       }
     }
     const v = await numField(vol, "voltage_v");
@@ -1499,10 +1503,9 @@ async function fetchNearLimitInput(): Promise<NearLimitInput> {
  */
 export async function fetchOfflineStatus(): Promise<OfflineStatusResult> {
   try {
-    const [ing, st, near] = await Promise.all([
+    const [ing, st] = await Promise.all([
       bearerFetch("/telemetry/mystique/ingest"),
       bearerFetch("/telemetry/sabretooth/status"),
-      fetchNearLimitInput(),
     ]);
     for (const r of [ing, st]) {
       if (r.status === 401) return { ok: false, error: "status unavailable", status: 401 };
@@ -1523,7 +1526,7 @@ export async function fetchOfflineStatus(): Promise<OfflineStatusResult> {
       const sb = (await st.json()) as { status?: unknown };
       if (sb.status === "online" || sb.status === "offline") sabretooth_status = sb.status;
     }
-    return { ok: true, live_age_s, sabretooth_status, near };
+    return { ok: true, live_age_s, sabretooth_status };
   } catch {
     return { ok: false, error: "status unavailable", status: 0 };
   }

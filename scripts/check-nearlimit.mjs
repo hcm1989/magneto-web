@@ -2,7 +2,8 @@
 /**
  * CI: v0.92 calm near-limit warning — wiring + REAL lib/nearlimit.mjs model (10 s hold, 9.9 s
  * does not warn, gap ≤ 6 s, 2760 W / 60 s clear, S = V·I fallback, stale → cleared) + cadence on
- * the REAL lib/offline.mjs controller (same 30 s poll, never 12 s). Display only.
+ * the REAL controllers with one fake clock: near-limit on its own 10 s chain (Benje review),
+ * offline banner still 30 s, never the 12 s tick. Display only.
  * Failures are collected (named FAIL lines) so a run on main reports behaviour, not a crash.
  */
 import fs from "node:fs";
@@ -31,16 +32,23 @@ const pkg = JSON.parse(read("package.json") || "{}");
 assert(/Magneto — v0\.92/.test(page) && page.includes("web v0.92"), "title v0.92");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/nearlimit.mjs exists");
-assert(/import \{[^}]*withNearLimit[^}]*\} from "\.\/nearlimit\.mjs"/.test(off), "offline.mjs imports the near-limit model");
-assert(/stepNear\(near, input && input\.ok === true \? input\.near : null\)/.test(off), "controller steps near-limit on the same poll");
-assert(/withNearLimit\(buildOfflineLine\(state\), near, state\.mystique\.offline\)/.test(off), "banner line joins near-limit (offline first)");
+const ban = read("app/offline-banner.tsx");
+const ar = read("app/auto-refresh.tsx");
+const nr = read("app/api/near-limit/route.ts");
+assert(!/from "\.\/nearlimit/.test(off) && /opts\.onModel\(buildOfflineLine\(state\), state\);/.test(off), "offline controller carries only its own data (state passed for Mystique offline)");
+assert(/createNearController\(\{[\s\S]*?fetch\("\/api\/near-limit"/.test(ban), "banner starts the near-limit controller on /api/near-limit");
+assert(/createOfflineController\(\{[\s\S]*?fetch\("\/api\/offline"/.test(ban), "banner keeps the offline controller on /api/offline");
+assert(/withNearLimit\(offLine, near, mystiqueOffline\)/.test(ban), "banner line joins near-limit (offline first, Mystique offline → none)");
+assert(!/near|Near/.test(ar) && !/magneto-refresh|router\.refresh|auto-refresh/.test(ban + lib), "never hooks the 12 s tick / magneto-refresh");
+assert(/fetchNearLimitInput\(\)/.test(nr) && /no-store/.test(nr), "/api/near-limit route proxies fetchNearLimitInput");
+assert(/samples = samples\.filter\(\(x\) => x\[0\] >= lastT - NEAR_WINDOW_S\);/.test(mag), "10 s request trimmed to the last NEAR_WINDOW_S of history");
 assert(off.includes('"aria-label": "Device status"'), "banner labelled 'Device status'");
 assert((off.match(/setTimeoutFn\(/g) || []).length === 1, "still exactly one timer in the banner controller");
-assert(!/setTimeout|setInterval/.test(lib), "model has no timer of its own");
-assert(/const \[ing, st, near\] = await Promise\.all\(\[[\s\S]*?fetchNearLimitInput\(\),/.test(mag), "fetchOfflineStatus fetches near-limit inputs in the same Promise.all");
+assert(!/setInterval/.test(lib) && (lib.match(/setT\(/g) || []).length === 1, "near-limit: exactly one setTimeout chain, no setInterval");
+assert(/const \[ing, st\] = await Promise\.all\(\[/.test(mag) && !/fetchNearLimitInput\(\),/.test(mag), "split: banner request no longer carries near-limit");
 assert(["/telemetry/mystique/power\"", "/telemetry/mystique/power/history\"", "/telemetry/mystique/voltage\"", "/telemetry/mystique/current\""].every((r) => mag.includes('bearerFetch("' + r)), "near-limit uses existing routes only");
 assert(/if \(res\.status !== 200\) return null;/.test(mag) && /power_ok: p != null/.test(mag), "power_ok only on a 200 (504 stale → false)");
-assert(/return \{ ok: true, live_age_s, sabretooth_status, near \};/.test(mag), "/api/offline body carries near");
+assert(/return \{ ok: true, live_age_s, sabretooth_status \};/.test(mag), "/api/offline body back to its own data");
 assert(!/method:\s*"(POST|PUT|PATCH|DELETE)"/i.test(lib + off) && !/sentinel|relay|shed/i.test(lib.replace(/^\/\*\*.*\*\/$/m, "")), "display only: no writes, no relays, no Sentinel, no shedding");
 assert(!/#ef4444|"red"|C_RED/.test(lib), "never red");
 const ccIdx = page.indexOf('id="cockpit-cards"');
@@ -114,6 +122,21 @@ assert(!step(s2, sIn(230, 11.9)).raised, "S 2737 VA clears");
 assert(!step(step(null, sIn(230, 13.6)), sIn(230, 13.0)).raised, "streak needs two ≥ 3105 VA in a row");
 assert(!step(s2, { ...sIn(230, 13.6), power_ok: false }).raised, "power stale clears the S fallback too");
 assert(step(s1, fresh(hi, { v_ok: true, voltage_v: 230, i_ok: true, current_a: 13.6 })).by === "W", "W wins when both hold");
+// Latch outlives the 90 s window (state seeds the scan); 60 s clear fits inside one window
+assert(has && M.NEAR_POLL_MS === 10_000 && M.NEAR_WINDOW_S === 90, "own 10 s chain, 90 s window (≥ 60 s clear + 10 s poll + 6 s gap)");
+const win = (end, f) => { const o = []; for (let t = end - 90; t <= end + 1e-9; t += 2) o.push([T0 + t, f(t)]); return o; };
+let L = step(null, fresh(win(100, (t) => (t >= 80 ? 3300 : 2400))));
+assert(L.raised, "window raise");
+for (let k = 1; k <= 30; k++) L = step(L, fresh(win(100 + 10 * k, (t) => (t > 100 ? 2900 : t >= 80 ? 3300 : 2400))));
+assert(L.raised && text(L) === "Near limit 2.9 kW of 3.45 kVA", "latched for 300 s at 2.9 kW although the raise left the 90 s window");
+let C = L;
+for (let k = 1; k <= 5; k++) C = step(C, fresh(win(400 + 10 * k, (t) => (t > 400 ? 2700 : 2900))));
+assert(C.raised, "50 s below 2760 → still latched");
+C = step(C, fresh(win(462, (t) => (t > 400 ? 2700 : 2900))));
+assert(!C.raised, "60 s below 2760 (402→462) inside the window → cleared");
+assert(!step(L, { ...fresh(win(410, () => 2900)), power_ok: false }).raised, "stale drops the latch too");
+assert(has && !M.scanPower(win(100, () => 2900)).raised && M.scanPower(win(100, () => 2900), true).raised, "seed only via previous state");
+
 // Banner join (Q2)
 const offLine = { tokens: [{ text: "Sabretooth ", amber: false }, { text: "offline 5 min", amber: true }] };
 const j = has ? M.withNearLimit(offLine, st, false) : { text: "" };
@@ -123,12 +146,13 @@ assert(has && M.withNearLimit({ tokens: [] }, st, false).visible === true, "near
 assert(has && M.withNearLimit({ tokens: [] }, M.createNearState(), false).visible === false, "nothing → empty line");
 assert(!!O && O.bannerHostProps({ visible: true })["aria-label"] === "Device status", "host aria-label 'Device status'");
 
-// --- Cadence (REAL createOfflineController, fake timers) ---
+// --- Cadence (REAL createNearController + REAL createOfflineController, one fake clock) ---
 function fakeClock() {
   let now = 0;
   let seq = 0;
   const q = new Map();
   return {
+    now: () => now,
     setTimeoutFn: (fn, ms) => { const id = ++seq; q.set(id, { fn, at: now + ms }); return id; },
     clearTimeoutFn: (id) => { q.delete(id); },
     async advance(ms) {
@@ -147,41 +171,120 @@ function fakeClock() {
   };
 }
 const ages = { power_w: 1, voltage_v: 3, current_a: 3, frequency_hz: 3, energy_wh: 3, dht: 4 };
-if (O && O.createOfflineController) {
+const flushQ = async () => { for (let k = 0; k < 20; k++) await Promise.resolve(); };
+if (O && O.createOfflineController && M && M.createNearController) {
   const clk = fakeClock();
-  const doc = { hidden: false, l: null, addEventListener(_, f) { this.l = f; }, removeEventListener() { this.l = null; } };
-  let calls = 0;
+  const ls = [];
+  const doc = { hidden: false, addEventListener(_, f) { ls.push(f); }, removeEventListener(_, f) { const k = ls.indexOf(f); if (k >= 0) ls.splice(k, 1); } };
+  const fireVis = async () => { for (const f of ls.slice()) f(); await flushQ(); };
+  const nearAt = [];
+  const banAt = [];
   let nearIn = fresh(hi);
-  const lines = [];
-  const ctrl = O.createOfflineController({
-    fetchFn: async () => { calls++; return { ok: true, live_age_s: ages, sabretooth_status: "online", near: nearIn }; },
-    onModel: (l) => lines.push(l),
-    doc,
-    setTimeoutFn: clk.setTimeoutFn,
-    clearTimeoutFn: clk.clearTimeoutFn,
+  let lastNear = null;
+  const nc = M.createNearController({
+    fetchFn: async () => { nearAt.push(clk.now()); return nearIn; },
+    onState: (st) => { lastNear = st; },
+    doc, setTimeoutFn: clk.setTimeoutFn, clearTimeoutFn: clk.clearTimeoutFn,
   });
-  await ctrl.start();
-  assert(calls === 1, "cadence: one fetch at start");
-  assert((lines.at(-1)?.text || "").startsWith("Near limit 3.3 kW"), "cadence: near-limit rendered from the banner poll");
-  await clk.advance(12_000);
-  assert(calls === 1, "cadence: nothing at 12 s (never the 12 s tick)");
-  await clk.advance(18_000);
-  assert(calls === 2, "cadence: second fetch at 30 s");
+  const oc = O.createOfflineController({
+    fetchFn: async () => { banAt.push(clk.now()); return { ok: true, live_age_s: ages, sabretooth_status: "online" }; },
+    onModel: () => {},
+    doc, setTimeoutFn: clk.setTimeoutFn, clearTimeoutFn: clk.clearTimeoutFn,
+  });
+  await nc.start();
+  await oc.start();
+  assert(nearAt.join() === "0" && banAt.join() === "0", "cadence: both fetch once at start");
+  assert(!!lastNear && lastNear.raised, "cadence: near-limit raised from its own fetch");
+  await clk.advance(10_000);
+  assert(nearAt.join() === "0,10000", "cadence: near-limit fetch at 10 s: " + nearAt.join());
+  await clk.advance(2_000);
+  assert(nearAt.length === 2 && banAt.length === 1, "cadence: nothing extra on the 12 s tick");
+  await clk.advance(8_000);
+  assert(nearAt.join() === "0,10000,20000", "cadence: near-limit fetch at 20 s: " + nearAt.join());
+  await clk.advance(10_000);
+  assert(nearAt.join() === "0,10000,20000,30000", "cadence: near-limit fetch at 30 s");
+  assert(banAt.join() === "0,30000", "cadence: banner still every 30 s: " + banAt.join());
   nearIn = { ...fresh(hi), power_ok: false };
-  await clk.advance(30_000);
-  assert(calls === 3 && lines.at(-1)?.visible === false, "cadence: stale power on the next poll → line gone");
+  await clk.advance(10_000);
+  assert(lastNear && !lastNear.raised, "cadence: stale on the next 10 s poll → cleared");
   doc.hidden = true;
-  doc.l && doc.l();
+  await fireVis();
+  const n0 = nearAt.length;
+  const b0 = banAt.length;
   await clk.advance(120_000);
-  assert(calls === 3, "cadence: paused while hidden");
+  assert(nearAt.length === n0 && banAt.length === b0, "cadence: paused while hidden (both chains)");
   nearIn = fresh(hi);
   doc.hidden = false;
-  doc.l && doc.l();
-  for (let k = 0; k < 10; k++) await Promise.resolve();
-  assert(calls === 4 && (lines.at(-1)?.text || "").includes("Near limit"), "cadence: fetch now on visible");
-  ctrl.stop();
+  await fireVis();
+  assert(nearAt.length === n0 + 1, "cadence: exactly one near-limit fetch on visible");
+  assert(lastNear && lastNear.raised, "cadence: visible fetch re-evaluates at once");
+  const tv = clk.now();
+  await clk.advance(10_000);
+  assert(nearAt.length === n0 + 2 && nearAt.at(-1) === tv + 10_000, "cadence: chain resumes 10 s after visible");
+  nc.stop();
+  oc.stop();
+  await clk.advance(60_000);
+  assert(nearAt.length === n0 + 2, "cadence: stop ends the chain");
+  // Hidden while a fetch is in flight: no timer is armed afterwards (the in-flight guard).
+  {
+    const c2 = fakeClock();
+    const d2 = { hidden: false, addEventListener() {}, removeEventListener() {} };
+    const at2 = [];
+    let release;
+    const ctl = M.createNearController({
+      fetchFn: () => { at2.push(c2.now()); return at2.length === 2 ? new Promise((r) => { release = () => r(fresh(hi)); }) : Promise.resolve(fresh(hi)); },
+      onState: () => {},
+      doc: d2, setTimeoutFn: c2.setTimeoutFn, clearTimeoutFn: c2.clearTimeoutFn,
+    });
+    await ctl.start();
+    const tick = c2.advance(10_000); // 2nd fetch starts and hangs
+    await flushQ();
+    d2.hidden = true; // hidden before it resolves (no visibility event delivered)
+    release();
+    await tick;
+    await c2.advance(60_000);
+    assert(at2.length === 2, "cadence: hidden during an in-flight fetch → no further polls: " + at2.join());
+    ctl.stop();
+  }
+  // Out-of-order responses: an older, slower reply never overwrites a newer one.
+  {
+    const c3 = fakeClock();
+    const states = [];
+    let slow;
+    let k3 = 0;
+    const ctl = M.createNearController({
+      fetchFn: () => { k3++; return k3 === 1 ? new Promise((r) => { slow = () => r(fresh(hi)); }) : Promise.resolve({ ...fresh(hi), power_ok: false }); },
+      onState: (st) => states.push(st.raised),
+      setTimeoutFn: c3.setTimeoutFn, clearTimeoutFn: c3.clearTimeoutFn,
+    });
+    void ctl.start(); // first (slow, raised) fetch pending
+    await flushQ();
+    await ctl.refresh(); // newer: stale → not raised
+    slow();
+    await flushQ();
+    assert(states.join() === "false" && ctl.getState().raised === false, "cadence: stale (older) reply dropped: " + states.join());
+    ctl.stop();
+  }
+} else if (O && O.createOfflineController) {
+  // Older build: near-limit can only ride the banner poll. Same expectations, measured on the
+  // REAL offline controller, so the failure shows the behaviour (no near-limit fetch at 10 / 20 s).
+  assert(false, "cadence: near-limit controller exists");
+  const clk = fakeClock();
+  const doc = { hidden: false, addEventListener() {}, removeEventListener() {} };
+  const at = [];
+  const oc = O.createOfflineController({
+    fetchFn: async () => { at.push(clk.now()); return { ok: true, live_age_s: ages, sabretooth_status: "online", near: fresh(hi) }; },
+    onModel: () => {},
+    doc, setTimeoutFn: clk.setTimeoutFn, clearTimeoutFn: clk.clearTimeoutFn,
+  });
+  await oc.start();
+  await clk.advance(10_000);
+  assert(at.join() === "0,10000", "cadence: near-limit fetch at 10 s: got " + at.join());
+  await clk.advance(10_000);
+  assert(at.join() === "0,10000,20000", "cadence: near-limit fetch at 20 s: got " + at.join());
+  oc.stop();
 } else {
-  assert(false, "cadence: controller loads");
+  assert(false, "cadence: controllers load");
 }
 
 if (fails.length) {
