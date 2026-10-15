@@ -11,7 +11,8 @@ import {
 
 /**
  * v0.88: one line above the device groups (outside #cockpit-cards). Always-mounted polite live
- * region; empty → zero space. Only "offline N min" is amber. Never red. Display only.
+ * region; empty → zero space. Only "offline N min" and (v0.92) the near-limit number are amber.
+ * Never red. Display only.
  */
 const mutedTok: CSSProperties = { color: C_MUTED, opacity: 0.55 };
 const amberTok: CSSProperties = { color: C_AMBER, opacity: 1 };

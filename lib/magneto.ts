@@ -1428,8 +1428,69 @@ export type OfflineStatusResult =
       ok: true;
       live_age_s: Record<string, number | null>;
       sabretooth_status: "online" | "offline" | null;
+      near: NearLimitInput;
     }
   | { ok: false; error: string; status?: number };
+
+/**
+ * v0.92: near-limit inputs, fetched in the same 30 s banner poll (never the 12 s tick).
+ * power_ok only on a 200 from /power (504 link/TTL 12 s → false: never warn on stale data).
+ * S = V·I fallback needs /voltage and /current both 200. Any failure → that part false.
+ */
+export type NearLimitInput = {
+  power_ok: boolean;
+  now_w: number | null;
+  samples: [number, number][];
+  v_ok: boolean;
+  voltage_v: number | null;
+  i_ok: boolean;
+  current_a: number | null;
+};
+
+async function numField(res: Response, key: string): Promise<number | null> {
+  if (res.status !== 200) return null;
+  try {
+    const b = (await res.json()) as Record<string, unknown>;
+    const v = b ? b[key] : null;
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchNearLimitInput(): Promise<NearLimitInput> {
+  const none: NearLimitInput = {
+    power_ok: false, now_w: null, samples: [], v_ok: false, voltage_v: null, i_ok: false, current_a: null,
+  };
+  try {
+    const [pw, hist, vol, cur] = await Promise.all([
+      bearerFetch("/telemetry/mystique/power"),
+      bearerFetch("/telemetry/mystique/power/history"),
+      bearerFetch("/telemetry/mystique/voltage"),
+      bearerFetch("/telemetry/mystique/current"),
+    ]);
+    const p = await numField(pw, "power_w");
+    let now_w: number | null = null;
+    let samples: [number, number][] = [];
+    if (hist.status === 200) {
+      const h = (await hist.json()) as { now_w?: unknown; samples?: unknown };
+      now_w = typeof h.now_w === "number" && Number.isFinite(h.now_w) ? h.now_w : null;
+      if (Array.isArray(h.samples)) {
+        samples = h.samples.filter(
+          (x): x is [number, number] =>
+            Array.isArray(x) && x.length === 2 && typeof x[0] === "number" && typeof x[1] === "number",
+        );
+      }
+    }
+    const v = await numField(vol, "voltage_v");
+    const i = await numField(cur, "current_a");
+    return {
+      power_ok: p != null, now_w, samples, v_ok: v != null, voltage_v: v, i_ok: i != null, current_a: i,
+    };
+  } catch {
+    return none;
+  }
+}
 
 /**
  * v0.87: inputs for the calm offline banner — existing routes only (no API change).
@@ -1438,9 +1499,10 @@ export type OfflineStatusResult =
  */
 export async function fetchOfflineStatus(): Promise<OfflineStatusResult> {
   try {
-    const [ing, st] = await Promise.all([
+    const [ing, st, near] = await Promise.all([
       bearerFetch("/telemetry/mystique/ingest"),
       bearerFetch("/telemetry/sabretooth/status"),
+      fetchNearLimitInput(),
     ]);
     for (const r of [ing, st]) {
       if (r.status === 401) return { ok: false, error: "status unavailable", status: 401 };
@@ -1461,7 +1523,7 @@ export async function fetchOfflineStatus(): Promise<OfflineStatusResult> {
       const sb = (await st.json()) as { status?: unknown };
       if (sb.status === "online" || sb.status === "offline") sabretooth_status = sb.status;
     }
-    return { ok: true, live_age_s, sabretooth_status };
+    return { ok: true, live_age_s, sabretooth_status, near };
   } catch {
     return { ok: false, error: "status unavailable", status: 0 };
   }
