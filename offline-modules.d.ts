@@ -50,3 +50,20 @@ declare module "@/lib/offline.mjs" {
     getState(): OfflineState;
   };
 }
+
+declare module "@/lib/peak.mjs" {
+  export const PEAK_POLL_MS: number;
+  export const DASH: string;
+  export const C_MUTED: string;
+  export const OPACITY_FRESH: number;
+  export const OPACITY_MUTED: number;
+  export function formatPeakW(w: unknown): string | null;
+  export function buildPeakLine(
+    result:
+      | { ok: true; data: Record<string, unknown> }
+      | { ok: false; error?: string }
+      | null
+      | undefined,
+    opts?: { muted?: boolean },
+  ): { text: string; title: string; dash: boolean; opacity: number };
+}
