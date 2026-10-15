@@ -101,11 +101,11 @@ assert(T({ ok: false, kind: "token" }).text === P + "unavailable (API token not 
 assert(T({ ok: false, kind: "notfound" }).text === P + "unavailable (summary needs magneto-api v0.100)", "404 text");
 const g0 = S(ok(B(busy)), null, 0);
 const L = (st, now) => (has ? M.buildSummaryLine(st, now) : { text: "", greyed: false });
-const main = P + "Today: would shed 2× (last K3 21:14) · would restore 2× · held 4 min";
-assert(L(S({ ok: false, kind: "offline" }, g0, 180000), 180000).text === main && !L(S({ ok: false, kind: "offline" }, g0, 180000), 180000).greyed, "keep last text up to 180 s");
+const mainText = P + "Today: would shed 2× (last K3 21:14) · would restore 2× · held 4 min";
+assert(L(S({ ok: false, kind: "offline" }, g0, 180000), 180000).text === mainText && !L(S({ ok: false, kind: "offline" }, g0, 180000), 180000).greyed, "keep last text up to 180 s");
 const st = L(S({ ok: false, kind: "offline" }, g0, 240000), 240000);
-assert(st.text === main + " · last update 4 min ago" && st.greyed, "stale after 180 s: " + JSON.stringify(st.text));
-assert(L(S({ ok: false, kind: "offline" }, g0, 720000), 720000).text === main + " · last update 12 min ago", "stale up to 12 min");
+assert(st.text === mainText + " · last update 4 min ago" && st.greyed, "stale after 180 s: " + JSON.stringify(st.text));
+assert(L(S({ ok: false, kind: "offline" }, g0, 720000), 720000).text === mainText + " · last update 12 min ago", "stale up to 12 min");
 assert(L(S({ ok: false, kind: "offline" }, g0, 720001), 720001).text === P + "unavailable (Magneto API offline)", "offline after 12 min");
 assert(L(S({ ok: false, kind: "unauthorized" }, g0, 60000), 60000).text === P + "unavailable (unauthorized — check MAGNETO_API_TOKEN)", "401 replaces at once");
 assert(L(S({ ok: false, kind: "waiting" }, g0, 60000), 60000).text === P + "waiting (API 503)", "503 replaces at once");
