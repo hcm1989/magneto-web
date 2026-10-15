@@ -100,3 +100,34 @@ declare module "@/lib/nearlimit.mjs" {
     line: { tokens: NearToken[] } | null, st: NearState | null, mystiqueOffline: boolean,
   ): { tokens: NearToken[]; visible: boolean; text: string };
 }
+
+declare module "@/lib/inputs.mjs" {
+  export const INPUTS_POLL_MS: number;
+  export const K_KEYS: string[];
+  export const C_ON: string;
+  export const C_MUTED: string;
+  export const OPACITY_GREY: number;
+  export const UNAVAILABLE: string;
+  export type InputsToken = { text: string; on: boolean | null };
+  export type InputsState = {
+    leaves: Record<string, "ON" | "OFF" | null>;
+    status: "online" | "offline" | null;
+    linkDown: boolean;
+    unavailable: boolean;
+    seen: boolean;
+  };
+  export type InputsLine = { tokens: InputsToken[]; greyed: boolean; text: string; mode: string | null; title: string };
+  export function onOff(v: unknown): "ON" | "OFF" | null;
+  export function deriveMode(manual: unknown, auto: unknown): string;
+  export function createInputsState(): InputsState;
+  export function stepInputs(prev: InputsState | null, input: unknown): InputsState;
+  export function buildInputsLine(state: InputsState | null): InputsLine;
+  export function tokenColor(t: InputsToken): string;
+  export function createInputsController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onLine: (line: InputsLine, state: InputsState) => void;
+    doc?: { hidden: boolean; addEventListener: Function; removeEventListener: Function };
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start(): Promise<void>; refresh(): Promise<void>; stop(): void; getState(): InputsState };
+}
