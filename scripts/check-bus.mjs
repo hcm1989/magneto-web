@@ -31,7 +31,7 @@ const comp = read("app/bus-health-line.tsx");
 const route = read("app/api/ingest/route.ts");
 const ar = read("app/auto-refresh.tsx");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(/Magneto — v0\.99/.test(page) && page.includes("web v0.99"), "title v0.99");
+assert(/Magneto — v1\.01/.test(page) && page.includes("web v1.01"), "title v1.01");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/bus.mjs exists");
 assert(/<IngestHealthLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<BusHealthLine \/>/.test(page), "bus line directly under the v0.83 ingest line");

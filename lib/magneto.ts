@@ -1602,3 +1602,23 @@ export async function fetchLoadshedDryrun(): Promise<LoadshedDryrunResult> {
     return { ok: false, kind: "offline" };
   }
 }
+
+/** v1.01: read-only load-shed DRY-RUN daily summary (GET /loadshed/dryrun/summary). Never a write. */
+export type LoadshedSummaryResult =
+  | { ok: true; body: unknown }
+  | { ok: false; kind: "offline" | "unauthorized" | "token" | "waiting" | "notfound" };
+
+export async function fetchLoadshedSummary(): Promise<LoadshedSummaryResult> {
+  if (!token()) return { ok: false, kind: "token" };
+  try {
+    const res = await bearerFetch("/loadshed/dryrun/summary");
+    if (res.status === 401) return { ok: false, kind: "unauthorized" };
+    if (res.status === 404) return { ok: false, kind: "notfound" };
+    if (res.status === 500) return { ok: false, kind: "token" };
+    if (res.status === 503) return { ok: false, kind: "waiting" };
+    if (res.status !== 200) return { ok: false, kind: "offline" };
+    return { ok: true, body: await res.json() };
+  } catch {
+    return { ok: false, kind: "offline" };
+  }
+}

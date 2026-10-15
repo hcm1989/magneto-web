@@ -786,3 +786,23 @@ A grey text line, **`Load-shed (dry run) · …`**, sits directly under the v0.9
   - 401 shows `unavailable (unauthorized — check MAGNETO_API_TOKEN)`, 503 shows `waiting (API 503)`, and 500 or no token shows `unavailable (API token not configured)`.
 - **Colours:** greys only (`#e5e7eb` / `#9ca3af`, opacity 0.45 when greyed). No red or amber.
 - **CI:** `scripts/check-loadshed.mjs` checks state-to-text, cadence, the no-command-path grep, nothing actionable, and no red.
+
+## v1.01 — read-only load-shed dry-run summary line
+
+A grey text line, **`Load-shed summary (dry run) · Today: …`**, sits directly under the v0.99 dry-run line in the Sentinel group (`app/sentinel-loadshed-summary-line.tsx`, model `lib/loadshed-summary.mjs`). It reads the existing magneto-api `GET /loadshed/dryrun/summary` (v0.100) through the GET-only proxy `app/api/loadshed-summary/route.ts`, so the token stays on the server. It is display only (nothing to press, no write, no command path). The API is unchanged and there are no new deps.
+
+- **Wording:**
+  - `Today: would shed 2× (last K3 21:14) · would restore 2× · held 4 min`. The time is taken as-is from the API's local `at`; on 23 h / 25 h days it also shows the offset, e.g. `last K5 01:30 +01:00`.
+  - `would restore` is hidden when 0.
+  - Held formatting: 0 is hidden (today shows `never held`), `<1 min`, `N min` (floor), `H h MM min`.
+  - Yesterday is shown only when non-empty, with ` (partial)` if its coverage is more than 5 min short.
+  - Other states: `partial (clock reset)` when `since_boot_partial`; `off now`; `no dry-run data yet`; `off (MAGNETO_LOADSHED off)`.
+- **Tooltip** (plain `title`): held time per reason, per-K counts and coverage.
+- **Cadence:** its own 60 s `setTimeout` chain (`SUMMARY_POLL_MS = 60000`). The line shows minutes, and the live view is the 5 s v0.99 line. It never uses the 12 s tick or the 5 s chain, pauses while hidden, and fetches once on visible.
+- **Transport:**
+  - a failed poll keeps the last text up to 180 s;
+  - then it shows ` · last update N min ago` (greyed) up to 12 min;
+  - then `unavailable (Magneto API offline)`.
+  - 401, 503, 500 and 404 (`summary needs magneto-api v0.100`) show at once.
+- **Colours:** greys only.
+- **CI:** `scripts/check-loadshed-summary.mjs`.
