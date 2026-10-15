@@ -132,6 +132,44 @@ declare module "@/lib/inputs.mjs" {
   }): { start(): Promise<void>; refresh(): Promise<void>; stop(): void; getState(): InputsState };
 }
 
+declare module "@/lib/loadshed.mjs" {
+  export const LOADSHED_POLL_MS: number;
+  export const STALE_AFTER_MS: number;
+  export const OFFLINE_AFTER_MS: number;
+  export const RESTORE_SHOW_MS: number;
+  export const FLAP_CAP: number;
+  export const C_ON: string;
+  export const C_MUTED: string;
+  export const OPACITY_GREY: number;
+  export const PREFIX: string;
+  export const HELD_TEXT: Record<string, string>;
+  export const ERR_TEXT: Record<string, string>;
+  export type LoadshedToken = { text: string; on: boolean | null };
+  export type LoadshedState = {
+    seen: boolean;
+    last: unknown;
+    lastOkAt: number | null;
+    err: string | null;
+    restore: { ks: string[]; at: number; baseKey: string } | null;
+  };
+  export type LoadshedLine = { tokens: LoadshedToken[]; greyed: boolean; text: string; title: string };
+  export function kLabel(k: unknown): string;
+  export function fmtW(v: unknown): string;
+  export function describe(b: unknown): { key: string; text: string; on: boolean | null };
+  export function createLoadshedState(): LoadshedState;
+  export function stepLoadshed(prev: LoadshedState | null, input: unknown, now: number): LoadshedState;
+  export function buildLoadshedLine(state: LoadshedState | null, now: number): LoadshedLine;
+  export function tokenColor(t: LoadshedToken): string;
+  export function createLoadshedController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onLine: (line: LoadshedLine, state: LoadshedState) => void;
+    doc?: { hidden: boolean; addEventListener: Function; removeEventListener: Function };
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+    nowFn?: () => number;
+  }): { start(): Promise<void>; stop(): void; getState(): LoadshedState };
+}
+
 declare module "@/lib/bus.mjs" {
   export type BusToken = { text: string; role: "verdict" | "muted" };
   export type BusLine = { text: string; tokens: BusToken[]; greyed: boolean; title: string };

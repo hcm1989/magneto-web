@@ -31,8 +31,8 @@ assert(
   /<EnergyHoursStrip[\s\S]*?<EnergyDaysStrip\s*\/>[\s\S]*?<IngestHealthLine/.test(page),
   "days after hours before ingest",
 );
-assert(/Magneto — v0\.97/.test(page), "title v0.97");
-assert(page.includes("web v0.97"), "cite web v0.97");
+assert(/Magneto — v0\.99/.test(page), "title v0.99");
+assert(page.includes("web v0.99"), "cite web v0.99");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(

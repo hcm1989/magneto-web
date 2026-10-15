@@ -766,3 +766,23 @@ Existing cards still ok — health, Mystique watts, Sabretooth status + DHT matc
 ## Out of scope (v0.20)
 
 Other 20 Sentinel leaves, new magneto-api routes, MQTT in the client, Tauri/desktop, HA, firmware, bot deploy / Windows install.
+
+## v0.99 — read-only load-shed dry-run line
+
+A grey text line, **`Load-shed (dry run) · …`**, sits directly under the v0.93 Inputs line in the Sentinel group (`app/sentinel-loadshed-line.tsx`, model `lib/loadshed.mjs`). It reads the existing magneto-api `GET /loadshed/dryrun` (v0.98a) through the GET-only proxy `app/api/loadshed/route.ts`, so the token stays on the server. It is **display only**: there is no button, toggle or link, no write and no command path. live16 on Sabretooth is unconfirmed, so nothing here can switch anything. The API is unchanged and there are no new deps.
+
+- **Cadence:** its own 5 s `setTimeout` chain (`LOADSHED_POLL_MS = 5000`), matching the API's 5 s events tick that drives the evaluator. It never uses the 12 s AutoRefresh tick, pauses while the tab is hidden, and fetches once when the tab becomes visible.
+- **Wording:**
+  - `off (MAGNETO_LOADSHED off)`, or `off (MAGNETO_LOADSHED not off/dryrun)`
+  - `starting …`
+  - `held: <reason>`, one of: no priority table / priority table invalid / MQTT link down / Sabretooth offline or inputs missing / Sentinel in manual / Sentinel mode unknown / Mystique power stale / hourly cap (6) reached. flap_cap is inferred from `raised && sheds_last_hour >= 6`.
+  - `ready · nothing would shed`
+  - `would shed K3, K5 · by W 3,240 W · 2 this hour`
+  - `would restore K5`: K only, shown for 30 s or until the next state change.
+- **Transport states:**
+  - A failed poll keeps the last line for up to 15 s.
+  - From 15 to 60 s it shows the last line greyed, plus `· last update N s ago`.
+  - After 60 s it shows `unavailable (Magneto API offline)`.
+  - 401 shows `unavailable (unauthorized — check MAGNETO_API_TOKEN)`, 503 shows `waiting (API 503)`, and 500 or no token shows `unavailable (API token not configured)`.
+- **Colours:** greys only (`#e5e7eb` / `#9ca3af`, opacity 0.45 when greyed). No red or amber.
+- **CI:** `scripts/check-loadshed.mjs` checks state-to-text, cadence, the no-command-path grep, nothing actionable, and no red.
