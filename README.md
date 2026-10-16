@@ -806,3 +806,20 @@ A grey text line, **`Load-shed summary (dry run) · Today: …`**, sits directly
   - 401, 503, 500 and 404 (`summary needs magneto-api v0.100`) show at once.
 - **Colours:** greys only.
 - **CI:** `scripts/check-loadshed-summary.mjs`.
+
+## v1.03 — "today partly covered" note on the dry-run summary line
+
+The v1.01 summary line now flags when today's numbers cover only part of the day so far. It uses `days[0].covered_s` against `today_elapsed_s`, which magneto-api has served since v0.101. `covered_s` is clamped to [0, elapsed].
+
+- **Flag:** when the uncovered gap is over 300 s (the same 300 s as yesterday), the Today part ends in ` (partial)`, e.g. `Today: … · held 4 min (partial)`.
+  - It is left out while `· partial (clock reset)` shows.
+  - Yesterday's ` (partial)` is independent.
+  - It combines with `· off now`.
+- **Edge cases:**
+  - No flag in the first 5 min after midnight, or when `covered_s > elapsed` after a clock jump.
+  - DST-safe: elapsed is real seconds from the API, so the client does no clock maths.
+  - While stale, the flag stays frozen at the last reply; the client never extrapolates.
+- **Hover:** `covered X of Y`.
+- **Older API:** an API without `today_elapsed_s` renders exactly as v1.01.
+
+Display only. There is no API change and no new request: it uses the same own 60 s chain and greys only. Checked in CI by `scripts/check-loadshed-summary.mjs` (tests a–l).

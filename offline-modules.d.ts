@@ -186,6 +186,8 @@ declare module "@/lib/loadshed-summary.mjs" {
   export function kLabel(k: unknown): string;
   export function fmtHeld(s: unknown): string | null;
   export function hhmm(at: unknown, withOffset: boolean): string | null;
+  export const PARTIAL_GAP_S: number;
+  export function todayGap(d: unknown, elapsed: unknown): number | null;
   export function describe(b: unknown): { text: string; on: boolean | null; title: string };
   export function createSummaryState(): SummaryState;
   export function stepSummary(prev: SummaryState | null, input: unknown, now: number): SummaryState;
