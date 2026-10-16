@@ -823,3 +823,15 @@ The v1.01 summary line now flags when today's numbers cover only part of the day
 - **Older API:** an API without `today_elapsed_s` renders exactly as v1.01.
 
 Display only. There is no API change and no new request: it uses the same own 60 s chain and greys only. Checked in CI by `scripts/check-loadshed-summary.mjs` (tests a–l).
+
+## v1.04 — screen-reader axis on the hourly energy bars
+
+The visible `00 06 12 18` axis row under "Today by hour" is now `aria-hidden`. Instead the strip's `role="group"` has `aria-describedby="energy-hours-axis-desc"`, which points to one `aria-hidden` sr-only sentence. It is announced once, as the group's description, and is not read again as content:
+
+- normal day: `Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.`
+- 23 h day (28 Mar 2027): `…; 23 bars, 01:00 skipped (clocks forward).`
+- 25 h day (25 Oct 2026): `…; 25 bars, 01:00 twice (+01:00, then +00:00).`
+
+The skipped or repeated hour is derived from the day's hour frame (`axisDescFor`, `lib/hours.mjs`). Marks stay placed by local clock label, at the first occurrence.
+
+Unchanged and byte-identical to v1.03: the per-bar `title` / `aria-label` (v0.96), the `list` / `listitem` structure, the group label with peaks (v0.97), `textAlt`, and the visible axis positions. Display and accessibility only: no API change and no timers. The week strip is unchanged. Checked in CI by `scripts/check-sr-axis.mjs`.
