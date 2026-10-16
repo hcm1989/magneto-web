@@ -69,6 +69,9 @@ const srOnly: CSSProperties = {
   border: 0,
 };
 
+/** v1.04: one strip per page (app/page.tsx), so a stable literal id (server component, no useId). */
+const AXIS_DESC_ID = "energy-hours-axis-desc";
+
 export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }) {
   let model;
   try {
@@ -93,6 +96,7 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
       data-energy-hours="1"
       role="group"
       aria-label={model.ariaLabel}
+      aria-describedby={AXIS_DESC_ID}
       style={wrap}
     >
       <span style={capLbl} aria-hidden="true" data-caption="1">{CAPTION}</span>
@@ -137,7 +141,7 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
           );
         })}
       </div>
-      <div style={axis}>
+      <div style={axis} aria-hidden="true">
         {model.axisLabels.map((l) => {
           const lab = typeof l === "string" ? l : l.label;
           const pct = typeof l === "string" ? 0 : l.pct;
@@ -154,6 +158,10 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
         })}
       </div>
       <p style={srOnly}>{model.textAlt}</p>
+      {/* v1.04: the axis read once, as the group's description (target aria-hidden → no double read) */}
+      <span id={AXIS_DESC_ID} aria-hidden="true" style={srOnly} data-axis-desc="1">
+        {model.axisDesc}
+      </span>
     </div>
   );
 }

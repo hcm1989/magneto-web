@@ -34,7 +34,7 @@ assert(iBanner > iTicker && iTicker > 0, "banner after the fault ticker");
 assert(iBanner >= 0 && iBanner < iCards, "banner before #cockpit-cards (outside the dim + silent filters)");
 assert(iBanner < iGroup, "banner outside every device group");
 assert(/<EnergyDaysStrip\s*\/>\s*<IngestHealthLine\s*\/>/.test(page), "old in-card spot removed: ingest line alone");
-assert(/Magneto — v1\.03/.test(page) && page.includes("web v1.03"), "title v1.03");
+assert(/Magneto — v1\.04/.test(page) && page.includes("web v1.04"), "title v1.04");
 
 // --- Silent / dim: no rule targets the banner; filters stay scoped to .mission / #cockpit-cards ---
 const css = (page.match(/const GRID_CSS = \[[\s\S]*?\];/) || [""])[0];
