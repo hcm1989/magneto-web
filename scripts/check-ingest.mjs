@@ -21,7 +21,7 @@ assert(
   /EnergyHoursStrip[\s\S]*?<IngestHealthLine\s*\/>/.test(page),
   "ingest line under EnergyHoursStrip",
 );
-assert(/Magneto — v1\.05/.test(page), "title v1.05");
+assert(/Magneto — v1\.07/.test(page), "title v1.07");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(magneto.includes("/telemetry/mystique/ingest"), "magneto.ts hits /ingest");

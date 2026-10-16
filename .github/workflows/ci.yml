@@ -30,6 +30,7 @@ jobs:
       - run: node scripts/check-peak.mjs
       - run: node scripts/check-nearlimit.mjs
       - run: node scripts/check-inputs.mjs
+      - run: node scripts/check-inputs-batch.mjs
       - run: node scripts/check-loadshed.mjs
       - run: node scripts/check-loadshed-summary.mjs
       - run: node scripts/check-bus.mjs

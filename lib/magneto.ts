@@ -1550,7 +1550,57 @@ export type SentinelInputsResult =
 
 const INPUT_LEAVES = ["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "manual", "auto"] as const;
 
+/**
+ * v1.07: one GET /telemetry/sabretooth/sentinel/inputs (magneto-api 0.102.0) instead of 12 calls.
+ * Mapped onto exactly the result the 12 calls produce (so the line is identical):
+ * 200 → copy status/leaves/link_down in INPUT_LEAVES order, drop the extra fields; 401 → unavailable;
+ * 404 (API older than 0.102.0) → the 12 calls, remembered for 60 s, then the batch is probed again;
+ * any other code X → as if all 12 calls had answered X. Network / bad JSON → unavailable.
+ */
+export const INPUTS_BATCH_PATH = "/telemetry/sabretooth/sentinel/inputs";
+export const INPUTS_BATCH_404_MEMO_MS = 60_000;
+let inputsBatchMissingUntil = 0;
+
+export function inputsFromBatch(code: number, body: unknown): SentinelInputsResult | "fallback" {
+  if (code === 401) return { ok: false, error: "inputs unavailable" };
+  if (code === 404) return "fallback";
+  const leaves: Record<string, "ON" | "OFF" | null> = {};
+  const link_down: string[] = [];
+  if (code !== 200) {
+    for (const n of INPUT_LEAVES) {
+      leaves[n] = null;
+      if (code === 504) link_down.push(n);
+    }
+    return { ok: true, status: null, status_link_down: code === 504, leaves, link_down };
+  }
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const src = (b.leaves && typeof b.leaves === "object" ? b.leaves : {}) as Record<string, unknown>;
+  const ld = Array.isArray(b.link_down) ? b.link_down : [];
+  for (const n of INPUT_LEAVES) {
+    const v = src[n];
+    leaves[n] = v === "ON" || v === "OFF" ? v : null;
+    if (ld.includes(n)) link_down.push(n);
+  }
+  const status = b.status === "online" || b.status === "offline" ? b.status : null;
+  return { ok: true, status, status_link_down: b.status_link_down === true, leaves, link_down };
+}
+
 export async function fetchSentinelInputs(): Promise<SentinelInputsResult> {
+  if (Date.now() < inputsBatchMissingUntil) return fetchSentinelInputsFanout();
+  try {
+    const res = await bearerFetch(INPUTS_BATCH_PATH);
+    const body = res.status === 200 ? await res.json() : null;
+    const out = inputsFromBatch(res.status, body);
+    if (out !== "fallback") return out;
+  } catch {
+    return { ok: false, error: "inputs unavailable" };
+  }
+  inputsBatchMissingUntil = Date.now() + INPUTS_BATCH_404_MEMO_MS;
+  return fetchSentinelInputsFanout();
+}
+
+/** v0.93 path, kept verbatim as the v1.07 fallback for APIs older than 0.102.0 (batch 404). */
+async function fetchSentinelInputsFanout(): Promise<SentinelInputsResult> {
   try {
     const [st, ...ls] = await Promise.all([
       bearerFetch("/telemetry/sabretooth/status"),

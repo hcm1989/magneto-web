@@ -1,0 +1,122 @@
+{
+ "_source": "magneto-web c877fcc GEN=1 (12-call fetchSentinelInputs)",
+ "cases": {
+  "I01": {
+   "body": "{\"ok\":true,\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\",\"auto\":\"OFF\"},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual",
+    "greyed": false,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb",
+    "mode": "manual"
+   }
+  },
+  "I02": {
+   "body": "{\"ok\":true,\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":null,\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\",\"auto\":\"OFF\"},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 on · K2 off · K3 — · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual",
+    "greyed": false,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb",
+    "mode": "manual"
+   }
+  },
+  "I03": {
+   "body": "{\"ok\":true,\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":null,\"auto\":null},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual — · auto — → —",
+    "greyed": false,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af",
+    "mode": "—"
+   }
+  },
+  "I04": {
+   "body": "{\"ok\":true,\"status\":null,\"status_link_down\":true,\"leaves\":{\"k1\":null,\"k2\":null,\"k3\":null,\"k4\":null,\"k5\":null,\"k6\":null,\"k7\":null,\"k8\":null,\"k9\":null,\"manual\":null,\"auto\":null},\"link_down\":[\"k1\",\"k2\",\"k3\",\"k4\",\"k5\",\"k6\",\"k7\",\"k8\",\"k9\",\"manual\",\"auto\"]}",
+   "line": {
+    "text": "Inputs K1 on · K2 on · K3 on · K4 on · K5 on · K6 on · K7 on · K8 on · K9 on   manual on · auto on → unknown · link down, last known",
+    "greyed": true,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af",
+    "mode": "unknown"
+   }
+  },
+  "I05": {
+   "body": "{\"ok\":true,\"status\":null,\"status_link_down\":true,\"leaves\":{\"k1\":null,\"k2\":null,\"k3\":null,\"k4\":null,\"k5\":null,\"k6\":null,\"k7\":null,\"k8\":null,\"k9\":null,\"manual\":null,\"auto\":null},\"link_down\":[\"k1\",\"k2\",\"k4\",\"k5\",\"k6\",\"k7\",\"k8\",\"k9\",\"manual\",\"auto\"]}",
+   "line": {
+    "text": "Inputs K1 on · K2 on · K3 — · K4 on · K5 on · K6 on · K7 on · K8 on · K9 on   manual on · auto on → unknown · link down, last known",
+    "greyed": true,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af",
+    "mode": "unknown"
+   }
+  },
+  "I06": {
+   "body": "{\"ok\":true,\"status\":\"offline\",\"status_link_down\":false,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\",\"auto\":\"OFF\"},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual · Sabretooth offline, last known",
+    "greyed": true,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb,#9ca3af",
+    "mode": "manual"
+   }
+  },
+  "I07": {
+   "body": "{\"ok\":true,\"status\":null,\"status_link_down\":true,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\",\"auto\":\"OFF\"},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual · link down, last known",
+    "greyed": true,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb,#9ca3af",
+    "mode": "manual"
+   }
+  },
+  "I08": {
+   "body": "{\"ok\":false,\"error\":\"inputs unavailable\"}",
+   "line": {
+    "text": "inputs unavailable",
+    "greyed": false,
+    "colors": "#9ca3af",
+    "mode": null
+   }
+  },
+  "I09": {
+   "body": "{\"ok\":false,\"error\":\"inputs unavailable\"}",
+   "line": {
+    "text": "inputs unavailable",
+    "greyed": false,
+    "colors": "#9ca3af",
+    "mode": null
+   }
+  },
+  "I10": {
+   "body": "{\"ok\":true,\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":null,\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\",\"auto\":\"OFF\"},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 — · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual",
+    "greyed": false,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb",
+    "mode": "manual"
+   }
+  },
+  "I11": {
+   "body": "{\"ok\":true,\"status\":null,\"status_link_down\":false,\"leaves\":{\"k1\":null,\"k2\":null,\"k3\":null,\"k4\":null,\"k5\":null,\"k6\":null,\"k7\":null,\"k8\":null,\"k9\":null,\"manual\":null,\"auto\":null},\"link_down\":[]}",
+   "line": {
+    "text": "Inputs K1 — · K2 — · K3 — · K4 — · K5 — · K6 — · K7 — · K8 — · K9 —   manual — · auto — → —",
+    "greyed": false,
+    "colors": "#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af",
+    "mode": "—"
+   }
+  },
+  "I12": {
+   "body": "{\"ok\":false,\"error\":\"inputs unavailable\"}",
+   "line": {
+    "text": "inputs unavailable",
+    "greyed": false,
+    "colors": "#9ca3af",
+    "mode": null
+   }
+  },
+  "P504": {
+   "body": "{\"ok\":true,\"status\":null,\"status_link_down\":true,\"leaves\":{\"k1\":null,\"k2\":null,\"k3\":null,\"k4\":null,\"k5\":null,\"k6\":null,\"k7\":null,\"k8\":null,\"k9\":null,\"manual\":null,\"auto\":null},\"link_down\":[\"k1\",\"k2\",\"k3\",\"k4\",\"k5\",\"k6\",\"k7\",\"k8\",\"k9\",\"manual\",\"auto\"]}",
+   "line": {
+    "text": "Inputs K1 on · K2 on · K3 on · K4 on · K5 on · K6 on · K7 on · K8 on · K9 on   manual on · auto on → unknown · link down, last known",
+    "greyed": true,
+    "colors": "#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af",
+    "mode": "unknown"
+   }
+  }
+ }
+}

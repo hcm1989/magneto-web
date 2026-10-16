@@ -846,3 +846,12 @@ Unchanged and byte-identical to v1.03: the per-bar `title` / `aria-label` (v0.96
 - Today's bar reads `Fri 16 Oct · today · 3.2 kWh so far`. DST bars read `· 25 h day (clocks back)` / `· 23 h day (clocks forward)`. Tooltip and aria-label stay one string. Ordinary, partial and missing ("no data") bars are unchanged.
 - Top days (Benje): screen readers hear `Top days: Mon 12 Oct 12.4 kWh; …`. The existing ISO text node (`2026-10-12 …`) stays byte-identical in the DOM but is `aria-hidden`. A golden from 027b43b pins it.
 - Display and accessibility only: no API, MQTT or dependency change, no new timers, and the 300 s days poll is unchanged. Checked by `scripts/check-sr-week.mjs`.
+
+## v1.07 — Sentinel inputs line uses one batch request
+
+The Sentinel inputs line (v0.93) now makes one request per 5 s tick, `GET /telemetry/sabretooth/sentinel/inputs` (magneto-api 0.102.0 / v1.06), instead of 13 (Sabretooth status plus 11 Sentinel leaves). `/api/inputs` returns the same body as before, byte for byte, and the visible line is unchanged.
+
+- **401** → "inputs unavailable", as before. A network error or bad JSON also gives "inputs unavailable", with no fallback.
+- **404** (the API is older than 0.102.0) → falls back to the 12-call path, kept verbatim. The 404 is remembered for 60 s, then the batch is tried again.
+- **Any other status** (5xx, proxy 504) → looks exactly as if all 12 calls had returned that status.
+- Client only: no API, MQTT or dependency change. Not tied to the 12 s tick or `magneto-refresh`. Checked in CI by `scripts/check-inputs-batch.mjs` (I01–I12 plus a proxy-504 case, compared with goldens recorded on main c877fcc in `scripts/fixtures/inputs-batch-golden.json`).
