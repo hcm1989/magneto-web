@@ -31,8 +31,8 @@ assert(
   /<EnergyHoursStrip[\s\S]*?<EnergyDaysStrip\s*\/>[\s\S]*?<IngestHealthLine/.test(page),
   "days after hours before ingest",
 );
-assert(/Magneto — v1\.04/.test(page), "title v1.04");
-assert(page.includes("web v1.04"), "cite web v1.04");
+assert(/Magneto — v1\.05/.test(page), "title v1.05");
+assert(page.includes("web v1.05"), "cite web v1.05");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(
@@ -131,7 +131,7 @@ assert(partialBar.partial && partialBar.marker && partialBar.opacity === 0.4, "p
 assert(partialBar.tooltip === "Sat 10 Oct · 5.0 kWh · partial", "v0.95 partial tip: " + partialBar.tooltip);
 const todayBar = m.bars[6];
 assert(todayBar.in_progress && todayBar.opacity === 1, "today bright");
-assert(/^\w{3} \d{1,2} \w{3} · \d+\.\d kWh so far$/.test(todayBar.tooltip), "v0.95 today tip: " + todayBar.tooltip);
+assert(/^\w{3} \d{1,2} \w{3} · today · \d+\.\d kWh so far$/.test(todayBar.tooltip), "v1.05 today tip: " + todayBar.tooltip);
 const dstBar = m.bars[5];
 assert(dstBar.tooltip.includes("25 h day"), "DST in tooltip");
 assert(dstBar.tooltip.startsWith("Tue 13 Oct · 7.0 kWh"), "v0.95 DST tip date+kWh: " + dstBar.tooltip);
@@ -139,7 +139,7 @@ assert(m.bars[0].label === "Thu", "label Thu");
 assert(m.axisLabels.length === 7, "7 axis labels");
 
 const tip = tooltipFor({ day: "2026-03-29", kwh: 4.5, dst_hours: 23 });
-assert(tip === "Sun 29 Mar · 4.5 kWh · 23 h day", "v0.95 spring DST tip: " + tip);
+assert(tip === "Sun 29 Mar · 4.5 kWh · 23 h day (clocks forward)", "v1.05 spring DST tip: " + tip);
 
 assert(!buildDayBarModel(null).ok && buildDayBarModel(null).errorLine === UNAVAILABLE, "null api");
 assert(
