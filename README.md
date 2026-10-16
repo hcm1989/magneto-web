@@ -835,3 +835,14 @@ The visible `00 06 12 18` axis row under "Today by hour" is now `aria-hidden`. I
 The skipped or repeated hour is derived from the day's hour frame (`axisDescFor`, `lib/hours.mjs`). Marks stay placed by local clock label, at the first occurrence.
 
 Unchanged and byte-identical to v1.03: the per-bar `title` / `aria-label` (v0.96), the `list` / `listitem` structure, the group label with peaks (v0.97), `textAlt`, and the visible axis positions. Display and accessibility only: no API change and no timers. The week strip is unchanged. Checked in CI by `scripts/check-sr-axis.mjs`.
+
+## v1.05 — screen-reader labels on the week energy strip
+
+- The visible weekday row (`Sat … Fri`) under "Last 7 days" is now `aria-hidden`. Each bar already says its weekday and date, so nothing is read twice.
+- The group keeps its label (byte-identical) and gets `aria-describedby="energy-days-desc"`. That points to one `aria-hidden` sr-only sentence, read once:
+  - `7 days, Sat 10 Oct to Fri 16 Oct; Fri 16 Oct is today, in progress.`
+  - On a DST week it adds `; Sun 25 Oct had 25 hours (clocks back).` or `…23 hours (clocks forward).` (`has` when that day is today).
+- Today is taken from the API flag, not from the bar's position. Without a today flag the clause is dropped.
+- Today's bar reads `Fri 16 Oct · today · 3.2 kWh so far`. DST bars read `· 25 h day (clocks back)` / `· 23 h day (clocks forward)`. Tooltip and aria-label stay one string. Ordinary, partial and missing ("no data") bars are unchanged.
+- Top days (Benje): screen readers hear `Top days: Mon 12 Oct 12.4 kWh; …`. The existing ISO text node (`2026-10-12 …`) stays byte-identical in the DOM but is `aria-hidden`. A golden from 027b43b pins it.
+- Display and accessibility only: no API, MQTT or dependency change, no new timers, and the 300 s days poll is unchanged. Checked by `scripts/check-sr-week.mjs`.

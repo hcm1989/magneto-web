@@ -150,6 +150,8 @@ declare module "@/lib/days.mjs" {
         axisLabels: AxisLabel[];
         ariaLabel: string;
         textAlt: string;
+        textAltSr: string;
+        weekDesc: string;
       }
     | {
         ok: false;
@@ -160,8 +162,12 @@ declare module "@/lib/days.mjs" {
         axisLabels: AxisLabel[];
         ariaLabel?: string;
         textAlt?: string;
+        textAltSr?: string;
+        weekDesc?: string;
       };
 
+  export const WEEK_DESC_ID: string;
+  export function weekDescFor(bars: DayBar[]): string;
   export function resolveTz(tz: string | undefined | null): string;
   export function scaleMaxKwh(kwhList: number[]): { maxY: number; label: string };
   export function weekdayShort(dayIso: string, timeZone?: string): string;

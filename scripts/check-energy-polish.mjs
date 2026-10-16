@@ -95,8 +95,8 @@ const yb = (i) => ym.bars?.[i] || {};
 eq(yb(2).tooltip, "Sun 11 Oct · 12.4 kWh", "day tooltip");
 eq(yb(1).tooltip, "Sat 10 Oct · no data", "missing day");
 eq(yb(3).tooltip, "Mon 12 Oct · 5.1 kWh · partial", "partial day");
-eq(yb(6).tooltip, "Thu 15 Oct · 3.3 kWh so far", "today so far");
-eq(yb(4).tooltip, "Tue 13 Oct · 8.0 kWh · 25 h day", "DST suffix");
+eq(yb(6).tooltip, "Thu 15 Oct · today · 3.3 kWh so far", "today so far (v1.05)");
+eq(yb(4).tooltip, "Tue 13 Oct · 8.0 kWh · 25 h day (clocks back)", "DST suffix (v1.05)");
 eq(yb(6).label, "Thu", "axis keeps Thu");
 eq(yb(1).state, "gap", "day state gap");
 eq(yb(6).state, "live", "day state live");
@@ -152,7 +152,7 @@ try {
   const Days = await loadTsx("app/energy-days-strip.tsx", true);
   const dHtml = renderToStaticMarkup(React.createElement(Days));
   const di = checkStrip("days", dHtml, ym);
-  assert(di.length === 7 && di[6]["aria-label"] === "Thu 15 Oct · 3.3 kWh so far", "days: today label reachable");
+  assert(di.length === 7 && di[6]["aria-label"] === "Thu 15 Oct · today · 3.3 kWh so far", "days: today label reachable");
 } catch (e) {
   assert(false, `render failed: ${e && e.message}`);
 } finally {
@@ -170,7 +170,7 @@ assert(!/data from \{energyToday/.test(page), "old 'data from' wording gone");
 assert(/Today \{Number\(energyToday\.today_kwh\)\.toFixed\(1\)\} kWh/.test(page), "Today value text unchanged");
 
 // ---------- titles, packages, timers ----------
-assert(page.includes('title: "Magneto — v1.04"') && page.includes("Magneto — v1.04") && page.includes("web v1.04)"), "titles v1.04");
+assert(page.includes('title: "Magneto — v1.05"') && page.includes("Magneto — v1.05") && page.includes("web v1.05)"), "titles v1.05");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
 eq(D.DAYS_POLL_MS, 300000, "days 5 min chain unchanged");
 const hs = strip(read("app/energy-hours-strip.tsx"));

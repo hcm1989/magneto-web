@@ -6,6 +6,7 @@ import {
   CAPTION,
   DAYS_POLL_MS,
   UNAVAILABLE,
+  WEEK_DESC_ID,
 } from "@/lib/days.mjs";
 import { createApplyGate, createIngestPoller } from "@/lib/ingest.mjs";
 
@@ -167,6 +168,7 @@ export default function EnergyDaysStrip() {
       data-energy-days="1"
       role="group"
       aria-label={model.ariaLabel}
+      aria-describedby={WEEK_DESC_ID}
       style={wrap}
     >
       <span style={capLbl} aria-hidden="true" data-caption="1">{CAPTION}</span>
@@ -211,7 +213,7 @@ export default function EnergyDaysStrip() {
           );
         })}
       </div>
-      <div style={axis}>
+      <div style={axis} aria-hidden="true">
         {model.bars.map((b) => (
           <span
             key={b.day + "-lbl"}
@@ -223,7 +225,13 @@ export default function EnergyDaysStrip() {
           </span>
         ))}
       </div>
-      <p style={srOnly}>{model.textAlt}</p>
+      {/* v1.05 (Benje): the ISO text stays as is but is hidden from screen readers; they hear the
+          "Mon 12 Oct" copy instead, then the week sentence once via aria-describedby. */}
+      <p style={srOnly} aria-hidden="true" data-text-alt="1">{model.textAlt}</p>
+      <span style={srOnly} data-text-alt-sr="1">{model.textAltSr}</span>
+      <span id={WEEK_DESC_ID} aria-hidden="true" style={srOnly} data-week-desc="1">
+        {model.weekDesc}
+      </span>
     </div>
   );
 }
