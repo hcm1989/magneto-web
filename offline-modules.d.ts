@@ -170,6 +170,37 @@ declare module "@/lib/loadshed.mjs" {
   }): { start(): Promise<void>; stop(): void; getState(): LoadshedState };
 }
 
+declare module "@/lib/loadshed-summary.mjs" {
+  export const SUMMARY_POLL_MS: number;
+  export const KEEP_MS: number;
+  export const OFFLINE_MS: number;
+  export const C_ON: string;
+  export const C_MUTED: string;
+  export const OPACITY_GREY: number;
+  export const PREFIX: string;
+  export const REASONS: string[];
+  export const ERR_TEXT: Record<string, string>;
+  export type SummaryToken = { text: string; on: boolean | null };
+  export type SummaryState = { seen: boolean; last: unknown; lastOkAt: number | null; err: string | null };
+  export type SummaryLine = { tokens: SummaryToken[]; greyed: boolean; text: string; title: string };
+  export function kLabel(k: unknown): string;
+  export function fmtHeld(s: unknown): string | null;
+  export function hhmm(at: unknown, withOffset: boolean): string | null;
+  export function describe(b: unknown): { text: string; on: boolean | null; title: string };
+  export function createSummaryState(): SummaryState;
+  export function stepSummary(prev: SummaryState | null, input: unknown, now: number): SummaryState;
+  export function buildSummaryLine(state: SummaryState | null, now: number): SummaryLine;
+  export function tokenColor(t: SummaryToken): string;
+  export function createSummaryController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onLine: (line: SummaryLine, state: SummaryState) => void;
+    doc?: { hidden: boolean; addEventListener: Function; removeEventListener: Function };
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+    nowFn?: () => number;
+  }): { start(): Promise<void>; stop(): void; getState(): SummaryState };
+}
+
 declare module "@/lib/bus.mjs" {
   export type BusToken = { text: string; role: "verdict" | "muted" };
   export type BusLine = { text: string; tokens: BusToken[]; greyed: boolean; title: string };
