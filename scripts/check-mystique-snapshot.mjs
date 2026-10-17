@@ -10,7 +10,7 @@
  * T3 mapper units, exact strings (paper §5 table).
  * T4 pins: page render calls none of the five per-leaf fetchers and fetchMystiqueSnapshot once (9 requests per
  *    render); v1.15: the five fetchers removed, result types kept; v1.16: /api/near-limit reads the snapshot too; no timer / magneto-refresh hook; locked prices (lib/eurh.mjs) and
- *    /api/near-limit untouched; titles v1.20; package 0.12.0. Named FAILs, never a crash.
+ *    /api/near-limit untouched; titles v1.22; package 0.12.0. Named FAILs, never a crash.
  */
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -191,14 +191,14 @@ for (const f of Object.values(FN)) assert(!new RegExp(`\\b${f}\\b`).test(mag), `
 for (const t of ["PowerResult", "VoltageResult", "CurrentResult", "FrequencyResult", "EnergyResult"]) assert(new RegExp(`export type ${t} =`).test(mag), `T4 ${t} kept (MystiqueSnapshotResults)`);
 assert(/import type \{[^}]*\bPowerResult\b/.test(page) || /\btype PowerResult\b/.test(page), "T4 page types the power card with PowerResult");
 const nl = mag.slice(mag.indexOf("export async function fetchNearLimitInput"), mag.indexOf("\n}\n", mag.indexOf("export async function fetchNearLimitInput")));
-assert(nl.includes("bearerFetch(MYSTIQUE_SNAPSHOT_PATH)") && !['"/telemetry/mystique/power"', '"/telemetry/mystique/voltage"', '"/telemetry/mystique/current"'].some((r) => nl.includes(`bearerFetch(${r})`)), "T4 /api/near-limit reads the snapshot, no single routes (v1.16)");
+assert(nl.includes("bearerFetch(`${POWER_RECENT_PATH}?window_s=${NEAR_WINDOW_S}`)") && !nl.includes("MYSTIQUE_SNAPSHOT_PATH") && !['"/telemetry/mystique/power"', '"/telemetry/mystique/voltage"', '"/telemetry/mystique/current"'].some((r) => nl.includes(`bearerFetch(${r})`)), "T4 /api/near-limit reads /power/recent (snapshot inside, v1.22), no single routes");
 const fm = mag.slice(mag.indexOf("export async function fetchMystiqueSnapshot"), mag.indexOf("\n}\n", mag.indexOf("export async function fetchMystiqueSnapshot")));
 assert(fm.includes("MYSTIQUE_SNAPSHOT_PATH") && !/telemetry\/mystique\/(power|voltage|current|frequency|energy)"/.test(fm), "T4 no fallback to a single route");
 assert(!/setInterval|setTimeout|magneto-refresh|addEventListener/.test(read("lib/mystique-snapshot.mjs") + fm), "T4 no timer / magneto-refresh in the Mystique snapshot path");
 assert(!/mystique/i.test(read("app/auto-refresh.tsx")), "T4 auto-refresh untouched");
 eq(sha(read("lib/eurh.mjs")), "ae1651f7fb0f9fcab9e3db7d9c26cd0189885b10fe9479289cef8d674e9c269b", "T4 locked prices lib/eurh.mjs byte-identical to main 016b672");
 assert(read("app/api/near-limit/route.ts").includes("fetchNearLimitInput") && !/MystiqueSnapshot/.test(read("app/api/near-limit/route.ts")), "T4 /api/near-limit unchanged (Q2)");
-assert(page.includes('title: "Magneto — v1.20"') && page.includes("Magneto — v1.20") && page.includes("web v1.20)"), "T4 titles v1.20");
+assert(page.includes('title: "Magneto — v1.22"') && page.includes("Magneto — v1.22") && page.includes("web v1.22)"), "T4 titles v1.22");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-mystique-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

@@ -668,11 +668,12 @@ export type OfflineStatusResult =
 /**
  * v0.92: near-limit inputs for its own 10 s chain (/api/near-limit; never the 12 s tick, not the
  * 30 s banner poll). History trimmed to the last NEAR_WINDOW_S (90 s, see lib/nearlimit.mjs).
- * v1.16: power / voltage / current come from ONE GET /telemetry/mystique/snapshot (was 3 single
- * routes): a leaf counts only as a finite number in a 200 snapshot; null (never seen / link_down /
- * stale[leaf] — the single routes' 503 / 504) → that part false: never warn on stale data.
- * S = V·I fallback needs voltage_v and current_a both fresh. Snapshot non-200 (401 / 5xx / 404 on an
- * older API — no fallback) or bad JSON → all three false; /power/history still read (samples, now_w).
+ * v1.22: ONE GET /telemetry/mystique/power/recent?window_s=NEAR_WINDOW_S (magneto-api 0.106.0; was
+ * snapshot + the whole 1 h /power/history): body.snapshot is the /snapshot body — a leaf counts only
+ * as a finite number (null = never seen / link_down / stale[leaf] → that part false: never warn on
+ * stale data); body.history is the /power/history body cut server-side to the window (null when
+ * empty → now_w null, samples []). S = V·I fallback needs voltage_v and current_a both fresh.
+ * Non-200 (401 / 5xx / 422 / 404 on an older API — no fallback) or bad JSON → all-empty.
  */
 export type NearLimitInput = {
   power_ok: boolean;
@@ -684,15 +685,7 @@ export type NearLimitInput = {
   current_a: number | null;
 };
 
-async function snapshotLeaves(res: Response): Promise<Record<string, unknown>> {
-  if (res.status !== 200) return {};
-  try {
-    const b = (await res.json()) as { leaves?: unknown };
-    return b && typeof b.leaves === "object" && b.leaves !== null ? (b.leaves as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
+const POWER_RECENT_PATH = "/telemetry/mystique/power/recent";
 
 const finiteOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -701,17 +694,18 @@ export async function fetchNearLimitInput(): Promise<NearLimitInput> {
     power_ok: false, now_w: null, samples: [], v_ok: false, voltage_v: null, i_ok: false, current_a: null,
   };
   try {
-    const [snap, hist] = await Promise.all([
-      bearerFetch(MYSTIQUE_SNAPSHOT_PATH),
-      bearerFetch("/telemetry/mystique/power/history"),
-    ]);
-    const leaves = await snapshotLeaves(snap);
+    const res = await bearerFetch(`${POWER_RECENT_PATH}?window_s=${NEAR_WINDOW_S}`);
+    if (res.status !== 200) return none;
+    const b = (await res.json()) as { snapshot?: unknown; history?: unknown };
+    if (!b || typeof b !== "object" || !b.snapshot || typeof b.snapshot !== "object") return none;
+    const sl = (b.snapshot as { leaves?: unknown }).leaves;
+    const leaves = sl && typeof sl === "object" ? (sl as Record<string, unknown>) : {};
     const p = finiteOrNull(leaves.power_w);
     let now_w: number | null = null;
     let samples: [number, number][] = [];
-    if (hist.status === 200) {
-      const h = (await hist.json()) as { now_w?: unknown; samples?: unknown };
-      now_w = typeof h.now_w === "number" && Number.isFinite(h.now_w) ? h.now_w : null;
+    if (b.history && typeof b.history === "object") {
+      const h = b.history as { now_w?: unknown; samples?: unknown };
+      now_w = finiteOrNull(h.now_w);
       if (Array.isArray(h.samples)) {
         samples = h.samples.filter(
           (x): x is [number, number] =>

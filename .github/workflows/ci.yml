@@ -42,5 +42,6 @@ jobs:
       - run: node scripts/check-bar-sr.mjs
       - run: node scripts/check-snapshot.mjs
       - run: node scripts/check-mystique-snapshot.mjs && node scripts/check-energy-snapshot.mjs
+      - run: node scripts/check-nearlimit-recent.mjs
       - run: npm run typecheck
       - run: npm run build
