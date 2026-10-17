@@ -7,3 +7,11 @@ declare module "@/lib/mystique-snapshot.mjs" {
     r: { code: number; body?: unknown } | { thrown: unknown },
   ): Record<"power" | "voltage" | "current" | "frequency" | "energy", unknown>;
 }
+
+/** v1.20: energy snapshot mapper (lib/energy-snapshot.mjs). */
+declare module "@/lib/energy-snapshot.mjs" {
+  export const ENERGY_SNAPSHOT_PATH: string;
+  export function mapEnergySnapshot(
+    r: { code: number; body?: unknown } | { thrown: unknown },
+  ): { today: unknown; hours: unknown };
+}

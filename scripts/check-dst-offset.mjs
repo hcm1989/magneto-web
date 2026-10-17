@@ -100,7 +100,7 @@ assert(/tooltipFor\(b, frame\.length !== 24\)/.test(read("lib/hours.mjs")), "cal
 
 // titles / package / no timers
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.16"') && page.includes("Magneto — v1.16") && page.includes("web v1.16)"), "titles v1.16");
+assert(page.includes('title: "Magneto — v1.20"') && page.includes("Magneto — v1.20") && page.includes("web v1.20)"), "titles v1.20");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("lib/hours.mjs"))), "no timers in hours lib");
 

@@ -19,16 +19,16 @@ function assert(cond, msg) {
 const pagePath = path.join(root, "app/page.tsx");
 assert(fs.existsSync(pagePath), "app/page.tsx present");
 const page = fs.readFileSync(pagePath, "utf8");
-assert(page.includes("fetchMystiqueEnergyHours"), "page fetches energy hours");
+assert(page.includes("energySnap.then((e) => e.hours)"), "page fetches energy hours (v1.20: via the energy snapshot)");
 assert(page.includes("EnergyHoursStrip"), "page mounts EnergyHoursStrip");
 assert(
   /Mystique energy Today[\s\S]*?<EnergyHoursStrip\s+hours=\{energyHours\}\s*\/>/.test(page),
   "strip under Mystique energy Today line",
 );
-assert(/<h1[\s\S]*?Magneto — v1\.16/.test(page), "h1 v1.16");
+assert(/<h1[\s\S]*?Magneto — v1\.20/.test(page), "h1 v1.20");
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(magneto.includes("/telemetry/mystique/energy/hours"), "magneto.ts hits /energy/hours");
-assert(page.includes("Magneto — v1.16"), "title v1.16");
+assert(page.includes("Magneto — v1.20"), "title v1.20");
 assert(
   page.includes("section[data-bill-alert]") && page.includes("saturate(0.22)"),
   "silent saturate + bill exemption still present",
