@@ -1,0 +1,3230 @@
+{
+ "_source": "magneto-web 67f8e1b real fetchMystiqueEnergyToday() + fetchMystiqueEnergyHours() (GEN=1, v1.20)",
+ "cases": {
+  "E01": {
+   "today": {
+    "ok": true,
+    "tz": "Europe/Lisbon",
+    "day_start": "2026-10-17T00:00:00+01:00",
+    "today_kwh": 9.84,
+    "partial": false,
+    "since": null,
+    "yesterday_kwh": 12.31,
+    "yesterday_partial": false,
+    "as_of": "2026-10-17T15:00:00+01:00"
+   },
+   "hours": {
+    "ok": true,
+    "data": {
+     "tz": "Europe/Lisbon",
+     "as_of": "2026-10-17T15:00:00+01:00",
+     "today": {
+      "day": "2026-10-17",
+      "day_start": "2026-10-17T00:00:00+01:00",
+      "total": 9.8,
+      "partial": false,
+      "since": null,
+      "buckets": [
+       {
+        "start": "2026-10-17T00:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 300,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T01:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 337,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T02:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 374,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T03:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 411,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T04:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 448,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T05:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 485,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T06:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 522,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T07:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 559,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T08:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 596,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T09:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 633,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T10:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 670,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T11:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 707,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T12:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 744,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T13:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 781,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T14:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 818,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T15:00:00+01:00",
+        "kwh": 0.9,
+        "wh": 855,
+        "partial": false,
+        "in_progress": true
+       }
+      ]
+     },
+     "yesterday": null
+    }
+   },
+   "strip": {
+    "ok": true,
+    "errorLine": null,
+    "bars": [
+     {
+      "start": "2026-10-17T00:00:00+01:00",
+      "kwh": 0.3,
+      "wh": 300,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 30,
+      "tooltip": "00:00–01:00 · 300 Wh"
+     },
+     {
+      "start": "2026-10-17T01:00:00+01:00",
+      "kwh": 0.337,
+      "wh": 337,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 33.7,
+      "tooltip": "01:00–02:00 · 337 Wh"
+     },
+     {
+      "start": "2026-10-17T02:00:00+01:00",
+      "kwh": 0.374,
+      "wh": 374,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 37.4,
+      "tooltip": "02:00–03:00 · 374 Wh"
+     },
+     {
+      "start": "2026-10-17T03:00:00+01:00",
+      "kwh": 0.411,
+      "wh": 411,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 41.099999999999994,
+      "tooltip": "03:00–04:00 · 411 Wh"
+     },
+     {
+      "start": "2026-10-17T04:00:00+01:00",
+      "kwh": 0.448,
+      "wh": 448,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 44.800000000000004,
+      "tooltip": "04:00–05:00 · 448 Wh"
+     },
+     {
+      "start": "2026-10-17T05:00:00+01:00",
+      "kwh": 0.485,
+      "wh": 485,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 48.5,
+      "tooltip": "05:00–06:00 · 485 Wh"
+     },
+     {
+      "start": "2026-10-17T06:00:00+01:00",
+      "kwh": 0.522,
+      "wh": 522,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 52.2,
+      "tooltip": "06:00–07:00 · 522 Wh"
+     },
+     {
+      "start": "2026-10-17T07:00:00+01:00",
+      "kwh": 0.559,
+      "wh": 559,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 55.900000000000006,
+      "tooltip": "07:00–08:00 · 559 Wh"
+     },
+     {
+      "start": "2026-10-17T08:00:00+01:00",
+      "kwh": 0.596,
+      "wh": 596,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 59.599999999999994,
+      "tooltip": "08:00–09:00 · 596 Wh"
+     },
+     {
+      "start": "2026-10-17T09:00:00+01:00",
+      "kwh": 0.633,
+      "wh": 633,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 63.3,
+      "tooltip": "09:00–10:00 · 633 Wh"
+     },
+     {
+      "start": "2026-10-17T10:00:00+01:00",
+      "kwh": 0.67,
+      "wh": 670,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 67,
+      "tooltip": "10:00–11:00 · 670 Wh"
+     },
+     {
+      "start": "2026-10-17T11:00:00+01:00",
+      "kwh": 0.707,
+      "wh": 707,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 70.7,
+      "tooltip": "11:00–12:00 · 707 Wh"
+     },
+     {
+      "start": "2026-10-17T12:00:00+01:00",
+      "kwh": 0.744,
+      "wh": 744,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 74.4,
+      "tooltip": "12:00–13:00 · 744 Wh"
+     },
+     {
+      "start": "2026-10-17T13:00:00+01:00",
+      "kwh": 0.781,
+      "wh": 781,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 78.10000000000001,
+      "tooltip": "13:00–14:00 · 781 Wh"
+     },
+     {
+      "start": "2026-10-17T14:00:00+01:00",
+      "kwh": 0.818,
+      "wh": 818,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 81.8,
+      "tooltip": "14:00–15:00 · 818 Wh"
+     },
+     {
+      "start": "2026-10-17T15:00:00+01:00",
+      "kwh": 0.855,
+      "wh": 855,
+      "partial": false,
+      "in_progress": true,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "live",
+      "opacity": 1,
+      "heightPct": 85.5,
+      "tooltip": "15:00–16:00 · 855 Wh so far"
+     },
+     {
+      "start": "2026-10-17T16:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "16:00–17:00 · later today"
+     },
+     {
+      "start": "2026-10-17T17:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "17:00–18:00 · later today"
+     },
+     {
+      "start": "2026-10-17T18:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "18:00–19:00 · later today"
+     },
+     {
+      "start": "2026-10-17T19:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "19:00–20:00 · later today"
+     },
+     {
+      "start": "2026-10-17T20:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "20:00–21:00 · later today"
+     },
+     {
+      "start": "2026-10-17T21:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "21:00–22:00 · later today"
+     },
+     {
+      "start": "2026-10-17T22:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "22:00–23:00 · later today"
+     },
+     {
+      "start": "2026-10-17T23:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "23:00–00:00 · later today"
+     }
+    ],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": "2026-10-17",
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "axisDesc": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+    "ariaLabel": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+    "textAlt": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh."
+   }
+  },
+  "E02": {
+   "today": {
+    "ok": true,
+    "tz": "Europe/Lisbon",
+    "day_start": "2026-10-17T00:00:00+01:00",
+    "today_kwh": 9.84,
+    "partial": true,
+    "since": "2026-10-17T08:12:00+01:00",
+    "yesterday_kwh": 4.06,
+    "yesterday_partial": true,
+    "as_of": "2026-10-17T15:00:00+01:00"
+   },
+   "hours": {
+    "ok": true,
+    "data": {
+     "tz": "Europe/Lisbon",
+     "as_of": "2026-10-17T15:00:00+01:00",
+     "today": {
+      "day": "2026-10-17",
+      "day_start": "2026-10-17T00:00:00+01:00",
+      "total": 9.8,
+      "partial": false,
+      "since": null,
+      "buckets": [
+       {
+        "start": "2026-10-17T00:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 300,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T01:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 337,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T02:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 374,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T03:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 411,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T04:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 448,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T05:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 485,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T06:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 522,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T07:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 559,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T08:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 596,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T09:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 633,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T10:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 670,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T11:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 707,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T12:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 744,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T13:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 781,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T14:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 818,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T15:00:00+01:00",
+        "kwh": 0.9,
+        "wh": 855,
+        "partial": false,
+        "in_progress": true
+       }
+      ]
+     },
+     "yesterday": null
+    }
+   },
+   "strip": {
+    "ok": true,
+    "errorLine": null,
+    "bars": [
+     {
+      "start": "2026-10-17T00:00:00+01:00",
+      "kwh": 0.3,
+      "wh": 300,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 30,
+      "tooltip": "00:00–01:00 · 300 Wh"
+     },
+     {
+      "start": "2026-10-17T01:00:00+01:00",
+      "kwh": 0.337,
+      "wh": 337,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 33.7,
+      "tooltip": "01:00–02:00 · 337 Wh"
+     },
+     {
+      "start": "2026-10-17T02:00:00+01:00",
+      "kwh": 0.374,
+      "wh": 374,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 37.4,
+      "tooltip": "02:00–03:00 · 374 Wh"
+     },
+     {
+      "start": "2026-10-17T03:00:00+01:00",
+      "kwh": 0.411,
+      "wh": 411,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 41.099999999999994,
+      "tooltip": "03:00–04:00 · 411 Wh"
+     },
+     {
+      "start": "2026-10-17T04:00:00+01:00",
+      "kwh": 0.448,
+      "wh": 448,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 44.800000000000004,
+      "tooltip": "04:00–05:00 · 448 Wh"
+     },
+     {
+      "start": "2026-10-17T05:00:00+01:00",
+      "kwh": 0.485,
+      "wh": 485,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 48.5,
+      "tooltip": "05:00–06:00 · 485 Wh"
+     },
+     {
+      "start": "2026-10-17T06:00:00+01:00",
+      "kwh": 0.522,
+      "wh": 522,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 52.2,
+      "tooltip": "06:00–07:00 · 522 Wh"
+     },
+     {
+      "start": "2026-10-17T07:00:00+01:00",
+      "kwh": 0.559,
+      "wh": 559,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 55.900000000000006,
+      "tooltip": "07:00–08:00 · 559 Wh"
+     },
+     {
+      "start": "2026-10-17T08:00:00+01:00",
+      "kwh": 0.596,
+      "wh": 596,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 59.599999999999994,
+      "tooltip": "08:00–09:00 · 596 Wh"
+     },
+     {
+      "start": "2026-10-17T09:00:00+01:00",
+      "kwh": 0.633,
+      "wh": 633,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 63.3,
+      "tooltip": "09:00–10:00 · 633 Wh"
+     },
+     {
+      "start": "2026-10-17T10:00:00+01:00",
+      "kwh": 0.67,
+      "wh": 670,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 67,
+      "tooltip": "10:00–11:00 · 670 Wh"
+     },
+     {
+      "start": "2026-10-17T11:00:00+01:00",
+      "kwh": 0.707,
+      "wh": 707,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 70.7,
+      "tooltip": "11:00–12:00 · 707 Wh"
+     },
+     {
+      "start": "2026-10-17T12:00:00+01:00",
+      "kwh": 0.744,
+      "wh": 744,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 74.4,
+      "tooltip": "12:00–13:00 · 744 Wh"
+     },
+     {
+      "start": "2026-10-17T13:00:00+01:00",
+      "kwh": 0.781,
+      "wh": 781,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 78.10000000000001,
+      "tooltip": "13:00–14:00 · 781 Wh"
+     },
+     {
+      "start": "2026-10-17T14:00:00+01:00",
+      "kwh": 0.818,
+      "wh": 818,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 81.8,
+      "tooltip": "14:00–15:00 · 818 Wh"
+     },
+     {
+      "start": "2026-10-17T15:00:00+01:00",
+      "kwh": 0.855,
+      "wh": 855,
+      "partial": false,
+      "in_progress": true,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "live",
+      "opacity": 1,
+      "heightPct": 85.5,
+      "tooltip": "15:00–16:00 · 855 Wh so far"
+     },
+     {
+      "start": "2026-10-17T16:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "16:00–17:00 · later today"
+     },
+     {
+      "start": "2026-10-17T17:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "17:00–18:00 · later today"
+     },
+     {
+      "start": "2026-10-17T18:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "18:00–19:00 · later today"
+     },
+     {
+      "start": "2026-10-17T19:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "19:00–20:00 · later today"
+     },
+     {
+      "start": "2026-10-17T20:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "20:00–21:00 · later today"
+     },
+     {
+      "start": "2026-10-17T21:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "21:00–22:00 · later today"
+     },
+     {
+      "start": "2026-10-17T22:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "22:00–23:00 · later today"
+     },
+     {
+      "start": "2026-10-17T23:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "23:00–00:00 · later today"
+     }
+    ],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": "2026-10-17",
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "axisDesc": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+    "ariaLabel": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+    "textAlt": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh."
+   }
+  },
+  "E03": {
+   "today": {
+    "ok": true,
+    "tz": "Europe/Lisbon",
+    "day_start": "2026-10-17T00:00:00+01:00",
+    "today_kwh": 9.84,
+    "partial": false,
+    "since": null,
+    "yesterday_kwh": 12.31,
+    "yesterday_partial": false,
+    "as_of": "2026-10-17T15:00:00+01:00"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 503
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E04": {
+   "today": {
+    "ok": false,
+    "error": "no energy today yet (FastAPI 503)"
+   },
+   "hours": {
+    "ok": true,
+    "data": {
+     "tz": "Europe/Lisbon",
+     "as_of": "2026-10-17T15:00:00+01:00",
+     "today": {
+      "day": "2026-10-17",
+      "day_start": "2026-10-17T00:00:00+01:00",
+      "total": 9.8,
+      "partial": false,
+      "since": null,
+      "buckets": [
+       {
+        "start": "2026-10-17T00:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 300,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T01:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 337,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T02:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 374,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T03:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 411,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T04:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 448,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T05:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 485,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T06:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 522,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T07:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 559,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T08:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 596,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T09:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 633,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T10:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 670,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T11:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 707,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T12:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 744,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T13:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 781,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T14:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 818,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T15:00:00+01:00",
+        "kwh": 0.9,
+        "wh": 855,
+        "partial": false,
+        "in_progress": true
+       }
+      ]
+     },
+     "yesterday": null
+    }
+   },
+   "strip": {
+    "ok": true,
+    "errorLine": null,
+    "bars": [
+     {
+      "start": "2026-10-17T00:00:00+01:00",
+      "kwh": 0.3,
+      "wh": 300,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 30,
+      "tooltip": "00:00–01:00 · 300 Wh"
+     },
+     {
+      "start": "2026-10-17T01:00:00+01:00",
+      "kwh": 0.337,
+      "wh": 337,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 33.7,
+      "tooltip": "01:00–02:00 · 337 Wh"
+     },
+     {
+      "start": "2026-10-17T02:00:00+01:00",
+      "kwh": 0.374,
+      "wh": 374,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 37.4,
+      "tooltip": "02:00–03:00 · 374 Wh"
+     },
+     {
+      "start": "2026-10-17T03:00:00+01:00",
+      "kwh": 0.411,
+      "wh": 411,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 41.099999999999994,
+      "tooltip": "03:00–04:00 · 411 Wh"
+     },
+     {
+      "start": "2026-10-17T04:00:00+01:00",
+      "kwh": 0.448,
+      "wh": 448,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 44.800000000000004,
+      "tooltip": "04:00–05:00 · 448 Wh"
+     },
+     {
+      "start": "2026-10-17T05:00:00+01:00",
+      "kwh": 0.485,
+      "wh": 485,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 48.5,
+      "tooltip": "05:00–06:00 · 485 Wh"
+     },
+     {
+      "start": "2026-10-17T06:00:00+01:00",
+      "kwh": 0.522,
+      "wh": 522,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 52.2,
+      "tooltip": "06:00–07:00 · 522 Wh"
+     },
+     {
+      "start": "2026-10-17T07:00:00+01:00",
+      "kwh": 0.559,
+      "wh": 559,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 55.900000000000006,
+      "tooltip": "07:00–08:00 · 559 Wh"
+     },
+     {
+      "start": "2026-10-17T08:00:00+01:00",
+      "kwh": 0.596,
+      "wh": 596,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 59.599999999999994,
+      "tooltip": "08:00–09:00 · 596 Wh"
+     },
+     {
+      "start": "2026-10-17T09:00:00+01:00",
+      "kwh": 0.633,
+      "wh": 633,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 63.3,
+      "tooltip": "09:00–10:00 · 633 Wh"
+     },
+     {
+      "start": "2026-10-17T10:00:00+01:00",
+      "kwh": 0.67,
+      "wh": 670,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 67,
+      "tooltip": "10:00–11:00 · 670 Wh"
+     },
+     {
+      "start": "2026-10-17T11:00:00+01:00",
+      "kwh": 0.707,
+      "wh": 707,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 70.7,
+      "tooltip": "11:00–12:00 · 707 Wh"
+     },
+     {
+      "start": "2026-10-17T12:00:00+01:00",
+      "kwh": 0.744,
+      "wh": 744,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 74.4,
+      "tooltip": "12:00–13:00 · 744 Wh"
+     },
+     {
+      "start": "2026-10-17T13:00:00+01:00",
+      "kwh": 0.781,
+      "wh": 781,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 78.10000000000001,
+      "tooltip": "13:00–14:00 · 781 Wh"
+     },
+     {
+      "start": "2026-10-17T14:00:00+01:00",
+      "kwh": 0.818,
+      "wh": 818,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 81.8,
+      "tooltip": "14:00–15:00 · 818 Wh"
+     },
+     {
+      "start": "2026-10-17T15:00:00+01:00",
+      "kwh": 0.855,
+      "wh": 855,
+      "partial": false,
+      "in_progress": true,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "live",
+      "opacity": 1,
+      "heightPct": 85.5,
+      "tooltip": "15:00–16:00 · 855 Wh so far"
+     },
+     {
+      "start": "2026-10-17T16:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "16:00–17:00 · later today"
+     },
+     {
+      "start": "2026-10-17T17:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "17:00–18:00 · later today"
+     },
+     {
+      "start": "2026-10-17T18:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "18:00–19:00 · later today"
+     },
+     {
+      "start": "2026-10-17T19:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "19:00–20:00 · later today"
+     },
+     {
+      "start": "2026-10-17T20:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "20:00–21:00 · later today"
+     },
+     {
+      "start": "2026-10-17T21:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "21:00–22:00 · later today"
+     },
+     {
+      "start": "2026-10-17T22:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "22:00–23:00 · later today"
+     },
+     {
+      "start": "2026-10-17T23:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "23:00–00:00 · later today"
+     }
+    ],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": "2026-10-17",
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "axisDesc": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+    "ariaLabel": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+    "textAlt": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh."
+   }
+  },
+  "E05": {
+   "today": {
+    "ok": false,
+    "error": "no energy_wh yet (FastAPI 503)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 503
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E06": {
+   "today": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours stale",
+    "status": 504
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E07": {
+   "today": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: last update 45 s ago (ttl 30 s)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours stale",
+    "status": 504
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E08": {
+   "today": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: restored, last update 90 s ago"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours stale",
+    "status": 504
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E09": {
+   "today": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: retained value, age unknown (ttl 30 s)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours stale",
+    "status": 504
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E10": {
+   "today": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale (HTTP 504)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours stale",
+    "status": 504
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E11": {
+   "today": {
+    "ok": false,
+    "error": "invalid mystique energy today payload"
+   },
+   "hours": {
+    "ok": true,
+    "data": {
+     "tz": "Europe/Lisbon",
+     "as_of": "2026-10-17T15:00:00+01:00",
+     "today": {
+      "day": "2026-10-17",
+      "day_start": "2026-10-17T00:00:00+01:00",
+      "total": 9.8,
+      "partial": false,
+      "since": null,
+      "buckets": [
+       {
+        "start": "2026-10-17T00:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 300,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T01:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 337,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T02:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 374,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T03:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 411,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T04:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 448,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T05:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 485,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T06:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 522,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T07:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 559,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T08:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 596,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T09:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 633,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T10:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 670,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T11:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 707,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T12:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 744,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T13:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 781,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T14:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 818,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T15:00:00+01:00",
+        "kwh": 0.9,
+        "wh": 855,
+        "partial": false,
+        "in_progress": true
+       }
+      ]
+     },
+     "yesterday": null
+    }
+   },
+   "strip": {
+    "ok": true,
+    "errorLine": null,
+    "bars": [
+     {
+      "start": "2026-10-17T00:00:00+01:00",
+      "kwh": 0.3,
+      "wh": 300,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 30,
+      "tooltip": "00:00–01:00 · 300 Wh"
+     },
+     {
+      "start": "2026-10-17T01:00:00+01:00",
+      "kwh": 0.337,
+      "wh": 337,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 33.7,
+      "tooltip": "01:00–02:00 · 337 Wh"
+     },
+     {
+      "start": "2026-10-17T02:00:00+01:00",
+      "kwh": 0.374,
+      "wh": 374,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 37.4,
+      "tooltip": "02:00–03:00 · 374 Wh"
+     },
+     {
+      "start": "2026-10-17T03:00:00+01:00",
+      "kwh": 0.411,
+      "wh": 411,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 41.099999999999994,
+      "tooltip": "03:00–04:00 · 411 Wh"
+     },
+     {
+      "start": "2026-10-17T04:00:00+01:00",
+      "kwh": 0.448,
+      "wh": 448,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 44.800000000000004,
+      "tooltip": "04:00–05:00 · 448 Wh"
+     },
+     {
+      "start": "2026-10-17T05:00:00+01:00",
+      "kwh": 0.485,
+      "wh": 485,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 48.5,
+      "tooltip": "05:00–06:00 · 485 Wh"
+     },
+     {
+      "start": "2026-10-17T06:00:00+01:00",
+      "kwh": 0.522,
+      "wh": 522,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 52.2,
+      "tooltip": "06:00–07:00 · 522 Wh"
+     },
+     {
+      "start": "2026-10-17T07:00:00+01:00",
+      "kwh": 0.559,
+      "wh": 559,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 55.900000000000006,
+      "tooltip": "07:00–08:00 · 559 Wh"
+     },
+     {
+      "start": "2026-10-17T08:00:00+01:00",
+      "kwh": 0.596,
+      "wh": 596,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 59.599999999999994,
+      "tooltip": "08:00–09:00 · 596 Wh"
+     },
+     {
+      "start": "2026-10-17T09:00:00+01:00",
+      "kwh": 0.633,
+      "wh": 633,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 63.3,
+      "tooltip": "09:00–10:00 · 633 Wh"
+     },
+     {
+      "start": "2026-10-17T10:00:00+01:00",
+      "kwh": 0.67,
+      "wh": 670,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 67,
+      "tooltip": "10:00–11:00 · 670 Wh"
+     },
+     {
+      "start": "2026-10-17T11:00:00+01:00",
+      "kwh": 0.707,
+      "wh": 707,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 70.7,
+      "tooltip": "11:00–12:00 · 707 Wh"
+     },
+     {
+      "start": "2026-10-17T12:00:00+01:00",
+      "kwh": 0.744,
+      "wh": 744,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 74.4,
+      "tooltip": "12:00–13:00 · 744 Wh"
+     },
+     {
+      "start": "2026-10-17T13:00:00+01:00",
+      "kwh": 0.781,
+      "wh": 781,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 78.10000000000001,
+      "tooltip": "13:00–14:00 · 781 Wh"
+     },
+     {
+      "start": "2026-10-17T14:00:00+01:00",
+      "kwh": 0.818,
+      "wh": 818,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 81.8,
+      "tooltip": "14:00–15:00 · 818 Wh"
+     },
+     {
+      "start": "2026-10-17T15:00:00+01:00",
+      "kwh": 0.855,
+      "wh": 855,
+      "partial": false,
+      "in_progress": true,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "live",
+      "opacity": 1,
+      "heightPct": 85.5,
+      "tooltip": "15:00–16:00 · 855 Wh so far"
+     },
+     {
+      "start": "2026-10-17T16:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "16:00–17:00 · later today"
+     },
+     {
+      "start": "2026-10-17T17:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "17:00–18:00 · later today"
+     },
+     {
+      "start": "2026-10-17T18:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "18:00–19:00 · later today"
+     },
+     {
+      "start": "2026-10-17T19:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "19:00–20:00 · later today"
+     },
+     {
+      "start": "2026-10-17T20:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "20:00–21:00 · later today"
+     },
+     {
+      "start": "2026-10-17T21:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "21:00–22:00 · later today"
+     },
+     {
+      "start": "2026-10-17T22:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "22:00–23:00 · later today"
+     },
+     {
+      "start": "2026-10-17T23:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "23:00–00:00 · later today"
+     }
+    ],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": "2026-10-17",
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "axisDesc": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+    "ariaLabel": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+    "textAlt": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh."
+   }
+  },
+  "E12": {
+   "today": {
+    "ok": true,
+    "tz": "Europe/Lisbon",
+    "day_start": "2026-10-17T00:00:00+01:00",
+    "today_kwh": 9.84,
+    "partial": false,
+    "since": null,
+    "yesterday_kwh": 12.31,
+    "yesterday_partial": false,
+    "as_of": "2026-10-17T15:00:00+01:00"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable"
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E13": {
+   "today": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 401
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E14": {
+   "today": {
+    "ok": false,
+    "error": "mystique energy today HTTP 500"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 500
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E15": {
+   "today": {
+    "ok": false,
+    "error": "mystique energy today HTTP 404"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 404
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E16": {
+   "today": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 0
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E17": {
+   "today": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 0
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E18": {
+   "today": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale (HTTP 504)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours stale",
+    "status": 504
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E19": {
+   "today": {
+    "ok": false,
+    "error": "Service Unavailable (FastAPI 503)"
+   },
+   "hours": {
+    "ok": false,
+    "error": "hours unavailable",
+    "status": 503
+   },
+   "strip": {
+    "ok": false,
+    "errorLine": "hours unavailable",
+    "bars": [],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": null,
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "ariaLabel": "Hourly energy unavailable",
+    "textAlt": "Hourly energy unavailable.",
+    "axisDesc": "Hour marks 00, 06, 12 and 18."
+   }
+  },
+  "E20": {
+   "today": {
+    "ok": true,
+    "tz": "Europe/Lisbon",
+    "day_start": "2026-10-17T00:00:00+01:00",
+    "today_kwh": 9.84,
+    "partial": true,
+    "since": "2026-10-17T08:00:00+01:00",
+    "yesterday_kwh": null,
+    "yesterday_partial": null,
+    "as_of": "2026-10-17T15:00:00+01:00"
+   },
+   "hours": {
+    "ok": true,
+    "data": {
+     "tz": "Europe/Lisbon",
+     "as_of": "2026-10-17T15:00:00+01:00",
+     "today": {
+      "day": "2026-10-17",
+      "day_start": "2026-10-17T00:00:00+01:00",
+      "total": 9.8,
+      "partial": false,
+      "since": null,
+      "buckets": [
+       {
+        "start": "2026-10-17T00:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 300,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T01:00:00+01:00",
+        "kwh": 0.3,
+        "wh": 337,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T02:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 374,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T03:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 411,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T04:00:00+01:00",
+        "kwh": 0.4,
+        "wh": 448,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T05:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 485,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T06:00:00+01:00",
+        "kwh": 0.5,
+        "wh": 522,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T07:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 559,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T08:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 596,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T09:00:00+01:00",
+        "kwh": 0.6,
+        "wh": 633,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T10:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 670,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T11:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 707,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T12:00:00+01:00",
+        "kwh": 0.7,
+        "wh": 744,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T13:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 781,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T14:00:00+01:00",
+        "kwh": 0.8,
+        "wh": 818,
+        "partial": false,
+        "in_progress": false
+       },
+       {
+        "start": "2026-10-17T15:00:00+01:00",
+        "kwh": 0.9,
+        "wh": 855,
+        "partial": false,
+        "in_progress": true
+       }
+      ]
+     },
+     "yesterday": null
+    }
+   },
+   "strip": {
+    "ok": true,
+    "errorLine": null,
+    "bars": [
+     {
+      "start": "2026-10-17T00:00:00+01:00",
+      "kwh": 0.3,
+      "wh": 300,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 30,
+      "tooltip": "00:00–01:00 · 300 Wh"
+     },
+     {
+      "start": "2026-10-17T01:00:00+01:00",
+      "kwh": 0.337,
+      "wh": 337,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 33.7,
+      "tooltip": "01:00–02:00 · 337 Wh"
+     },
+     {
+      "start": "2026-10-17T02:00:00+01:00",
+      "kwh": 0.374,
+      "wh": 374,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 37.4,
+      "tooltip": "02:00–03:00 · 374 Wh"
+     },
+     {
+      "start": "2026-10-17T03:00:00+01:00",
+      "kwh": 0.411,
+      "wh": 411,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 41.099999999999994,
+      "tooltip": "03:00–04:00 · 411 Wh"
+     },
+     {
+      "start": "2026-10-17T04:00:00+01:00",
+      "kwh": 0.448,
+      "wh": 448,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 44.800000000000004,
+      "tooltip": "04:00–05:00 · 448 Wh"
+     },
+     {
+      "start": "2026-10-17T05:00:00+01:00",
+      "kwh": 0.485,
+      "wh": 485,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 48.5,
+      "tooltip": "05:00–06:00 · 485 Wh"
+     },
+     {
+      "start": "2026-10-17T06:00:00+01:00",
+      "kwh": 0.522,
+      "wh": 522,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 52.2,
+      "tooltip": "06:00–07:00 · 522 Wh"
+     },
+     {
+      "start": "2026-10-17T07:00:00+01:00",
+      "kwh": 0.559,
+      "wh": 559,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 55.900000000000006,
+      "tooltip": "07:00–08:00 · 559 Wh"
+     },
+     {
+      "start": "2026-10-17T08:00:00+01:00",
+      "kwh": 0.596,
+      "wh": 596,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 59.599999999999994,
+      "tooltip": "08:00–09:00 · 596 Wh"
+     },
+     {
+      "start": "2026-10-17T09:00:00+01:00",
+      "kwh": 0.633,
+      "wh": 633,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 63.3,
+      "tooltip": "09:00–10:00 · 633 Wh"
+     },
+     {
+      "start": "2026-10-17T10:00:00+01:00",
+      "kwh": 0.67,
+      "wh": 670,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 67,
+      "tooltip": "10:00–11:00 · 670 Wh"
+     },
+     {
+      "start": "2026-10-17T11:00:00+01:00",
+      "kwh": 0.707,
+      "wh": 707,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 70.7,
+      "tooltip": "11:00–12:00 · 707 Wh"
+     },
+     {
+      "start": "2026-10-17T12:00:00+01:00",
+      "kwh": 0.744,
+      "wh": 744,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 74.4,
+      "tooltip": "12:00–13:00 · 744 Wh"
+     },
+     {
+      "start": "2026-10-17T13:00:00+01:00",
+      "kwh": 0.781,
+      "wh": 781,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 78.10000000000001,
+      "tooltip": "13:00–14:00 · 781 Wh"
+     },
+     {
+      "start": "2026-10-17T14:00:00+01:00",
+      "kwh": 0.818,
+      "wh": 818,
+      "partial": false,
+      "in_progress": false,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "value",
+      "opacity": 1,
+      "heightPct": 81.8,
+      "tooltip": "14:00–15:00 · 818 Wh"
+     },
+     {
+      "start": "2026-10-17T15:00:00+01:00",
+      "kwh": 0.855,
+      "wh": 855,
+      "partial": false,
+      "in_progress": true,
+      "empty": false,
+      "future": false,
+      "gap": false,
+      "state": "live",
+      "opacity": 1,
+      "heightPct": 85.5,
+      "tooltip": "15:00–16:00 · 855 Wh so far"
+     },
+     {
+      "start": "2026-10-17T16:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "16:00–17:00 · later today"
+     },
+     {
+      "start": "2026-10-17T17:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "17:00–18:00 · later today"
+     },
+     {
+      "start": "2026-10-17T18:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "18:00–19:00 · later today"
+     },
+     {
+      "start": "2026-10-17T19:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "19:00–20:00 · later today"
+     },
+     {
+      "start": "2026-10-17T20:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "20:00–21:00 · later today"
+     },
+     {
+      "start": "2026-10-17T21:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "21:00–22:00 · later today"
+     },
+     {
+      "start": "2026-10-17T22:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "22:00–23:00 · later today"
+     },
+     {
+      "start": "2026-10-17T23:00:00+01:00",
+      "kwh": 0,
+      "wh": 0,
+      "partial": false,
+      "in_progress": false,
+      "empty": true,
+      "future": true,
+      "gap": false,
+      "state": "future",
+      "opacity": 0.25,
+      "heightPct": 0,
+      "tooltip": "23:00–00:00 · later today"
+     }
+    ],
+    "maxY": 1,
+    "maxLabel": "1.0 kWh",
+    "day": "2026-10-17",
+    "axisLabels": [
+     {
+      "label": "00",
+      "idx": 0,
+      "pct": 0
+     },
+     {
+      "label": "06",
+      "idx": 6,
+      "pct": 25
+     },
+     {
+      "label": "12",
+      "idx": 12,
+      "pct": 50
+     },
+     {
+      "label": "18",
+      "idx": 18,
+      "pct": 75
+     }
+    ],
+    "axisDesc": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+    "ariaLabel": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+    "textAlt": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh."
+   }
+  }
+ }
+}
