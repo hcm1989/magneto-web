@@ -10,7 +10,7 @@
  * T3 mapper units: each row of the paper's §2.3 tables, exact strings.
  * T4 pins: page.tsx render Promise.all has 13 entries and calls none of the 25 per-leaf fetchers (v1.12: removed —
  *    0 exported; offline banner fetchOfflineStatus byte-identical to main); no timer / magneto-refresh hook; /inputs code byte-identical to
- *    main; titles (v1.14); package 0.12.0. Named FAILs, never a crash.
+ *    main; titles (v1.15); package 0.12.0. Named FAILs, never a crash.
  */
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -182,7 +182,7 @@ const fsiEnd = mag.indexOf("/**\n * v1.11: the 12 s render") > 0 ? mag.indexOf("
 const fsi = mag.slice(mag.indexOf("export const INPUTS_BATCH_PATH"), fsiEnd);
 eq((await import("node:crypto")).createHash("sha256").update(fsi).digest("hex"), "8e02369e50e0cd75de79e07d6f8d9b9c96e2b60c5491cb24a2bc530b906521d1", "T4 /inputs code block sha256 === main 5be873d");
 assert(fsi.includes('"/telemetry/sabretooth/sentinel/inputs"') && !fsi.includes("snapshot"), "T4 /inputs code unchanged (no snapshot)");
-assert(page.includes('title: "Magneto — v1.14"') && page.includes("Magneto — v1.14") && page.includes("web v1.14)"), "T4 titles v1.14");
+assert(page.includes('title: "Magneto — v1.15"') && page.includes("Magneto — v1.15") && page.includes("web v1.15)"), "T4 titles v1.15");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

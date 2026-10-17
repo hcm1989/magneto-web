@@ -896,5 +896,12 @@ The 12 s render now reads the five Mystique cards (power, voltage, current, freq
 - Every card, the Mystique strip light, the fault ticker and the group sum show exactly what the per-leaf fetchers gave. `stale[leaf]` is the route's own 504 text; a `null` leaf in neither list is `no <leaf> yet (FastAPI 503)`.
 - One accepted change (V1): when the API's MQTT link is down past the grace, the text is `<leaf> stale: mqtt link down N s`, without the `(grace G s)` part (the snapshot does not carry the grace).
 - A failure of the whole request (401, 404, 5xx, proxy 504, bad JSON, network) → every card shows what its own route would have shown. There is no per-leaf fallback.
-- `fetchMystiquePower / Voltage / Current / Frequency / Energy` stay exported but the render no longer calls them (removal is a later slice). Power history, energy today / hours / days, peak, bill-check, ingest, the offline banner and `/api/near-limit` are unchanged; the €/h line uses the same `power_w` and the locked prices. No new timer and no `magneto-refresh` hook.
+- `fetchMystiquePower / Voltage / Current / Frequency / Energy` were left uncalled here and are removed in v1.15. Power history, energy today / hours / days, peak, bill-check, ingest, the offline banner and `/api/near-limit` are unchanged; the €/h line uses the same `power_w` and the locked prices. No new timer and no `magneto-refresh` hook.
 - Mapper: `lib/mystique-snapshot.mjs`. Checked by `scripts/check-mystique-snapshot.mjs` (live parity with the real per-leaf fetchers, M01–M14).
+
+## v1.15 — the five per-reading Mystique fetchers removed
+
+`fetchMystiquePower / Voltage / Current / Frequency / Energy` (uncalled since v1.14) are deleted from `lib/magneto.ts`. Screens and requests are unchanged (9 per render, one `GET /telemetry/mystique/snapshot`); only the titles read v1.15.
+
+- Stays: the five result types (`MystiqueSnapshotResults`), `staleText` / `failText` / `bearerFetch`, and `/api/near-limit` (`fetchNearLimitInput` still reads `/telemetry/mystique/power`, `/power/history`, `/voltage`, `/current` directly, so the API keeps those routes).
+- `scripts/check-mystique-snapshot.mjs` now compares the snapshot cards with `scripts/fixtures/mystique-singles.json`, the real fetchers' results recorded on b13183b (`GEN=1`) and sha-pinned, and pins that the five fetchers are gone.
