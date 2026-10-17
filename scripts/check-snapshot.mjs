@@ -10,7 +10,7 @@
  * T3 mapper units: each row of the paper's §2.3 tables, exact strings.
  * T4 pins: page.tsx render Promise.all has 13 entries and calls none of the 25 per-leaf fetchers (v1.12: removed —
  *    0 exported; offline banner fetchOfflineStatus byte-identical to main); no timer / magneto-refresh hook; /inputs code byte-identical to
- *    main; titles v1.12; package 0.12.0. Named FAILs, never a crash.
+ *    main; titles (v1.14); package 0.12.0. Named FAILs, never a crash.
  */
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -167,7 +167,7 @@ const pa = page.slice(page.indexOf("await Promise.all(["), page.indexOf("]);", p
 const entries = pa.split("\n").filter((l) => /^\s+\S.*\),?$/.test(l));
 eq(entries.length, 37, "T4 render Promise.all keeps 37 card slots (25 fed by one snapshot)");
 const net = new Set(entries.map((l) => (l.match(/(fetch\w+)\(/) || [])[1]).filter(Boolean));
-eq(net.size + (pa.includes("snapshot.then") ? 0 : 0), 12, "T4 12 distinct fetchers + the snapshot = 13 requests per render");
+eq(net.size, 7, "T4 v1.14 7 distinct fetchers + the Sentinel snapshot + the Mystique snapshot = 9 requests per render");
 assert(!/fetchSabretoothSentinel\w+|fetchSabretoothStatus/.test(page), "T4 page never calls the 25 per-leaf fetchers");
 assert((page.match(/fetchSentinelSnapshot\(\)/g) || []).length === 1, "T4 exactly one snapshot call in the page");
 const mag = read("lib/magneto.ts");
@@ -182,7 +182,7 @@ const fsiEnd = mag.indexOf("/**\n * v1.11: the 12 s render") > 0 ? mag.indexOf("
 const fsi = mag.slice(mag.indexOf("export const INPUTS_BATCH_PATH"), fsiEnd);
 eq((await import("node:crypto")).createHash("sha256").update(fsi).digest("hex"), "8e02369e50e0cd75de79e07d6f8d9b9c96e2b60c5491cb24a2bc530b906521d1", "T4 /inputs code block sha256 === main 5be873d");
 assert(fsi.includes('"/telemetry/sabretooth/sentinel/inputs"') && !fsi.includes("snapshot"), "T4 /inputs code unchanged (no snapshot)");
-assert(page.includes('title: "Magneto — v1.12"') && page.includes("Magneto — v1.12") && page.includes("web v1.12)"), "T4 titles v1.12");
+assert(page.includes('title: "Magneto — v1.14"') && page.includes("Magneto — v1.14") && page.includes("web v1.14)"), "T4 titles v1.14");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
