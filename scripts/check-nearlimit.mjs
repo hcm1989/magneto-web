@@ -4,7 +4,7 @@
  * does not warn, gap ≤ 6 s, 2760 W / 60 s clear, S = V·I fallback, stale → cleared) + cadence on
  * the REAL controllers with one fake clock: near-limit on its own 10 s chain (Benje review),
  * offline banner still 30 s, never the 12 s tick. Display only. v1.16: section P = parity of the REAL
- * fetchNearLimitInput vs a frozen dd3e14a golden, 2 requests per call (snapshot + /power/history).
+ * fetchNearLimitInput vs a frozen dd3e14a golden; v1.22: 1 request per call (/power/recent?window_s=90).
  * Failures are collected (named FAIL lines) so a run on main reports behaviour, not a crash.
  */
 import fs from "node:fs";
@@ -30,7 +30,7 @@ const lib = read("lib/nearlimit.mjs");
 const off = read("lib/offline.mjs");
 const mag = read("lib/magneto.ts");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(/Magneto — v1\.20/.test(page) && page.includes("web v1.20"), "title v1.20");
+assert(/Magneto — v1\.22/.test(page) && page.includes("web v1.22"), "title v1.22");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/nearlimit.mjs exists");
 const ban = read("app/offline-banner.tsx");
@@ -48,7 +48,7 @@ assert((off.match(/setTimeoutFn\(/g) || []).length === 1, "still exactly one tim
 assert(!/setInterval/.test(lib) && (lib.match(/setT\(/g) || []).length === 1, "near-limit: exactly one setTimeout chain, no setInterval");
 assert(/const \[ing, st\] = await Promise\.all\(\[/.test(mag) && !/fetchNearLimitInput\(\),/.test(mag), "split: banner request no longer carries near-limit");
 assert(mag.includes("bearerFetch(MYSTIQUE_SNAPSHOT_PATH)") && mag.includes('bearerFetch("/telemetry/mystique/power/history")'), "near-limit uses existing routes only (v1.16: snapshot + /power/history)");
-assert(/if \(res\.status !== 200\) return \{\};/.test(mag) && /power_ok: p != null/.test(mag) && /const p = finiteOrNull\(leaves\.power_w\);/.test(mag), "power_ok only on a finite leaf in a 200 snapshot (null / stale / link_down → false)");
+assert(/if \(res\.status !== 200\) return none;/.test(mag) && /power_ok: p != null/.test(mag) && /const p = finiteOrNull\(leaves\.power_w\);/.test(mag), "power_ok only on a finite leaf in a 200 /power/recent snapshot (null / stale / link_down → false; v1.22)");
 assert(/return \{ ok: true, live_age_s, sabretooth_status \};/.test(mag), "/api/offline body back to its own data");
 assert(!/method:\s*"(POST|PUT|PATCH|DELETE)"/i.test(lib + off) && !/sentinel|relay|shed/i.test(lib.replace(/^\/\*\*.*\*\/$/m, "")), "display only: no writes, no relays, no Sentinel, no shedding");
 assert(!/#ef4444|"red"|C_RED/.test(lib), "never red");
@@ -290,7 +290,8 @@ if (O && O.createOfflineController && M && M.createNearController) {
 
 // --- v1.16 Parity: REAL fetchNearLimitInput (lib/magneto.ts transpiled) vs a FROZEN golden ---
 // GEN=1 ran ONCE on main dd3e14a (4 single reads) → scripts/fixtures/nearlimit-input.json (sha-pinned).
-// Branch: 2 requests per call (snapshot + /power/history), response byte-identical in every state.
+// v1.22: 1 request per call (/power/recent?window_s=90), response byte-identical in every state except
+// the half-failure N10 (bad snapshot JSON) → all-empty (Q2; check-nearlimit-recent.mjs has the 2599d90 golden).
 {
   const crypto = await import("node:crypto");
   const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
@@ -334,6 +335,13 @@ if (O && O.createOfflineController && M && M.createNearController) {
     if (sc.top === 500) return J(500, { detail: "Internal Server Error" });
     if (p === "/telemetry/mystique/power/history") return sc.hist503 ? J(503, { detail: "no power history yet" }) : J(200, hist(sc.gap));
     if (sc.badjson && p !== "/telemetry/mystique/power/history") return { status: 200, text: "<html>proxy</html>" };
+    if (p === "/telemetry/mystique/power/recent") {
+      if (sc.snap404) return J(404, { detail: "Not Found" });
+      if (sc.badjson) return { status: 200, text: "<html>proxy</html>" };
+      const h = sc.hist503 ? null : hist(sc.gap);
+      if (h) h.samples = h.samples.filter((x) => x[0] >= h.samples[h.samples.length - 1][0] - 90);
+      return J(200, { snapshot: JSON.parse(answer("/telemetry/mystique/snapshot", sc).text), history: h, unavailable: h ? {} : { history: "no power_w history yet" }, window_s: 90, as_of_t: T1 + 0.4 });
+    }
     if (p === "/telemetry/mystique/snapshot") {
       if (sc.snap404) return J(404, { detail: "Not Found" });
       const leaves = {}, stale = {}, ld = [];
@@ -353,7 +361,7 @@ if (O && O.createOfflineController && M && M.createNearController) {
   };
   let calls = [], cur = {};
   const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => { const p = new URL(String(url)).pathname; calls.push(p); const a = answer(p, cur); return new Response(a.text, { status: a.status, headers: { "content-type": "application/json" } }); };
+  globalThis.fetch = async (url) => { const u = new URL(String(url)); const p = u.pathname; calls.push(p + u.search); const a = answer(p, cur); return new Response(a.text, { status: a.status, headers: { "content-type": "application/json" } }); };
   const ts = (await import("typescript")).default;
   const tmp = fs.mkdtempSync(path.join(root, "scripts", ".tmp-near-"));
   let G = null;
@@ -375,24 +383,31 @@ if (O && O.createOfflineController && M && M.createNearController) {
   let GOLD = { cases: {} };
   try { GOLD = JSON.parse(RAW); } catch { assert(false, `P1 ${GOLD_PATH} missing / not JSON`); }
   eq(sha(RAW), "c61da1d448d4841a01bb9c8e324f86034352bfb3a9cccc9ce51a3454f788e89c", "P1 frozen near-limit golden byte-identical to the dd3e14a recording");
-  const snapH = JSON.stringify(["/telemetry/mystique/snapshot", "/telemetry/mystique/power/history"]);
+  const snapH = JSON.stringify(["/telemetry/mystique/power/recent?window_s=90"]);
+  const NONE = { power_ok: false, now_w: null, samples: [], v_ok: false, voltage_v: null, i_ok: false, current_a: null };
   const txt = (inp) => toks(step(null, inp)).map((t) => t.text).join("");
   for (const id of GOLD_IDS) {
     const out = await run(id);
+    if (id === "N10") { // v1.22 Q2: half-failure → all-empty, banner text unchanged ("")
+      eq(JSON.stringify(out), JSON.stringify(NONE), "P1 N10 bad JSON → all-empty (v1.22 Q2)");
+      eq(JSON.stringify(calls), snapH, "P2 N10 exactly 1 request (/power/recent)");
+      eq(txt(out), txt(GOLD.cases.N10 ? GOLD.cases.N10.out : {}), "P3 N10 banner text identical");
+      continue;
+    }
     const g = GOLD.cases[id] || {};
     eq(JSON.stringify(out), JSON.stringify(g.out), `P1 ${id} response identical to dd3e14a`);
-    eq(JSON.stringify(calls), snapH, `P2 ${id} exactly 2 requests (snapshot + history)`);
+    eq(JSON.stringify(calls), snapH, `P2 ${id} exactly 1 request (/power/recent?window_s=90)`);
     if (g.out && !g.out.thrown) eq(txt(out), txt(g.out), `P3 ${id} banner text identical`);
   }
   assert(/^Near limit 3\.3 kW of 3\.45 kVA/.test(txt(GOLD.cases.N01 ? GOLD.cases.N01.out : {})), "P3 N01 golden warns 'Near limit 3.3 kW of 3.45 kVA'");
   assert(txt(GOLD.cases.N02 ? GOLD.cases.N02.out : {}) === "", "P3 N02 stale power never warns");
   const n15 = await run("N15");
-  eq(JSON.stringify(n15), JSON.stringify({ power_ok: false, now_w: 3260.5, samples: hist(false).samples.filter((x) => x[0] >= T1 - 90), v_ok: false, voltage_v: null, i_ok: false, current_a: null }), "P4 Q1 snapshot 404 (older API): all parts false, no fallback");
-  eq(JSON.stringify(calls), snapH, "P4 Q1 snapshot 404: no single-route fallback request");
+  eq(JSON.stringify(n15), JSON.stringify(NONE), "P4 Q1 /power/recent 404 (older API): all-empty, no fallback (v1.22)");
+  eq(JSON.stringify(calls), snapH, "P4 Q1 404: exactly 1 request, no fallback");
   eq(txt(n15), "", "P4 Q1 snapshot 404: no near-limit warning");
   const nl = mag.slice(mag.indexOf("export async function fetchNearLimitInput"), mag.indexOf("\n}\n", mag.indexOf("export async function fetchNearLimitInput")));
   assert(!/bearerFetch\("\/telemetry\/mystique\/(power|voltage|current)"\)/.test(nl), "P4 no single power / voltage / current read in fetchNearLimitInput");
-  assert(nl.includes('bearerFetch("/telemetry/mystique/power/history")') && nl.includes("bearerFetch(MYSTIQUE_SNAPSHOT_PATH)"), "P4 snapshot + /power/history kept");
+  assert(!nl.includes("/power/history") && !nl.includes("MYSTIQUE_SNAPSHOT_PATH") && /POWER_RECENT_PATH\}\?window_s=\$\{NEAR_WINDOW_S\}/.test(nl), "P4 one /power/recent read (v1.22), snapshot + /power/history pair gone");
   assert(!/\bnumField\b/.test(mag), "P4 numField deleted (Q3)");
   eq(sha(lib), "30f257ca8c7fff7580ac09ce98521c4ef83d2053719cc37cf2e2d8037ac19dca", "P4 lib/nearlimit.mjs byte-identical to dd3e14a");
   eq(sha(read("app/api/near-limit/route.ts")), "e96eb151a33631f1b5a4238ebdaed098e94411517c875bb8299e94b7ea4769c1", "P4 app/api/near-limit/route.ts byte-identical to dd3e14a");
