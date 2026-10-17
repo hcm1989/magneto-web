@@ -64,7 +64,7 @@ eq(live.bars[2].tooltip, "01:00–02:00 (+00:00) · later today", "fold future h
 // the next-hour argument is gone
 eq(tooltipFor.length <= 2 ? tooltipFor({ start: FX.frames["2026-10-25"][1], wh: 1 }, true) : "arity", "01:00–02:00 (+01:00) · 1 Wh", "tooltipFor(bar, showOffset)");
 
-// REAL component: per-bar aria-label === title === tooltip on both DST days
+// REAL component: per-bar title === tooltip on both DST days (v1.09: title is the only name source; no aria-label)
 const ts = (await import("typescript")).default;
 const React = (await import("react")).default;
 const { renderToStaticMarkup } = await import("react-dom/server");
@@ -78,11 +78,11 @@ try {
   for (const day of ["2026-10-25", "2027-03-28"]) {
     const html = renderToStaticMarkup(React.createElement(Strip, { hours: { ok: true, data: body(day) } }));
     const dec = (v) => v.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-    const items = [...html.matchAll(/<div role="listitem" title="([^"]*)" aria-label="([^"]*)"/g)].map((m) => [dec(m[1]), dec(m[2])]);
+    const items = [...html.matchAll(/<div role="listitem" title="([^"]*)"( aria-label="[^"]*")?/g)].map((m) => [dec(m[1]), m[2] ? "ARIA-LABEL-PRESENT" : dec(m[1])]);
     eq(items.length, FX.frames[day].length, `${day}: rendered listitems`);
     items.forEach(([t, a], i) => {
-      assert(t === a, `${day} bar ${i}: aria-label === title`);
-      eq(a, models[day].bars[i].tooltip, `${day} bar ${i}: aria-label === model tooltip`);
+      assert(t === a, `${day} bar ${i}: no aria-label (title is the name)`);
+      eq(a, models[day].bars[i].tooltip, `${day} bar ${i}: name (title) === model tooltip`);
     });
   }
 } catch (e) {
@@ -100,7 +100,7 @@ assert(/tooltipFor\(b, frame\.length !== 24\)/.test(read("lib/hours.mjs")), "cal
 
 // titles / package / no timers
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.08"') && page.includes("Magneto — v1.08") && page.includes("web v1.08)"), "titles v1.08");
+assert(page.includes('title: "Magneto — v1.09"') && page.includes("Magneto — v1.09") && page.includes("web v1.09)"), "titles v1.09");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("lib/hours.mjs"))), "no timers in hours lib");
 
