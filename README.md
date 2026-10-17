@@ -881,3 +881,10 @@ The 12 s render now reads Sabretooth status and the 24 Sentinel cards from one r
 - A failure of the whole request (401, 404, 5xx, proxy 504, bad JSON, network) → every card shows what its own route would have shown. There is no per-leaf fallback, also on 404.
 - The 25 per-leaf fetchers stay exported, but the render no longer calls them. DHT and `/inputs` are unchanged. No new timer and no `magneto-refresh` hook.
 - Mapper: `lib/snapshot.mjs`. Checked by `scripts/check-snapshot.mjs`, against a golden recorded on 5be873d's 25 per-leaf fetchers.
+
+## v1.12 — per-leaf Sentinel fetchers removed
+
+The 25 single-route fetchers (`fetchSabretoothStatus` and `fetchSabretoothSentinel*`) that the render stopped calling in v1.11 are now removed from `lib/magneto.ts`. The Sabretooth status and Sentinel cards come only from the one `GET /telemetry/sabretooth/sentinel/snapshot` per render, still 13 requests in total. Nothing visible changes.
+
+- The result types stay, because the snapshot result is built from them. The offline banner (`fetchOfflineStatus`), `/inputs` and the `/api` routes are unchanged.
+- `scripts/fixtures/snapshot-golden.json` is now frozen: there is no GEN mode, and its `_source` and sha256 are pinned. `scripts/check-snapshot.mjs` checks that the 25 functions are gone.

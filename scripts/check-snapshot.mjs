@@ -1,17 +1,19 @@
 /**
- * CI: v1.11 Sentinel cards from ONE GET /telemetry/sabretooth/sentinel/snapshot. REAL lib/magneto.ts
+ * CI: v1.11/v1.12 Sentinel cards from ONE GET /telemetry/sabretooth/sentinel/snapshot. REAL lib/magneto.ts
  * (transpiled) + REAL lib/snapshot.mjs against a stubbed fetch that answers the snapshot AND the 25 single
  * routes (status + 24 leaves) consistently (magneto-api 0.103.0 semantics), S01–S12.
  * T1 golden: the 25 card results (they drive every card text / colour, the Sentinel + Sabretooth strip
  *    lights and the fault ticker, whose page code is unchanged) === main 5be873d's 25 per-leaf fetchers,
- *    recorded with GEN=1 into scripts/fixtures/snapshot-golden.json.
+ *    recorded with GEN=1 into scripts/fixtures/snapshot-golden.json. v1.12: the per-leaf fetchers are gone, so the
+ *    golden is FROZEN (no GEN any more): _source + file sha256 pinned.
  * T2 one request per render for the 25 cards, never a leaf / status route, no fallback (also on 404).
  * T3 mapper units: each row of the paper's §2.3 tables, exact strings.
- * T4 pins: page.tsx render Promise.all has 13 entries and calls none of the 25 per-leaf fetchers (they stay
- *    exported, unused by the render); no timer / magneto-refresh hook; /inputs code byte-identical to
- *    main; titles v1.11; package 0.12.0. Named FAILs, never a crash.
+ * T4 pins: page.tsx render Promise.all has 13 entries and calls none of the 25 per-leaf fetchers (v1.12: removed —
+ *    0 exported; offline banner fetchOfflineStatus byte-identical to main); no timer / magneto-refresh hook; /inputs code byte-identical to
+ *    main; titles v1.12; package 0.12.0. Named FAILs, never a crash.
  */
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -99,30 +101,23 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-// 25 card results per scenario: GEN (main) = the 25 per-leaf fetchers; branch = the one snapshot call
+// 25 card results per scenario from the one snapshot call (v1.12: compared to the frozen 5be873d golden)
 const got = {};
 const counts = {};
 for (const id of IDS) {
   cur = SC[id]; calls = [];
   try {
-    if (process.env.GEN === "1") {
-      const r = await Promise.all([M.fetchSabretoothStatus(), ...LEAVES.map((k) => M[fnOf(k)]())]);
-      got[id] = Object.fromEntries([["status", r[0]], ...LEAVES.map((k, i) => [k, r[i + 1]])]);
-    } else {
-      const s = await M.fetchSentinelSnapshot();
-      got[id] = Object.fromEntries([["status", s.status], ...LEAVES.map((k) => [k, s.leaves[k]])]);
-    }
+    const s = await M.fetchSentinelSnapshot();
+    got[id] = Object.fromEntries([["status", s.status], ...LEAVES.map((k) => [k, s.leaves[k]])]);
   } catch (e) {
     assert(false, `${id} run failed: ${e && e.message}`);
   }
   counts[id] = calls.slice();
 }
-if (process.env.GEN === "1") {
-  fs.writeFileSync(path.join(root, "scripts/fixtures/snapshot-golden.json"), JSON.stringify({ _source: "magneto-web 5be873d GEN=1 (25 per-leaf fetchers)", cases: got }, null, 1) + "\n");
-  console.log("GEN: wrote scripts/fixtures/snapshot-golden.json");
-}
 const G = JSON.parse(read("scripts/fixtures/snapshot-golden.json") || "{}");
 eq(G._source, "magneto-web 5be873d GEN=1 (25 per-leaf fetchers)", "T1 golden recorded on main 5be873d");
+const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+eq(sha(read("scripts/fixtures/snapshot-golden.json")), "eb824fc2f78721e919933e920474ffea4f93e55c3df08747fe0b58d8cbbdd178", "T1 v1.12 frozen golden byte-identical to e96a40f");
 for (const id of IDS) {
   for (const k of ["status", ...LEAVES]) eq(JSON.stringify(got[id] && got[id][k]), JSON.stringify(G.cases && G.cases[id] && G.cases[id][k]), `T1 ${id} ${k} === main`);
 }
@@ -138,7 +133,7 @@ eq(gc("S08", "id1").error, "id1 HTTP 504", "T1 golden S08 proxy 504");
 eq(gc("S12", "d3").error, "fetch failed", "T1 golden S12 network");
 
 // T2 requests: exactly one snapshot GET, never a leaf / status route, in every state (no fallback)
-if (process.env.GEN !== "1") for (const id of IDS) eq(JSON.stringify(counts[id]), JSON.stringify(["/telemetry/sabretooth/sentinel/snapshot"]), `T2 ${id} exactly 1 request (the snapshot)`);
+for (const id of IDS) eq(JSON.stringify(counts[id]), JSON.stringify(["/telemetry/sabretooth/sentinel/snapshot"]), `T2 ${id} exactly 1 request (the snapshot)`);
 
 // T3 mapper units (lib/snapshot.mjs), exact strings
 let S = { mapSnapshot: () => ({ status: {}, leaves: new Proxy({}, { get: () => ({}) }) }) };
@@ -176,14 +171,18 @@ eq(net.size + (pa.includes("snapshot.then") ? 0 : 0), 12, "T4 12 distinct fetche
 assert(!/fetchSabretoothSentinel\w+|fetchSabretoothStatus/.test(page), "T4 page never calls the 25 per-leaf fetchers");
 assert((page.match(/fetchSentinelSnapshot\(\)/g) || []).length === 1, "T4 exactly one snapshot call in the page");
 const mag = read("lib/magneto.ts");
-assert(["Door", "Id1", "K9", "Cmd230v"].every((k) => mag.includes(`export async function fetchSabretoothSentinel${k}(`)) && mag.includes("export async function fetchSabretoothStatus("), "T4 per-leaf fetchers kept (unused by the render)");
+// v1.12: the 25 per-leaf fetchers are gone (status + 24 leaves); result types stay (snapshot uses them)
+for (const f of ["fetchSabretoothStatus", ...LEAVES.map(fnOf)]) assert(!new RegExp(`function ${f}\\b`).test(mag) && !new RegExp(`\\b${f}\\b`).test(page), `T4 v1.12 ${f} removed`);
+assert(!/fetchSabretooth(Status|Sentinel)/.test(fs.readdirSync(path.join(root, "app/api")).map((d) => read(`app/api/${d}/route.ts`)).join("")), "T4 v1.12 no /api route uses a removed fetcher");
+assert(/export type SabretoothStatusResult =/.test(mag) && /export type SentinelId1Result =/.test(mag), "T4 v1.12 result types kept (used by SentinelSnapshotResults)");
+{ const a = mag.indexOf("export async function fetchOfflineStatus"); eq(a > 0 ? sha(mag.slice(a, mag.indexOf("\n}\n", a) + 3)) : "", "03d41e82ec687a2ab75eb4ccf7b6b78786870071e62b5d948b8db6cd1b9f5d42", "T4 v1.12 offline banner fetchOfflineStatus byte-identical to main"); }
 assert(!/setInterval|setTimeout|magneto-refresh/.test(read("lib/snapshot.mjs") + (mag.indexOf("v1.11: the 12 s render") > 0 ? mag.slice(mag.indexOf("v1.11: the 12 s render"), mag.indexOf("SENTINEL_SNAPSHOT_LEAVES")) : "MISSING setTimeout")), "T4 no timer / magneto-refresh in the snapshot path");
 assert(!/snapshot/i.test(read("app/auto-refresh.tsx")), "T4 auto-refresh untouched");
 const fsiEnd = mag.indexOf("/**\n * v1.11: the 12 s render") > 0 ? mag.indexOf("/**\n * v1.11: the 12 s render") : mag.indexOf("/** v0.99: read-only load-shed");
 const fsi = mag.slice(mag.indexOf("export const INPUTS_BATCH_PATH"), fsiEnd);
 eq((await import("node:crypto")).createHash("sha256").update(fsi).digest("hex"), "8e02369e50e0cd75de79e07d6f8d9b9c96e2b60c5491cb24a2bc530b906521d1", "T4 /inputs code block sha256 === main 5be873d");
 assert(fsi.includes('"/telemetry/sabretooth/sentinel/inputs"') && !fsi.includes("snapshot"), "T4 /inputs code unchanged (no snapshot)");
-assert(page.includes('title: "Magneto — v1.11"') && page.includes("Magneto — v1.11") && page.includes("web v1.11)"), "T4 titles v1.11");
+assert(page.includes('title: "Magneto — v1.12"') && page.includes("Magneto — v1.12") && page.includes("web v1.12)"), "T4 titles v1.12");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
