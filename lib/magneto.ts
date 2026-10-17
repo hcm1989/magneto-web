@@ -667,8 +667,11 @@ export type OfflineStatusResult =
 /**
  * v0.92: near-limit inputs for its own 10 s chain (/api/near-limit; never the 12 s tick, not the
  * 30 s banner poll). History trimmed to the last NEAR_WINDOW_S (90 s, see lib/nearlimit.mjs).
- * power_ok only on a 200 from /power (504 link/TTL 12 s → false: never warn on stale data).
- * S = V·I fallback needs /voltage and /current both 200. Any failure → that part false.
+ * v1.16: power / voltage / current come from ONE GET /telemetry/mystique/snapshot (was 3 single
+ * routes): a leaf counts only as a finite number in a 200 snapshot; null (never seen / link_down /
+ * stale[leaf] — the single routes' 503 / 504) → that part false: never warn on stale data.
+ * S = V·I fallback needs voltage_v and current_a both fresh. Snapshot non-200 (401 / 5xx / 404 on an
+ * older API — no fallback) or bad JSON → all three false; /power/history still read (samples, now_w).
  */
 export type NearLimitInput = {
   power_ok: boolean;
@@ -680,29 +683,29 @@ export type NearLimitInput = {
   current_a: number | null;
 };
 
-async function numField(res: Response, key: string): Promise<number | null> {
-  if (res.status !== 200) return null;
+async function snapshotLeaves(res: Response): Promise<Record<string, unknown>> {
+  if (res.status !== 200) return {};
   try {
-    const b = (await res.json()) as Record<string, unknown>;
-    const v = b ? b[key] : null;
-    return typeof v === "number" && Number.isFinite(v) ? v : null;
+    const b = (await res.json()) as { leaves?: unknown };
+    return b && typeof b.leaves === "object" && b.leaves !== null ? (b.leaves as Record<string, unknown>) : {};
   } catch {
-    return null;
+    return {};
   }
 }
+
+const finiteOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 export async function fetchNearLimitInput(): Promise<NearLimitInput> {
   const none: NearLimitInput = {
     power_ok: false, now_w: null, samples: [], v_ok: false, voltage_v: null, i_ok: false, current_a: null,
   };
   try {
-    const [pw, hist, vol, cur] = await Promise.all([
-      bearerFetch("/telemetry/mystique/power"),
+    const [snap, hist] = await Promise.all([
+      bearerFetch(MYSTIQUE_SNAPSHOT_PATH),
       bearerFetch("/telemetry/mystique/power/history"),
-      bearerFetch("/telemetry/mystique/voltage"),
-      bearerFetch("/telemetry/mystique/current"),
     ]);
-    const p = await numField(pw, "power_w");
+    const leaves = await snapshotLeaves(snap);
+    const p = finiteOrNull(leaves.power_w);
     let now_w: number | null = null;
     let samples: [number, number][] = [];
     if (hist.status === 200) {
@@ -718,8 +721,8 @@ export async function fetchNearLimitInput(): Promise<NearLimitInput> {
         samples = samples.filter((x) => x[0] >= lastT - NEAR_WINDOW_S);
       }
     }
-    const v = await numField(vol, "voltage_v");
-    const i = await numField(cur, "current_a");
+    const v = finiteOrNull(leaves.voltage_v);
+    const i = finiteOrNull(leaves.current_a);
     return {
       power_ok: p != null, now_w, samples, v_ok: v != null, voltage_v: v, i_ok: i != null, current_a: i,
     };

@@ -903,5 +903,12 @@ The 12 s render now reads the five Mystique cards (power, voltage, current, freq
 
 `fetchMystiquePower / Voltage / Current / Frequency / Energy` (uncalled since v1.14) are deleted from `lib/magneto.ts`. Screens and requests are unchanged (9 per render, one `GET /telemetry/mystique/snapshot`); only the titles read v1.15.
 
-- Stays: the five result types (`MystiqueSnapshotResults`), `staleText` / `failText` / `bearerFetch`, and `/api/near-limit` (`fetchNearLimitInput` still reads `/telemetry/mystique/power`, `/power/history`, `/voltage`, `/current` directly, so the API keeps those routes).
+- Stays: the five result types (`MystiqueSnapshotResults`), `staleText` / `failText` / `bearerFetch`, and `/api/near-limit` (in v1.15 `fetchNearLimitInput` still read `/power`, `/power/history`, `/voltage`, `/current` directly; switched in v1.16).
 - `scripts/check-mystique-snapshot.mjs` now compares the snapshot cards with `scripts/fixtures/mystique-singles.json`, the real fetchers' results recorded on b13183b (`GEN=1`) and sha-pinned, and pins that the five fetchers are gone.
+
+## v1.16 — `/api/near-limit` reads the Mystique snapshot
+
+`fetchNearLimitInput` reads `GET /telemetry/mystique/snapshot` + `GET /telemetry/mystique/power/history` (was `/power`, `/power/history`, `/voltage`, `/current`): **4 → 2 requests per 10 s near-limit poll**. `/power/history` stays (the snapshot carries no samples / `now_w`).
+
+- A leaf counts only as a finite number in a 200 snapshot; `null` (never seen / `link_down` / `stale[leaf]`) → that part false, exactly like the single routes' 503 / 504. Snapshot non-200 (401 / 5xx; 404 on an older API — no fallback, no warning) or bad JSON → all three false, history still read. `numField` removed.
+- Response (`NearLimitInput`) byte-identical to dd3e14a in 15 states (frozen golden `scripts/fixtures/nearlimit-input.json`, recorded from the real function on dd3e14a; checked in `scripts/check-nearlimit.mjs` section P). `lib/nearlimit.mjs` (3.45 kVA, 3105 / 2760 W, 10 s / 60 s) untouched. No new timer, no `magneto-refresh` hook. Titles v1.16; package stays 0.12.0.
