@@ -29,7 +29,7 @@ const lib = read("lib/nearlimit.mjs");
 const off = read("lib/offline.mjs");
 const mag = read("lib/magneto.ts");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(/Magneto — v1\.07/.test(page) && page.includes("web v1.07"), "title v1.07");
+assert(/Magneto — v1\.08/.test(page) && page.includes("web v1.08"), "title v1.08");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/nearlimit.mjs exists");
 const ban = read("app/offline-banner.tsx");

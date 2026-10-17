@@ -855,3 +855,12 @@ The Sentinel inputs line (v0.93) now makes one request per 5 s tick, `GET /telem
 - **404** (the API is older than 0.102.0) → falls back to the 12-call path, kept verbatim. The 404 is remembered for 60 s, then the batch is tried again.
 - **Any other status** (5xx, proxy 504) → looks exactly as if all 12 calls had returned that status.
 - Client only: no API, MQTT or dependency change. Not tied to the 12 s tick or `magneto-refresh`. Checked in CI by `scripts/check-inputs-batch.mjs` (I01–I12 plus a proxy-504 case, compared with goldens recorded on main c877fcc in `scripts/fixtures/inputs-batch-golden.json`).
+
+## v1.08 — inputs line: no 12-call fallback
+
+The v1.07 compatibility path is gone. The Sentinel inputs line always makes exactly one `GET /telemetry/sabretooth/sentinel/inputs` per 5 s tick: no 12-call fallback and no 60 s 404 memo. Helder's v1.06 Pi proof showed the Pi serving magneto-api 0.102.0, so the route always exists there.
+
+- **404** → plain "inputs unavailable", the same as 401, a network error or bad JSON. Still 1 request.
+- Every other state renders exactly as on main 39ed7ad.
+- I07 and P504 are fake-only states (a real 0.102.0 Pi cannot send them). They are kept as golden checks on the mapping.
+- Checked in CI by `scripts/check-inputs-batch.mjs`.

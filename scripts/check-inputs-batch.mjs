@@ -1,10 +1,11 @@
 /**
- * CI: v1.07 Sentinel inputs line — one GET /telemetry/sabretooth/sentinel/inputs per tick instead of
- * 12, with the 404-only fallback (60 s memo). REAL lib/magneto.ts (transpiled) + REAL lib/inputs.mjs
- * against a stubbed fetch that answers BOTH the batch route and the 12 single routes consistently
- * (mirroring magneto-api 0.102.0 semantics). I01–I12 fetch result (the /api/inputs body, byte for byte)
- * and rendered line must equal the golden recorded on main c877fcc (scripts/fixtures/inputs-batch-golden.json,
- * GEN=1). T3 counts requests per tick. Named FAILs, never a crash.
+ * CI: v1.08 Sentinel inputs line — exactly one GET /telemetry/sabretooth/sentinel/inputs per tick, no 12-call
+ * fallback, no 404 memo (v1.07's compatibility path removed). REAL lib/magneto.ts (transpiled) + REAL lib/inputs.mjs
+ * against a stubbed fetch that answers BOTH the batch route and the 12 single routes consistently (magneto-api
+ * 0.102.0 semantics). I01–I09, I11, I12, P504: fetch result (the /api/inputs body, byte for byte) and rendered line
+ * === the golden recorded on main 39ed7ad (scripts/fixtures/inputs-batch-golden.json, GEN=1). I10 (404) is the one
+ * intended change: pinned to main's I08 (401) → "inputs unavailable". I07 and P504 are FAKE-ONLY states (a real
+ * 0.102.0 Pi cannot send them) kept as mapping guards. T3: 1 request per tick, even on a 404. Named FAILs.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -115,40 +116,40 @@ if (process.env.GEN === "1") {
   process.exit(0);
 }
 const G = JSON.parse(read("scripts/fixtures/inputs-batch-golden.json") || "{}").cases || {};
-// T1 fetch result (= /api/inputs body, byte for byte) === main; T2 rendered line === main
+// T1 fetch result (= /api/inputs body) === main; T2 rendered line === main. I10 (404) → main's I08 (401).
+const FAKE_ONLY = new Set(["I07", "P504"]);
 for (const id of IDS) {
-  eq(got[id] && got[id].body, G[id] && G[id].body, `T1 ${id} fetch result === main`);
-  eq(JSON.stringify(got[id] && got[id].line), JSON.stringify(G[id] && G[id].line), `T2 ${id} rendered line === main`);
+  const want = id === "I10" ? "I08" : id;
+  const tag = FAKE_ONLY.has(id) ? " [fake-only]" : "";
+  eq(got[id] && got[id].body, G[want] && G[want].body, `T1 ${id} fetch result === main ${want}${tag}`);
+  eq(JSON.stringify(got[id] && got[id].line), JSON.stringify(G[want] && G[want].line), `T2 ${id} rendered line === main ${want}${tag}`);
 }
+eq(got.I10 && got.I10.line.text, "inputs unavailable", "T2 I10 404 → plain inputs unavailable");
 // T2 spot checks of what the line shows today (golden sanity)
 assert(G.I02 && /K3 —/.test(G.I02.line.text) && !G.I02.line.greyed, "T2 golden: 503 never seen → K3 —, not greyed");
 assert(G.I04 && G.I04.line.greyed && /link down, last known$/.test(G.I04.line.text) && /K2 on/.test(G.I04.line.text), "T2 golden: 504 → greyed, last known kept");
 assert(G.I05 && /K3 —/.test(G.I05.line.text) && /K2 on/.test(G.I05.line.text), "T2 golden: never-seen + link down → K3 — but K2 last known");
 assert(G.I08 && G.I08.line.text === "inputs unavailable", "T2 golden: 401 → inputs unavailable");
-// T3 request count per tick
+// T3 request count per tick: always exactly 1 (the batch), every state, never a single-leaf route
 const B = "/telemetry/sabretooth/sentinel/inputs";
-eq(JSON.stringify(counts.I01), JSON.stringify([B]), "T3 I01 exactly 1 request (the batch)");
-for (const id of ["I02", "I03", "I04", "I05", "I06", "I07", "I11", "I12", "P504"]) eq(counts[id] && counts[id].length, 1, `T3 ${id} 1 request`);
-// I10 old API: 13 first tick, 12 while memo holds, probe again after 60 s
+for (const id of IDS.filter((x) => x !== "I09")) eq(JSON.stringify(counts[id]), JSON.stringify([B]), `T3 ${id} exactly 1 request (the batch)`);
+eq(counts.I09 && counts.I09.length, 1, "T3 I09 network: 1 attempt, no retry");
+// I10 old API (404) ticked at 0, +5, +59, +61 s → 1,1,1,1 (no fallback, no memo, no re-probe pattern)
 try {
   const M = await loadMagneto();
   cur = { sc: SC.I10, batchExists: true };
-  const tick = async () => { calls = []; const r = await M.fetchSentinelInputs(); return { n: calls.length, first: calls[0], r: JSON.stringify(r) }; };
-  const t1 = await tick(); clock += 5000; const t2 = await tick(); clock += 54000; const t3 = await tick(); clock += 1500; const t4 = await tick();
-  eq(t1.n, 13, "T3 I10 old API first tick: batch 404 + 12"); eq(t1.first, B, "T3 I10 tries the batch first");
-  eq(t2.n, 12, "T3 I10 memo: 12 at +5 s"); assert(t2.first !== B, "T3 I10 memo: no batch probe at +5 s");
-  eq(t3.n, 12, "T3 I10 memo still held at +59 s");
-  eq(t4.n, 13, "T3 I10 re-probe after 60 s"); eq(t4.first, B, "T3 I10 re-probe hits the batch first");
-  assert(t1.r === t2.r && t2.r === t4.r, "T3 I10 same result on every tick");
-  // upgraded API picked up after the memo expires
-  cur = { sc: SC.I01, batchExists: true }; clock += 61000; const t5 = await tick();
-  eq(t5.n, 1, "T3 upgraded API used after memo expiry");
+  const seq = [];
+  for (const dt of [0, 5000, 54000, 2000]) { clock += dt; calls = []; const r = await M.fetchSentinelInputs(); seq.push({ n: calls.length, paths: calls.slice(), r: JSON.stringify(r) }); }
+  eq(seq.map((x) => x.n).join(","), "1,1,1,1", "T3 I10 404: 1 request on every tick");
+  assert(seq.every((x) => x.paths.length === 1 && x.paths[0] === B), "T3 I10 404: only the batch path, never a single leaf");
+  assert(seq.every((x) => x.r === (G.I08 && G.I08.body)), "T3 I10 404: inputs unavailable on every tick");
+  cur = { sc: SC.I01, batchExists: true }; calls = []; await M.fetchSentinelInputs();
+  eq(calls.length, 1, "T3 after 404 ticks an upgraded API is read at once (no memo)");
 } catch (e) { assert(false, `T3 I10 run failed: ${e && e.message}`); }
-// T4 no fallback on 401 / network / bad JSON; fallback on 404 only
-eq(counts.I08 && counts.I08.length, 1, "T4 401 → no fallback (1 request)");
-eq(counts.I09 && counts.I09.length, 1, "T4 network → no fallback (1 request)");
-eq(counts.I12 && counts.I12.length, 1, "T4 bad JSON → no fallback (1 request)");
-eq(counts.I10 && counts.I10.length, 13, "T4 404 → fallback");
+// T4 dead code gone
+const magSrc = read("lib/magneto.ts");
+assert(!/Fanout|fanout|MissingUntil|404_MEMO|"fallback"/.test(magSrc), "T4 no fan-out, no memo, no fallback in lib/magneto.ts");
+assert(!/sentinel\/\$\{n\}/.test(magSrc.slice(magSrc.indexOf("INPUTS_BATCH_PATH"))), "T4 no single-leaf fan-out in the inputs path");
 // T5 /api/inputs body: no extra fields, key order
 for (const id of ["I01", "I04", "I06"]) {
   const b = JSON.parse((got[id] && got[id].body) || "{}");
@@ -159,7 +160,7 @@ for (const id of ["I01", "I04", "I06"]) {
 eq(JSON.parse((got.I04 && got.I04.body) || "{}").link_down?.join(","), KEYS.join(","), "T5 I04 link_down in INPUT_LEAVES order");
 // T6 pins
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.07"') && page.includes("web v1.07)"), "T6 titles v1.07");
+assert(page.includes('title: "Magneto — v1.08"') && page.includes("web v1.08)"), "T6 titles v1.08");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T6 package 0.12.0");
 const comp = read("app/sentinel-inputs-line.tsx") + read("lib/inputs.mjs");
 assert(!/router\.refresh|magneto-refresh|AUTO_REFRESH/.test(comp), "T6 never hooks the 12 s tick / magneto-refresh");
