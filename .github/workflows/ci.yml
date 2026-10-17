@@ -40,5 +40,6 @@ jobs:
       - run: node scripts/check-sr-axis.mjs
       - run: node scripts/check-sr-week.mjs
       - run: node scripts/check-bar-sr.mjs
+      - run: node scripts/check-snapshot.mjs
       - run: npm run typecheck
       - run: npm run build

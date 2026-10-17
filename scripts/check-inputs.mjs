@@ -30,7 +30,7 @@ const route = read("app/api/inputs/route.ts");
 const mag = read("lib/magneto.ts");
 const ar = read("app/auto-refresh.tsx");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(/Magneto — v1\.09/.test(page) && page.includes("web v1.09"), "title v1.09");
+assert(/Magneto — v1\.11/.test(page) && page.includes("web v1.11"), "title v1.11");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/inputs.mjs exists");
 assert(/<MgGroup label="Sentinel"[^>]*>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelInputsLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedSummaryLine \/>\s*)?<div className="mg-grid">/.test(page), "inputs line at the top of the Sentinel group");
@@ -42,7 +42,8 @@ assert(/const INPUT_LEAVES = \["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "
 assert(!/relay\//.test(fsi + comp + route + lib.replace(/^\s*\/\/.*$/gm, "")), "never relay/{nn}/state");
 assert(/if \(code === 504\) link_down\.push\(n\);/.test(mag), "504 → link_down (last known kept)");
 assert(!/inputs|Inputs/.test(ar) && !/router\.refresh|auto-refresh|magneto-refresh/.test(comp + lib), "never hooks the 12 s tick / magneto-refresh");
-assert(["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9"].every((k, i) => page.includes(`fetchSabretoothSentinel${k}()`)), "12 s render still fetches its raw Sentinel cards unchanged");
+// v1.11: the 12 s render's raw K1–K9 cards now come from the one Sentinel snapshot (not from /inputs)
+assert(["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9"].every((k) => page.includes(`snapshot.then((s) => s.leaves["${k}"])`)) && !page.includes("fetchSentinelInputs"), "12 s render takes its raw K cards from the snapshot, never from /inputs");
 
 let M = null;
 try { M = await import(pathToFileURL(path.join(root, "lib/inputs.mjs")).href); } catch {}

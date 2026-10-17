@@ -15,31 +15,8 @@ import {
   fetchEvents,
   fetchMystiqueVoltage,
   fetchSabretoothDht,
-  fetchSabretoothSentinelAuto,
-  fetchSabretoothSentinelCmd230v,
-  fetchSabretoothSentinelD1,
-  fetchSabretoothSentinelD2,
-  fetchSabretoothSentinelD3,
-  fetchSabretoothSentinelD4,
-  fetchSabretoothSentinelD5,
-  fetchSabretoothSentinelD6,
-  fetchSabretoothSentinelD7,
-  fetchSabretoothSentinelD8,
-  fetchSabretoothSentinelD9,
-  fetchSabretoothSentinelDoor,
-  fetchSabretoothSentinelK1,
-  fetchSabretoothSentinelK2,
-  fetchSabretoothSentinelK3,
-  fetchSabretoothSentinelK4,
-  fetchSabretoothSentinelK5,
-  fetchSabretoothSentinelK6,
-  fetchSabretoothSentinelK7,
-  fetchSabretoothSentinelK8,
-  fetchSabretoothSentinelK9,
-  fetchSabretoothSentinelId1,
-  fetchSabretoothSentinelKb,
-  fetchSabretoothSentinelManual,
-  fetchSabretoothStatus,
+  fetchSentinelSnapshot,
+  type SabretoothStatusResult,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
 import EnergyHoursStrip from "./energy-hours-strip";
@@ -56,7 +33,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v1.09" };
+export const metadata: Metadata = { title: "Magneto — v1.11" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -346,7 +323,7 @@ type MissionLight = { name: string; color: string; value: string; title: string 
 
 function missionLights(
   health: Awaited<ReturnType<typeof fetchHealth>>,
-  sabre: Awaited<ReturnType<typeof fetchSabretoothStatus>>,
+  sabre: SabretoothStatusResult,
   power: Awaited<ReturnType<typeof fetchMystiquePower>>,
   apo: Awaited<ReturnType<typeof fetchApocalypseStatus>>,
 ): MissionLight[] {
@@ -367,7 +344,7 @@ function missionLights(
 
   function deviceStatus(
     name: string,
-    r: Awaited<ReturnType<typeof fetchSabretoothStatus>>,
+    r: SabretoothStatusResult,
   ): MissionLight {
     // v0.66: err > waiting > ok (offline amber stays err-tier)
     if (!r.ok) {
@@ -417,6 +394,9 @@ function missionLights(
 }
 
 export default async function HomePage() {
+  // v1.11: one GET /telemetry/sabretooth/sentinel/snapshot feeds the Sabretooth status + 24 Sentinel cards
+  // (13 requests per render instead of 37). Same render Promise.all — no timer, no magneto-refresh hook.
+  const snapshot = fetchSentinelSnapshot();
   const [
     health,
     power,
@@ -459,32 +439,32 @@ export default async function HomePage() {
       fetchHealth(),
       fetchMystiquePower(),
       fetchMystiquePowerHistory(),
-      fetchSabretoothStatus(),
+      snapshot.then((s) => s.status),
       fetchSabretoothDht(),
-      fetchSabretoothSentinelDoor(),
-      fetchSabretoothSentinelManual(),
-      fetchSabretoothSentinelAuto(),
-      fetchSabretoothSentinelCmd230v(),
-      fetchSabretoothSentinelD1(),
-      fetchSabretoothSentinelD2(),
-      fetchSabretoothSentinelD3(),
-      fetchSabretoothSentinelD4(),
-      fetchSabretoothSentinelD5(),
-      fetchSabretoothSentinelD6(),
-      fetchSabretoothSentinelD7(),
-      fetchSabretoothSentinelD8(),
-      fetchSabretoothSentinelD9(),
-      fetchSabretoothSentinelKb(),
-      fetchSabretoothSentinelK1(),
-      fetchSabretoothSentinelK2(),
-      fetchSabretoothSentinelK3(),
-      fetchSabretoothSentinelK4(),
-      fetchSabretoothSentinelK5(),
-      fetchSabretoothSentinelK6(),
-      fetchSabretoothSentinelK7(),
-      fetchSabretoothSentinelK8(),
-      fetchSabretoothSentinelK9(),
-      fetchSabretoothSentinelId1(),
+      snapshot.then((s) => s.leaves["door"]),
+      snapshot.then((s) => s.leaves["manual"]),
+      snapshot.then((s) => s.leaves["auto"]),
+      snapshot.then((s) => s.leaves["cmd-230v"]),
+      snapshot.then((s) => s.leaves["d1"]),
+      snapshot.then((s) => s.leaves["d2"]),
+      snapshot.then((s) => s.leaves["d3"]),
+      snapshot.then((s) => s.leaves["d4"]),
+      snapshot.then((s) => s.leaves["d5"]),
+      snapshot.then((s) => s.leaves["d6"]),
+      snapshot.then((s) => s.leaves["d7"]),
+      snapshot.then((s) => s.leaves["d8"]),
+      snapshot.then((s) => s.leaves["d9"]),
+      snapshot.then((s) => s.leaves["kb"]),
+      snapshot.then((s) => s.leaves["k1"]),
+      snapshot.then((s) => s.leaves["k2"]),
+      snapshot.then((s) => s.leaves["k3"]),
+      snapshot.then((s) => s.leaves["k4"]),
+      snapshot.then((s) => s.leaves["k5"]),
+      snapshot.then((s) => s.leaves["k6"]),
+      snapshot.then((s) => s.leaves["k7"]),
+      snapshot.then((s) => s.leaves["k8"]),
+      snapshot.then((s) => s.leaves["k9"]),
+      snapshot.then((s) => s.leaves["id1"]),
       fetchApocalypseStatus(),
       fetchMystiqueVoltage(),
       fetchMystiqueCurrent(),
@@ -667,12 +647,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v1.09
+        Magneto — v1.11
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v1.09)
+        web v1.11)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}

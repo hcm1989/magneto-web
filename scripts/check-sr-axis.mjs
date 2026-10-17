@@ -54,7 +54,7 @@ function a11yCore(h) {
   return {
     group: g ? dec(g[1]) : null,
     lists: (h.match(/role="list"/g) || []).length,
-    items: [...h.matchAll(/<div role="listitem" title="([^"]*)"( aria-label="[^"]*")? data-state="([^"]*)"/g)].map((m) => [dec(m[1]), m[2] ? "ARIA-LABEL-PRESENT" : dec(m[1]), m[3]]), // v1.09: name = title (no aria-label)
+    items: [...h.matchAll(/<div role="listitem" title="([^"]*)"( aria-label="[^"]*")? data-state="([^"]*)"/g)].map((m) => [dec(m[1]), m[2] ? "ARIA-LABEL-PRESENT" : dec(m[1]), m[3]]), // v1.11: name = title (no aria-label)
     axisPct: [...h.matchAll(/data-axis-label="(\d\d)" data-axis-pct="([^"]*)"/g)].map((m) => `${m[1]}@${m[2]}`),
     textAlt: [...h.matchAll(/<p style="[^"]*">([^<]*)<\/p>/g)].map((m) => dec(m[1])).pop() || null,
   };
@@ -105,7 +105,7 @@ for (const day of DAYS) {
 
 // T6 — titles v1.04, package pinned, no timers / no 12 s tick
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.09"') && page.includes("Magneto — v1.09") && page.includes("web v1.09)"), "T6 titles v1.09");
+assert(page.includes('title: "Magneto — v1.11"') && page.includes("Magneto — v1.11") && page.includes("web v1.11)"), "T6 titles v1.11");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T6 package unchanged");
 assert(!/setTimeout|setInterval|magneto-refresh|AUTO_REFRESH/.test(read("lib/hours.mjs") + read("app/energy-hours-strip.tsx")), "T6 no timers / 12 s tick");
 
