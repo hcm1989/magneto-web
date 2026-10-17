@@ -185,7 +185,6 @@ export default function EnergyDaysStrip() {
               key={b.day}
               role="listitem"
               title={b.tooltip}
-              aria-label={b.tooltip}
               data-state={b.state}
               data-day={b.day}
               data-partial={b.partial ? "1" : "0"}

@@ -48,7 +48,7 @@ export default R;`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
-const items = (h) => [...(h || "").matchAll(/<div role="listitem" title="([^"]*)" aria-label="([^"]*)" data-state="([^"]*)" data-day="([^"]*)" data-partial="(\d)" data-today="(\d)"/g)].map((m) => [dec(m[1]), dec(m[2]), m[3], m[4], m[5], m[6]]);
+const items = (h) => [...(h || "").matchAll(/<div role="listitem" title="([^"]*)"( aria-label="[^"]*")? data-state="([^"]*)" data-day="([^"]*)" data-partial="(\d)" data-today="(\d)"/g)].map((m) => [dec(m[1]), m[2] ? "ARIA-LABEL-PRESENT" : dec(m[1]), m[3], m[4], m[5], m[6]]); // v1.09: name = title (no aria-label)
 /** Screen-reader core that must not change (group label, list, non-today non-DST bars). */
 const core = (h) => {
   if (!h) return null;
@@ -103,10 +103,10 @@ for (const k of ["W1", "W2", "W3", "W5", "W6"]) {
   const order = [...h.matchAll(/role="list"|aria-hidden="true"><span data-axis-label|data-text-alt="1"|data-text-alt-sr="1"|data-week-desc="1"/g)].map((m) => m[0][0] === "r" ? "list" : m[0].includes("axis") ? "axis" : m[0].includes("sr") ? "sr" : m[0].includes("week") ? "desc" : "alt").join(",");
   eq(order, "list,axis,alt,sr,desc", `T3 ${k} order`);
 }
-// T4 core vs golden + title === aria-label
+// T4 core vs golden + name (v1.09: title only, aria-label gone → second field must equal title)
 for (const k of KEYS) {
   eq(JSON.stringify(core(html[k])), JSON.stringify(G.core && G.core[k]), `T4 ${k} a11y core === 027b43b`);
-  assert(items(html[k]).every((it) => it[0] === it[1]), `T4 ${k} title === aria-label`);
+  assert(items(html[k]).every((it) => it[0] === it[1]), `T4 ${k} name === title (no aria-label)`);
 }
 assert(/id="energy-days-desc"/.test(html.W1 || ""), "T4 W1 description present");
 // T5 what a screen reader reads (non-hidden text)
@@ -121,7 +121,7 @@ assert(/data-text-alt-sr="1">Top days: Mon 12 Oct 12\.4 kWh; Wed 14 Oct 10\.4 kW
 assert(!/aria-describedby|energy-days-desc/.test(html.W4 || "x"), "T5 W4 error: no describedby");
 // T6 pins
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.08"') && (page.match(/v1\.08/g) || []).length >= 3, "T6 titles v1.08");
+assert(page.includes('title: "Magneto — v1.09"') && (page.match(/v1\.09/g) || []).length >= 3, "T6 titles v1.09");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T6 package 0.12.0");
 eq(D.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 const stripSrc = read("app/energy-days-strip.tsx") + read("lib/days.mjs");

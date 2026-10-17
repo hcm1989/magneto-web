@@ -132,8 +132,8 @@ function checkStrip(name, html, model) {
   const items = [...html.matchAll(/<div[^>]*role="listitem"[^>]*>/g)].map((m) => attrs(m[0]));
   eq(items.length, model.bars.length, `${name}: one listitem per bar`);
   items.forEach((a, i) => {
-    assert(a["aria-label"] && a["aria-label"] === a.title, `${name} bar ${i}: aria-label === title`);
-    eq(a["aria-label"], model.bars[i].tooltip, `${name} bar ${i}: label === model tooltip`);
+    assert(a.title && !("aria-label" in a), `${name} bar ${i}: title only, no aria-label (v1.09)`);
+    eq(a.title, model.bars[i].tooltip, `${name} bar ${i}: name (title) === model tooltip`);
     eq(a["data-state"], model.bars[i].state, `${name} bar ${i}: data-state`);
     assert(!("aria-hidden" in a), `${name} bar ${i}: not aria-hidden`);
   });
@@ -147,12 +147,12 @@ try {
   assert(/inset 0 1px 0 rgba\(229, ?231, ?235, ?0\.6\)/.test(hHtml), "hours: live edge on in-progress bar");
   const gapTag = (hHtml.match(/<div[^>]*data-state="gap"[^>]*>/) || [""])[0];
   assert(/height:6px/.test(gapTag) && /border:1px dashed rgba\(255, ?255, ?255, ?0\.18\)/.test(gapTag), "hours: gap is a 6px dashed outline");
-  assert(hi.length === 24 && hi[1]["aria-label"] === "01:00–02:00 · 40 Wh", "hours: 40 Wh label reachable");
+  assert(hi.length === 24 && hi[1].title === "01:00–02:00 · 40 Wh", "hours: 40 Wh label reachable");
   globalThis.__SEED = { ok: true, data: daysApi };
   const Days = await loadTsx("app/energy-days-strip.tsx", true);
   const dHtml = renderToStaticMarkup(React.createElement(Days));
   const di = checkStrip("days", dHtml, ym);
-  assert(di.length === 7 && di[6]["aria-label"] === "Thu 15 Oct · today · 3.3 kWh so far", "days: today label reachable");
+  assert(di.length === 7 && di[6].title === "Thu 15 Oct · today · 3.3 kWh so far", "days: today label reachable");
 } catch (e) {
   assert(false, `render failed: ${e && e.message}`);
 } finally {
@@ -170,7 +170,7 @@ assert(!/data from \{energyToday/.test(page), "old 'data from' wording gone");
 assert(/Today \{Number\(energyToday\.today_kwh\)\.toFixed\(1\)\} kWh/.test(page), "Today value text unchanged");
 
 // ---------- titles, packages, timers ----------
-assert(page.includes('title: "Magneto — v1.08"') && page.includes("Magneto — v1.08") && page.includes("web v1.08)"), "titles v1.08");
+assert(page.includes('title: "Magneto — v1.09"') && page.includes("Magneto — v1.09") && page.includes("web v1.09)"), "titles v1.09");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
 eq(D.DAYS_POLL_MS, 300000, "days 5 min chain unchanged");
 const hs = strip(read("app/energy-hours-strip.tsx"));

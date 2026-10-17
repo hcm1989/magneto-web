@@ -864,3 +864,11 @@ The v1.07 compatibility path is gone. The Sentinel inputs line always makes exac
 - Every other state renders exactly as on main 39ed7ad.
 - I07 and P504 are fake-only states (a real 0.102.0 Pi cannot send them). They are kept as golden checks on the mapping.
 - Checked in CI by `scripts/check-inputs-batch.mjs`.
+
+## v1.09 — bar tooltips read once
+
+Each bar on the hourly and weekly energy strips had both `title` and `aria-label` set to the same tooltip text. Chrome exposed that as name + description, so a screen reader could say each bar twice. The bars now keep only `title`: the hover tooltip is unchanged and it is also the accessible name. No bar gets a Tab stop.
+
+- Visible text, every tooltip, the group label and its description are byte-identical to main 6a22a91 (golden `scripts/fixtures/bar-sr-golden.json`).
+- Checked in CI by `scripts/check-bar-sr.mjs`.
+- Merging waits for Helder's re-listen: one answer per app (once / twice / silent).

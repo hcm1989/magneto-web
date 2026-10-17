@@ -113,7 +113,6 @@ export default function EnergyHoursStrip({ hours }: { hours: EnergyHoursResult }
               key={b.start}
               role="listitem"
               title={b.tooltip}
-              aria-label={b.tooltip}
               data-state={b.state}
               style={{
                 flex: 1,
