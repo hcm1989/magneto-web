@@ -3,13 +3,14 @@
  * GET /telemetry/mystique/snapshot (magneto-api 0.104.0). REAL lib/magneto.ts (transpiled) + REAL
  * lib/mystique-snapshot.mjs against a stubbed fetch that answers the snapshot AND the five single routes
  * consistently (magneto-api 0.104.0 semantics), M01–M14.
- * T1 parity: fetchMystiqueSnapshot's five results === the REAL per-leaf fetchers' results (kept, uncalled by the
- *    render) in every state. Only V1 (accepted): in link-down states the text drops " (grace G s)".
+ * T1 parity: fetchMystiqueSnapshot's five results === the per-leaf fetchers' results FROZEN in
+ *    scripts/fixtures/mystique-singles.json (recorded with GEN=1 from the real fetchers on main b13183b, sha-pinned;
+ *    the fetchers themselves are removed in v1.15) in every state. Only V1 (accepted): in link-down states the text drops " (grace G s)".
  * T2 exactly one request (the snapshot) per call in every state, never a single route, no fallback (also on 404).
  * T3 mapper units, exact strings (paper §5 table).
  * T4 pins: page render calls none of the five per-leaf fetchers and fetchMystiqueSnapshot once (9 requests per
- *    render); fetchers + result types kept; no timer / magneto-refresh hook; locked prices (lib/eurh.mjs) and
- *    /api/near-limit untouched; titles v1.14; package 0.12.0. Named FAILs, never a crash.
+ *    render); v1.15: the five fetchers removed, result types + /api/near-limit direct reads kept; no timer / magneto-refresh hook; locked prices (lib/eurh.mjs) and
+ *    /api/near-limit untouched; titles v1.15; package 0.12.0. Named FAILs, never a crash.
  */
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -104,7 +105,22 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-// T1 parity with the REAL per-leaf fetchers, T2 one request
+// v1.15 GEN=1 (run ONCE on main b13183b, before the deletion): record the REAL per-leaf fetchers' results → frozen golden
+const GOLD_PATH = "scripts/fixtures/mystique-singles.json";
+if (process.env.GEN === "1") {
+  const cases = {};
+  for (const id of IDS) { cases[id] = {}; for (const k of Object.values(KEY)) { cur = SC[id]; cases[id][k] = await M[FN[k]](); } }
+  fs.mkdirSync(path.join(root, "scripts/fixtures"), { recursive: true });
+  fs.writeFileSync(path.join(root, GOLD_PATH), JSON.stringify({ _source: "magneto-web b13183b real fetchMystique{Power,Voltage,Current,Frequency,Energy}() (GEN=1, v1.15)", cases }, null, 1) + "\n");
+  console.log("GEN wrote " + GOLD_PATH); process.exit(0);
+}
+const GOLD_RAW = read(GOLD_PATH);
+let GOLD = { cases: {} };
+try { GOLD = JSON.parse(GOLD_RAW); } catch { assert(false, `T1 ${GOLD_PATH} missing / not JSON`); }
+eq(sha(GOLD_RAW), "2f3ba545b484f55dd5feefcb3ec2ddf6992b904054ae4d0384e5e13047d698a9", "T1 frozen singles golden byte-identical to the b13183b recording");
+const gold = (id, k) => (GOLD.cases && GOLD.cases[id] ? GOLD.cases[id][k] : undefined);
+
+// T1 parity with the FROZEN per-leaf results (recorded from the real fetchers on b13183b), T2 one request
 const noGrace = (r) => (r && typeof r.error === "string" ? { ...r, error: r.error.replace(/ \(grace \d+ s\)$/, "") } : r);
 for (const id of IDS) {
   cur = SC[id];
@@ -113,21 +129,19 @@ for (const id of IDS) {
   try { snap = M && (await M.fetchMystiqueSnapshot()); } catch (e) { assert(false, `${id} snapshot run failed: ${e && e.message}`); }
   eq(JSON.stringify(calls), JSON.stringify(["/telemetry/mystique/snapshot"]), `T2 ${id} exactly 1 request (the snapshot)`);
   for (const k of Object.values(KEY)) {
-    let single = null;
-    calls = [];
-    try { single = M && (await M[FN[k]]()); } catch (e) { assert(false, `${id} ${FN[k]} failed: ${e && e.message}`); }
+    const single = gold(id, k) ?? null;
     const want = V1.has(id) ? noGrace(single) : single;
-    eq(JSON.stringify(snap && snap[k]), JSON.stringify(want), `T1 ${id} ${k} === ${FN[k]}()${V1.has(id) ? " minus (grace G s)" : ""}`);
+    eq(JSON.stringify(snap && snap[k]), JSON.stringify(want), `T1 ${id} ${k} === golden ${FN[k]}()${V1.has(id) ? " minus (grace G s)" : ""}`);
     if (V1.has(id) && single && /mqtt link down/.test(single.error || "")) {
       assert(/ \(grace 15 s\)$/.test(single.error) && snap && snap[k] && snap[k].error === single.error.replace(" (grace 15 s)", ""), `T1 ${id} ${k} V1 is the only change`);
     }
   }
 }
-// sanity: the states really are what their names say (per-leaf fetcher texts today)
-cur = SC.M01; const p1 = await M.fetchMystiquePower();
+// sanity: the golden states really are what their names say (per-leaf fetcher texts on b13183b)
+const p1 = gold("M01", "power");
 eq(JSON.stringify(p1), JSON.stringify({ ok: true, power_w: 2410.5 }), "T1 sanity M01 decimal power 2410.5");
-cur = SC.M05; eq((await M.fetchMystiqueVoltage()).error, "no voltage_v yet (FastAPI 503)", "T1 sanity M05 503 text");
-cur = SC.M07; eq((await M.fetchMystiqueEnergy()).error, "energy_wh stale: mqtt link down 40 s (grace 15 s)", "T1 sanity M07 link 504 text");
+eq((gold("M05", "voltage") || {}).error, "no voltage_v yet (FastAPI 503)", "T1 sanity M05 503 text");
+eq((gold("M07", "energy") || {}).error, "energy_wh stale: mqtt link down 40 s (grace 15 s)", "T1 sanity M07 link 504 text");
 const SN = async (k) => { try { return ((typeof M.fetchMystiqueSnapshot === "function" ? await M.fetchMystiqueSnapshot() : null) || {})[k] || {}; } catch { return {}; } };
 cur = SC.M07; eq((await SN("energy")).error, "energy_wh stale: mqtt link down 40 s", "T1 V1 M07 snapshot link text");
 cur = SC.M02; eq(JSON.stringify(await SN("power")), JSON.stringify({ ok: false, stale: true, error: "power_w stale: last update 20 s ago (ttl 12 s)" }), "T1 M02 stale power");
@@ -165,7 +179,7 @@ eq(S.mapMystiqueSnapshot({ thrown: new Error("MAGNETO_API_TOKEN is not set") }).
 const page = read("app/page.tsx");
 const pa = page.slice(page.indexOf("await Promise.all(["), page.indexOf("]);", page.indexOf("await Promise.all([")));
 for (const k of Object.keys(FN)) {
-  if (k !== "power") assert(!new RegExp(`\\b${FN[k]}\\b`).test(page), `T4 page never names ${FN[k]}`);
+  assert(!new RegExp(`\\b${FN[k]}\\b`).test(page), `T4 page never names ${FN[k]} (v1.15: not even as a type)`);
   assert(!new RegExp(`\\b${FN[k]}\\(`).test(page), `T4 page never calls ${FN[k]}()`);
   assert(pa.includes(`mystique.then((m) => m.${k})`), `T4 ${k} card reads the shared Mystique snapshot`);
 }
@@ -173,14 +187,18 @@ eq((page.match(/fetchMystiqueSnapshot\(\)/g) || []).length, 1, "T4 exactly one M
 const net = new Set(pa.split("\n").map((l) => (l.match(/(fetch\w+)\(/) || [])[1]).filter(Boolean));
 eq(net.size + 2, 9, "T4 9 requests per render (7 fetchers + 2 snapshots)");
 const mag = read("lib/magneto.ts");
-for (const f of Object.values(FN)) assert(new RegExp(`export async function ${f}\\(`).test(mag), `T4 ${f} kept (uncalled; removal is a later slice)`);
+for (const f of Object.values(FN)) assert(!new RegExp(`\\b${f}\\b`).test(mag), `T4 ${f} removed from lib/magneto.ts (v1.15)`);
+for (const t of ["PowerResult", "VoltageResult", "CurrentResult", "FrequencyResult", "EnergyResult"]) assert(new RegExp(`export type ${t} =`).test(mag), `T4 ${t} kept (MystiqueSnapshotResults)`);
+assert(/import type \{[^}]*\bPowerResult\b/.test(page) || /\btype PowerResult\b/.test(page), "T4 page types the power card with PowerResult");
+const nl = mag.slice(mag.indexOf("export async function fetchNearLimitInput"), mag.indexOf("\n}\n", mag.indexOf("export async function fetchNearLimitInput")));
+assert(['"/telemetry/mystique/power"', '"/telemetry/mystique/voltage"', '"/telemetry/mystique/current"'].every((r) => nl.includes(`bearerFetch(${r})`)), "T4 /api/near-limit direct reads kept (Q3)");
 const fm = mag.slice(mag.indexOf("export async function fetchMystiqueSnapshot"), mag.indexOf("\n}\n", mag.indexOf("export async function fetchMystiqueSnapshot")));
 assert(fm.includes("MYSTIQUE_SNAPSHOT_PATH") && !/telemetry\/mystique\/(power|voltage|current|frequency|energy)"/.test(fm), "T4 no fallback to a single route");
 assert(!/setInterval|setTimeout|magneto-refresh|addEventListener/.test(read("lib/mystique-snapshot.mjs") + fm), "T4 no timer / magneto-refresh in the Mystique snapshot path");
 assert(!/mystique/i.test(read("app/auto-refresh.tsx")), "T4 auto-refresh untouched");
 eq(sha(read("lib/eurh.mjs")), "ae1651f7fb0f9fcab9e3db7d9c26cd0189885b10fe9479289cef8d674e9c269b", "T4 locked prices lib/eurh.mjs byte-identical to main 016b672");
 assert(read("app/api/near-limit/route.ts").includes("fetchNearLimitInput") && !/MystiqueSnapshot/.test(read("app/api/near-limit/route.ts")), "T4 /api/near-limit unchanged (Q2)");
-assert(page.includes('title: "Magneto — v1.14"') && page.includes("Magneto — v1.14") && page.includes("web v1.14)"), "T4 titles v1.14");
+assert(page.includes('title: "Magneto — v1.15"') && page.includes("Magneto — v1.15") && page.includes("web v1.15)"), "T4 titles v1.15");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-mystique-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

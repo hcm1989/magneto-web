@@ -1,0 +1,340 @@
+{
+ "_source": "magneto-web b13183b real fetchMystique{Power,Voltage,Current,Frequency,Energy}() (GEN=1, v1.15)",
+ "cases": {
+  "M01": {
+   "power": {
+    "ok": true,
+    "power_w": 2410.5
+   },
+   "voltage": {
+    "ok": true,
+    "voltage_v": 231.4
+   },
+   "current": {
+    "ok": true,
+    "current_a": 10.1
+   },
+   "frequency": {
+    "ok": true,
+    "frequency_hz": 50.01
+   },
+   "energy": {
+    "ok": true,
+    "energy_kwh": 1234.567,
+    "energy_wh": 1234567
+   }
+  },
+  "M02": {
+   "power": {
+    "ok": false,
+    "stale": true,
+    "error": "power_w stale: last update 20 s ago (ttl 12 s)"
+   },
+   "voltage": {
+    "ok": true,
+    "voltage_v": 231.4
+   },
+   "current": {
+    "ok": true,
+    "current_a": 10.1
+   },
+   "frequency": {
+    "ok": true,
+    "frequency_hz": 50.01
+   },
+   "energy": {
+    "ok": true,
+    "energy_kwh": 1234.567,
+    "energy_wh": 1234567
+   }
+  },
+  "M03": {
+   "power": {
+    "ok": false,
+    "stale": true,
+    "error": "power_w stale: restored, last update 90 s ago"
+   },
+   "voltage": {
+    "ok": false,
+    "stale": true,
+    "error": "voltage_v stale: restored, last update 90 s ago"
+   },
+   "current": {
+    "ok": false,
+    "stale": true,
+    "error": "current_a stale: restored, last update 90 s ago"
+   },
+   "frequency": {
+    "ok": false,
+    "stale": true,
+    "error": "frequency_hz stale: restored, last update 90 s ago"
+   },
+   "energy": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: restored, last update 90 s ago"
+   }
+  },
+  "M04": {
+   "power": {
+    "ok": false,
+    "stale": true,
+    "error": "power_w stale: retained value, age unknown (ttl 30 s)"
+   },
+   "voltage": {
+    "ok": false,
+    "stale": true,
+    "error": "voltage_v stale: retained value, age unknown (ttl 30 s)"
+   },
+   "current": {
+    "ok": true,
+    "current_a": 10.1
+   },
+   "frequency": {
+    "ok": false,
+    "stale": true,
+    "error": "frequency_hz stale: retained value, age unknown (ttl 30 s)"
+   },
+   "energy": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: retained value, age unknown (ttl 30 s)"
+   }
+  },
+  "M05": {
+   "power": {
+    "ok": false,
+    "error": "no power_w yet (FastAPI 503)"
+   },
+   "voltage": {
+    "ok": false,
+    "error": "no voltage_v yet (FastAPI 503)"
+   },
+   "current": {
+    "ok": false,
+    "error": "no current_a yet (FastAPI 503)"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "no frequency_hz yet (FastAPI 503)"
+   },
+   "energy": {
+    "ok": false,
+    "error": "no energy_wh yet (FastAPI 503)"
+   }
+  },
+  "M06": {
+   "power": {
+    "ok": false,
+    "stale": true,
+    "error": "power_w stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "voltage": {
+    "ok": false,
+    "stale": true,
+    "error": "voltage_v stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "current": {
+    "ok": false,
+    "stale": true,
+    "error": "current_a stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "no frequency_hz yet (FastAPI 503)"
+   },
+   "energy": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: mqtt link down 40 s (grace 15 s)"
+   }
+  },
+  "M07": {
+   "power": {
+    "ok": false,
+    "stale": true,
+    "error": "power_w stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "voltage": {
+    "ok": false,
+    "stale": true,
+    "error": "voltage_v stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "current": {
+    "ok": false,
+    "stale": true,
+    "error": "current_a stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "frequency": {
+    "ok": false,
+    "stale": true,
+    "error": "frequency_hz stale: mqtt link down 40 s (grace 15 s)"
+   },
+   "energy": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: mqtt link down 40 s (grace 15 s)"
+   }
+  },
+  "M08": {
+   "power": {
+    "ok": true,
+    "power_w": 2410.5
+   },
+   "voltage": {
+    "ok": false,
+    "error": "no voltage_v yet (FastAPI 503)"
+   },
+   "current": {
+    "ok": true,
+    "current_a": 10.1
+   },
+   "frequency": {
+    "ok": true,
+    "frequency_hz": 50.01
+   },
+   "energy": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale: last update 45 s ago (ttl 30 s)"
+   }
+  },
+  "M09": {
+   "power": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "voltage": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "current": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "energy": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   }
+  },
+  "M10": {
+   "power": {
+    "ok": false,
+    "error": "power HTTP 500"
+   },
+   "voltage": {
+    "ok": false,
+    "error": "mystique voltage HTTP 500"
+   },
+   "current": {
+    "ok": false,
+    "error": "mystique current HTTP 500"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "mystique frequency HTTP 500"
+   },
+   "energy": {
+    "ok": false,
+    "error": "mystique energy HTTP 500"
+   }
+  },
+  "M11": {
+   "power": {
+    "ok": false,
+    "error": "power HTTP 404"
+   },
+   "voltage": {
+    "ok": false,
+    "error": "mystique voltage HTTP 404"
+   },
+   "current": {
+    "ok": false,
+    "error": "mystique current HTTP 404"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "mystique frequency HTTP 404"
+   },
+   "energy": {
+    "ok": false,
+    "error": "mystique energy HTTP 404"
+   }
+  },
+  "M12": {
+   "power": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "voltage": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "current": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "energy": {
+    "ok": false,
+    "error": "fetch failed"
+   }
+  },
+  "M13": {
+   "power": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "voltage": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "current": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "frequency": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "energy": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   }
+  },
+  "M14": {
+   "power": {
+    "ok": false,
+    "stale": true,
+    "error": "power_w stale (HTTP 504)"
+   },
+   "voltage": {
+    "ok": false,
+    "stale": true,
+    "error": "voltage_v stale (HTTP 504)"
+   },
+   "current": {
+    "ok": false,
+    "stale": true,
+    "error": "current_a stale (HTTP 504)"
+   },
+   "frequency": {
+    "ok": false,
+    "stale": true,
+    "error": "frequency_hz stale (HTTP 504)"
+   },
+   "energy": {
+    "ok": false,
+    "stale": true,
+    "error": "energy_wh stale (HTTP 504)"
+   }
+  }
+ }
+}
