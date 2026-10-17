@@ -132,7 +132,7 @@ function checkStrip(name, html, model) {
   const items = [...html.matchAll(/<div[^>]*role="listitem"[^>]*>/g)].map((m) => attrs(m[0]));
   eq(items.length, model.bars.length, `${name}: one listitem per bar`);
   items.forEach((a, i) => {
-    assert(a.title && !("aria-label" in a), `${name} bar ${i}: title only, no aria-label (v1.09)`);
+    assert(a.title && !("aria-label" in a), `${name} bar ${i}: title only, no aria-label (v1.11)`);
     eq(a.title, model.bars[i].tooltip, `${name} bar ${i}: name (title) === model tooltip`);
     eq(a["data-state"], model.bars[i].state, `${name} bar ${i}: data-state`);
     assert(!("aria-hidden" in a), `${name} bar ${i}: not aria-hidden`);
@@ -170,7 +170,7 @@ assert(!/data from \{energyToday/.test(page), "old 'data from' wording gone");
 assert(/Today \{Number\(energyToday\.today_kwh\)\.toFixed\(1\)\} kWh/.test(page), "Today value text unchanged");
 
 // ---------- titles, packages, timers ----------
-assert(page.includes('title: "Magneto — v1.09"') && page.includes("Magneto — v1.09") && page.includes("web v1.09)"), "titles v1.09");
+assert(page.includes('title: "Magneto — v1.11"') && page.includes("Magneto — v1.11") && page.includes("web v1.11)"), "titles v1.11");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
 eq(D.DAYS_POLL_MS, 300000, "days 5 min chain unchanged");
 const hs = strip(read("app/energy-hours-strip.tsx"));

@@ -872,3 +872,12 @@ Each bar on the hourly and weekly energy strips had both `title` and `aria-label
 - Visible text, every tooltip, the group label and its description are byte-identical to main 6a22a91 (golden `scripts/fixtures/bar-sr-golden.json`).
 - Checked in CI by `scripts/check-bar-sr.mjs`.
 - Merging waits for Helder's re-listen: one answer per app (once / twice / silent).
+
+## v1.11 — Sentinel cards read one snapshot request
+
+The 12 s render now reads Sabretooth status and the 24 Sentinel cards from one request, `GET /telemetry/sabretooth/sentinel/snapshot` (magneto-api 0.103.0), instead of 25. That makes 13 requests per render instead of 37. Every card shows the same text and colour as before, and so do the mission strip and the fault ticker.
+
+- A `null` reading listed in `link_down` → `L HTTP 504`. A `null` not listed (never seen) → `no sentinel L yet (FastAPI 503)`.
+- A failure of the whole request (401, 404, 5xx, proxy 504, bad JSON, network) → every card shows what its own route would have shown. There is no per-leaf fallback, also on 404.
+- The 25 per-leaf fetchers stay exported, but the render no longer calls them. DHT and `/inputs` are unchanged. No new timer and no `magneto-refresh` hook.
+- Mapper: `lib/snapshot.mjs`. Checked by `scripts/check-snapshot.mjs`, against a golden recorded on 5be873d's 25 per-leaf fetchers.

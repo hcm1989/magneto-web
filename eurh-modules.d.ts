@@ -4,3 +4,13 @@ declare module "@/lib/eurh.mjs" {
   export function powerEurPerHourTooltip(): string;
   export function formatPowerEurPerHour(power_w: number): string | null;
 }
+
+/** v1.11: Sentinel snapshot mapper (lib/snapshot.mjs). */
+declare module "@/lib/snapshot.mjs" {
+  export const SNAPSHOT_PATH: string;
+  export const SNAPSHOT_LEAVES: [string, string][];
+  export function failText(label: string, e: unknown): string;
+  export function mapSnapshot(
+    r: { code: number; body?: unknown } | { thrown: unknown },
+  ): { status: unknown; leaves: Record<string, unknown> };
+}

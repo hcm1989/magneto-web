@@ -10,6 +10,7 @@ export {
   powerEurPerHourTooltip,
 } from "@/lib/eurh.mjs";
 import { NEAR_WINDOW_S } from "@/lib/nearlimit.mjs";
+import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs";
 
 export type HealthResult =
   | {
@@ -1592,6 +1593,35 @@ export async function fetchSentinelInputs(): Promise<SentinelInputsResult> {
     return { ok: false, error: "inputs unavailable" };
   }
 }
+
+/**
+ * v1.11: the 12 s render's Sabretooth status + 24 Sentinel cards from ONE
+ * GET /telemetry/sabretooth/sentinel/snapshot (magneto-api 0.103.0), mapped by lib/snapshot.mjs onto
+ * exactly the 25 results the per-leaf fetchers above give. No fallback to the per-leaf routes.
+ * Called only from the render's Promise.all (app/page.tsx): no timer and no refresh-event hook of its own.
+ */
+export type SentinelSnapshotResults = {
+  status: SabretoothStatusResult;
+  leaves: {
+    door: SentinelDoorResult; manual: SentinelManualResult; auto: SentinelAutoResult; "cmd-230v": SentinelCmd230vResult;
+    d1: SentinelD1Result; d2: SentinelD2Result; d3: SentinelD3Result; d4: SentinelD4Result; d5: SentinelD5Result;
+    d6: SentinelD6Result; d7: SentinelD7Result; d8: SentinelD8Result; d9: SentinelD9Result; kb: SentinelKbResult;
+    k1: SentinelK1Result; k2: SentinelK2Result; k3: SentinelK3Result; k4: SentinelK4Result; k5: SentinelK5Result;
+    k6: SentinelK6Result; k7: SentinelK7Result; k8: SentinelK8Result; k9: SentinelK9Result; id1: SentinelId1Result;
+  };
+};
+
+export async function fetchSentinelSnapshot(): Promise<SentinelSnapshotResults> {
+  try {
+    const res = await bearerFetch(SNAPSHOT_PATH);
+    const body = res.status === 200 ? await res.json() : undefined;
+    return mapSnapshot({ code: res.status, body }) as SentinelSnapshotResults;
+  } catch (e) {
+    return mapSnapshot({ thrown: e }) as SentinelSnapshotResults;
+  }
+}
+
+export const SENTINEL_SNAPSHOT_LEAVES = SNAPSHOT_LEAVES;
 
 /** v0.99: read-only load-shed DRY-RUN snapshot (GET /loadshed/dryrun). Never a write. */
 export type LoadshedDryrunResult =

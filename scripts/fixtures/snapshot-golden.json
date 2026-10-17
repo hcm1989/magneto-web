@@ -1,0 +1,1229 @@
+{
+ "_source": "magneto-web 5be873d GEN=1 (25 per-leaf fetchers)",
+ "cases": {
+  "S01": {
+   "status": {
+    "ok": true,
+    "status": "online"
+   },
+   "door": {
+    "ok": true,
+    "door": "CLOSED"
+   },
+   "manual": {
+    "ok": true,
+    "manual": "ON"
+   },
+   "auto": {
+    "ok": true,
+    "auto": "OFF"
+   },
+   "cmd-230v": {
+    "ok": true,
+    "cmd_230v": "OFF"
+   },
+   "d1": {
+    "ok": true,
+    "d1": "OFF"
+   },
+   "d2": {
+    "ok": true,
+    "d2": "OFF"
+   },
+   "d3": {
+    "ok": true,
+    "d3": "OFF"
+   },
+   "d4": {
+    "ok": true,
+    "d4": "OFF"
+   },
+   "d5": {
+    "ok": true,
+    "d5": "OFF"
+   },
+   "d6": {
+    "ok": true,
+    "d6": "OFF"
+   },
+   "d7": {
+    "ok": true,
+    "d7": "OFF"
+   },
+   "d8": {
+    "ok": true,
+    "d8": "OFF"
+   },
+   "d9": {
+    "ok": true,
+    "d9": "OFF"
+   },
+   "kb": {
+    "ok": true,
+    "kb": "OFF"
+   },
+   "k1": {
+    "ok": true,
+    "k1": "ON"
+   },
+   "k2": {
+    "ok": true,
+    "k2": "OFF"
+   },
+   "k3": {
+    "ok": true,
+    "k3": "OFF"
+   },
+   "k4": {
+    "ok": true,
+    "k4": "OFF"
+   },
+   "k5": {
+    "ok": true,
+    "k5": "OFF"
+   },
+   "k6": {
+    "ok": true,
+    "k6": "OFF"
+   },
+   "k7": {
+    "ok": true,
+    "k7": "ON"
+   },
+   "k8": {
+    "ok": true,
+    "k8": "OFF"
+   },
+   "k9": {
+    "ok": true,
+    "k9": "OFF"
+   },
+   "id1": {
+    "ok": true,
+    "id1": "OFF"
+   }
+  },
+  "S02": {
+   "status": {
+    "ok": true,
+    "status": "offline"
+   },
+   "door": {
+    "ok": true,
+    "door": "CLOSED"
+   },
+   "manual": {
+    "ok": true,
+    "manual": "ON"
+   },
+   "auto": {
+    "ok": true,
+    "auto": "OFF"
+   },
+   "cmd-230v": {
+    "ok": true,
+    "cmd_230v": "OFF"
+   },
+   "d1": {
+    "ok": true,
+    "d1": "OFF"
+   },
+   "d2": {
+    "ok": true,
+    "d2": "OFF"
+   },
+   "d3": {
+    "ok": true,
+    "d3": "OFF"
+   },
+   "d4": {
+    "ok": true,
+    "d4": "OFF"
+   },
+   "d5": {
+    "ok": true,
+    "d5": "OFF"
+   },
+   "d6": {
+    "ok": true,
+    "d6": "OFF"
+   },
+   "d7": {
+    "ok": true,
+    "d7": "OFF"
+   },
+   "d8": {
+    "ok": true,
+    "d8": "OFF"
+   },
+   "d9": {
+    "ok": true,
+    "d9": "OFF"
+   },
+   "kb": {
+    "ok": true,
+    "kb": "OFF"
+   },
+   "k1": {
+    "ok": true,
+    "k1": "ON"
+   },
+   "k2": {
+    "ok": true,
+    "k2": "OFF"
+   },
+   "k3": {
+    "ok": true,
+    "k3": "OFF"
+   },
+   "k4": {
+    "ok": true,
+    "k4": "OFF"
+   },
+   "k5": {
+    "ok": true,
+    "k5": "OFF"
+   },
+   "k6": {
+    "ok": true,
+    "k6": "OFF"
+   },
+   "k7": {
+    "ok": true,
+    "k7": "ON"
+   },
+   "k8": {
+    "ok": true,
+    "k8": "OFF"
+   },
+   "k9": {
+    "ok": true,
+    "k9": "OFF"
+   },
+   "id1": {
+    "ok": true,
+    "id1": "OFF"
+   }
+  },
+  "S03": {
+   "status": {
+    "ok": false,
+    "error": "no sabretooth status yet (FastAPI 503)"
+   },
+   "door": {
+    "ok": false,
+    "error": "no sentinel door yet (FastAPI 503)"
+   },
+   "manual": {
+    "ok": false,
+    "error": "no sentinel manual yet (FastAPI 503)"
+   },
+   "auto": {
+    "ok": false,
+    "error": "no sentinel auto yet (FastAPI 503)"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "no sentinel cmd-230v yet (FastAPI 503)"
+   },
+   "d1": {
+    "ok": false,
+    "error": "no sentinel d1 yet (FastAPI 503)"
+   },
+   "d2": {
+    "ok": false,
+    "error": "no sentinel d2 yet (FastAPI 503)"
+   },
+   "d3": {
+    "ok": false,
+    "error": "no sentinel d3 yet (FastAPI 503)"
+   },
+   "d4": {
+    "ok": false,
+    "error": "no sentinel d4 yet (FastAPI 503)"
+   },
+   "d5": {
+    "ok": false,
+    "error": "no sentinel d5 yet (FastAPI 503)"
+   },
+   "d6": {
+    "ok": false,
+    "error": "no sentinel d6 yet (FastAPI 503)"
+   },
+   "d7": {
+    "ok": false,
+    "error": "no sentinel d7 yet (FastAPI 503)"
+   },
+   "d8": {
+    "ok": false,
+    "error": "no sentinel d8 yet (FastAPI 503)"
+   },
+   "d9": {
+    "ok": false,
+    "error": "no sentinel d9 yet (FastAPI 503)"
+   },
+   "kb": {
+    "ok": false,
+    "error": "no sentinel kb yet (FastAPI 503)"
+   },
+   "k1": {
+    "ok": false,
+    "error": "no sentinel k1 yet (FastAPI 503)"
+   },
+   "k2": {
+    "ok": false,
+    "error": "no sentinel k2 yet (FastAPI 503)"
+   },
+   "k3": {
+    "ok": false,
+    "error": "no sentinel k3 yet (FastAPI 503)"
+   },
+   "k4": {
+    "ok": false,
+    "error": "no sentinel k4 yet (FastAPI 503)"
+   },
+   "k5": {
+    "ok": false,
+    "error": "no sentinel k5 yet (FastAPI 503)"
+   },
+   "k6": {
+    "ok": false,
+    "error": "no sentinel k6 yet (FastAPI 503)"
+   },
+   "k7": {
+    "ok": false,
+    "error": "no sentinel k7 yet (FastAPI 503)"
+   },
+   "k8": {
+    "ok": false,
+    "error": "no sentinel k8 yet (FastAPI 503)"
+   },
+   "k9": {
+    "ok": false,
+    "error": "no sentinel k9 yet (FastAPI 503)"
+   },
+   "id1": {
+    "ok": false,
+    "error": "no sentinel id1 yet (FastAPI 503)"
+   }
+  },
+  "S04": {
+   "status": {
+    "ok": false,
+    "error": "status HTTP 504"
+   },
+   "door": {
+    "ok": false,
+    "error": "door HTTP 504"
+   },
+   "manual": {
+    "ok": false,
+    "error": "manual HTTP 504"
+   },
+   "auto": {
+    "ok": false,
+    "error": "auto HTTP 504"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "cmd-230v HTTP 504"
+   },
+   "d1": {
+    "ok": false,
+    "error": "d1 HTTP 504"
+   },
+   "d2": {
+    "ok": false,
+    "error": "d2 HTTP 504"
+   },
+   "d3": {
+    "ok": false,
+    "error": "d3 HTTP 504"
+   },
+   "d4": {
+    "ok": false,
+    "error": "d4 HTTP 504"
+   },
+   "d5": {
+    "ok": false,
+    "error": "d5 HTTP 504"
+   },
+   "d6": {
+    "ok": false,
+    "error": "d6 HTTP 504"
+   },
+   "d7": {
+    "ok": false,
+    "error": "d7 HTTP 504"
+   },
+   "d8": {
+    "ok": false,
+    "error": "d8 HTTP 504"
+   },
+   "d9": {
+    "ok": false,
+    "error": "d9 HTTP 504"
+   },
+   "kb": {
+    "ok": false,
+    "error": "kb HTTP 504"
+   },
+   "k1": {
+    "ok": false,
+    "error": "k1 HTTP 504"
+   },
+   "k2": {
+    "ok": false,
+    "error": "k2 HTTP 504"
+   },
+   "k3": {
+    "ok": false,
+    "error": "k3 HTTP 504"
+   },
+   "k4": {
+    "ok": false,
+    "error": "k4 HTTP 504"
+   },
+   "k5": {
+    "ok": false,
+    "error": "k5 HTTP 504"
+   },
+   "k6": {
+    "ok": false,
+    "error": "k6 HTTP 504"
+   },
+   "k7": {
+    "ok": false,
+    "error": "k7 HTTP 504"
+   },
+   "k8": {
+    "ok": false,
+    "error": "k8 HTTP 504"
+   },
+   "k9": {
+    "ok": false,
+    "error": "k9 HTTP 504"
+   },
+   "id1": {
+    "ok": false,
+    "error": "id1 HTTP 504"
+   }
+  },
+  "S05": {
+   "status": {
+    "ok": false,
+    "error": "status HTTP 504"
+   },
+   "door": {
+    "ok": false,
+    "error": "door HTTP 504"
+   },
+   "manual": {
+    "ok": false,
+    "error": "manual HTTP 504"
+   },
+   "auto": {
+    "ok": false,
+    "error": "auto HTTP 504"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "cmd-230v HTTP 504"
+   },
+   "d1": {
+    "ok": false,
+    "error": "d1 HTTP 504"
+   },
+   "d2": {
+    "ok": false,
+    "error": "d2 HTTP 504"
+   },
+   "d3": {
+    "ok": false,
+    "error": "d3 HTTP 504"
+   },
+   "d4": {
+    "ok": false,
+    "error": "d4 HTTP 504"
+   },
+   "d5": {
+    "ok": false,
+    "error": "d5 HTTP 504"
+   },
+   "d6": {
+    "ok": false,
+    "error": "d6 HTTP 504"
+   },
+   "d7": {
+    "ok": false,
+    "error": "d7 HTTP 504"
+   },
+   "d8": {
+    "ok": false,
+    "error": "d8 HTTP 504"
+   },
+   "d9": {
+    "ok": false,
+    "error": "d9 HTTP 504"
+   },
+   "kb": {
+    "ok": false,
+    "error": "no sentinel kb yet (FastAPI 503)"
+   },
+   "k1": {
+    "ok": false,
+    "error": "k1 HTTP 504"
+   },
+   "k2": {
+    "ok": false,
+    "error": "k2 HTTP 504"
+   },
+   "k3": {
+    "ok": false,
+    "error": "k3 HTTP 504"
+   },
+   "k4": {
+    "ok": false,
+    "error": "k4 HTTP 504"
+   },
+   "k5": {
+    "ok": false,
+    "error": "k5 HTTP 504"
+   },
+   "k6": {
+    "ok": false,
+    "error": "k6 HTTP 504"
+   },
+   "k7": {
+    "ok": false,
+    "error": "k7 HTTP 504"
+   },
+   "k8": {
+    "ok": false,
+    "error": "k8 HTTP 504"
+   },
+   "k9": {
+    "ok": false,
+    "error": "k9 HTTP 504"
+   },
+   "id1": {
+    "ok": false,
+    "error": "id1 HTTP 504"
+   }
+  },
+  "S06": {
+   "status": {
+    "ok": true,
+    "status": "online"
+   },
+   "door": {
+    "ok": true,
+    "door": "OPEN"
+   },
+   "manual": {
+    "ok": true,
+    "manual": "ON"
+   },
+   "auto": {
+    "ok": true,
+    "auto": "ON"
+   },
+   "cmd-230v": {
+    "ok": true,
+    "cmd_230v": "OFF"
+   },
+   "d1": {
+    "ok": true,
+    "d1": "OFF"
+   },
+   "d2": {
+    "ok": true,
+    "d2": "OFF"
+   },
+   "d3": {
+    "ok": true,
+    "d3": "OFF"
+   },
+   "d4": {
+    "ok": true,
+    "d4": "ON"
+   },
+   "d5": {
+    "ok": true,
+    "d5": "OFF"
+   },
+   "d6": {
+    "ok": true,
+    "d6": "OFF"
+   },
+   "d7": {
+    "ok": true,
+    "d7": "OFF"
+   },
+   "d8": {
+    "ok": true,
+    "d8": "OFF"
+   },
+   "d9": {
+    "ok": true,
+    "d9": "OFF"
+   },
+   "kb": {
+    "ok": true,
+    "kb": "OFF"
+   },
+   "k1": {
+    "ok": true,
+    "k1": "ON"
+   },
+   "k2": {
+    "ok": true,
+    "k2": "OFF"
+   },
+   "k3": {
+    "ok": true,
+    "k3": "ON"
+   },
+   "k4": {
+    "ok": true,
+    "k4": "OFF"
+   },
+   "k5": {
+    "ok": true,
+    "k5": "OFF"
+   },
+   "k6": {
+    "ok": true,
+    "k6": "OFF"
+   },
+   "k7": {
+    "ok": true,
+    "k7": "ON"
+   },
+   "k8": {
+    "ok": true,
+    "k8": "OFF"
+   },
+   "k9": {
+    "ok": true,
+    "k9": "OFF"
+   },
+   "id1": {
+    "ok": true,
+    "id1": "OFF"
+   }
+  },
+  "S07": {
+   "status": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "door": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "manual": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "auto": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d1": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d2": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d3": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d4": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d5": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d6": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d7": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d8": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "d9": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "kb": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k1": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k2": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k3": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k4": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k5": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k6": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k7": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k8": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "k9": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   },
+   "id1": {
+    "ok": false,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   }
+  },
+  "S08": {
+   "status": {
+    "ok": false,
+    "error": "status HTTP 504"
+   },
+   "door": {
+    "ok": false,
+    "error": "door HTTP 504"
+   },
+   "manual": {
+    "ok": false,
+    "error": "manual HTTP 504"
+   },
+   "auto": {
+    "ok": false,
+    "error": "auto HTTP 504"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "cmd-230v HTTP 504"
+   },
+   "d1": {
+    "ok": false,
+    "error": "d1 HTTP 504"
+   },
+   "d2": {
+    "ok": false,
+    "error": "d2 HTTP 504"
+   },
+   "d3": {
+    "ok": false,
+    "error": "d3 HTTP 504"
+   },
+   "d4": {
+    "ok": false,
+    "error": "d4 HTTP 504"
+   },
+   "d5": {
+    "ok": false,
+    "error": "d5 HTTP 504"
+   },
+   "d6": {
+    "ok": false,
+    "error": "d6 HTTP 504"
+   },
+   "d7": {
+    "ok": false,
+    "error": "d7 HTTP 504"
+   },
+   "d8": {
+    "ok": false,
+    "error": "d8 HTTP 504"
+   },
+   "d9": {
+    "ok": false,
+    "error": "d9 HTTP 504"
+   },
+   "kb": {
+    "ok": false,
+    "error": "kb HTTP 504"
+   },
+   "k1": {
+    "ok": false,
+    "error": "k1 HTTP 504"
+   },
+   "k2": {
+    "ok": false,
+    "error": "k2 HTTP 504"
+   },
+   "k3": {
+    "ok": false,
+    "error": "k3 HTTP 504"
+   },
+   "k4": {
+    "ok": false,
+    "error": "k4 HTTP 504"
+   },
+   "k5": {
+    "ok": false,
+    "error": "k5 HTTP 504"
+   },
+   "k6": {
+    "ok": false,
+    "error": "k6 HTTP 504"
+   },
+   "k7": {
+    "ok": false,
+    "error": "k7 HTTP 504"
+   },
+   "k8": {
+    "ok": false,
+    "error": "k8 HTTP 504"
+   },
+   "k9": {
+    "ok": false,
+    "error": "k9 HTTP 504"
+   },
+   "id1": {
+    "ok": false,
+    "error": "id1 HTTP 504"
+   }
+  },
+  "S09": {
+   "status": {
+    "ok": false,
+    "error": "status HTTP 500"
+   },
+   "door": {
+    "ok": false,
+    "error": "door HTTP 500"
+   },
+   "manual": {
+    "ok": false,
+    "error": "manual HTTP 500"
+   },
+   "auto": {
+    "ok": false,
+    "error": "auto HTTP 500"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "cmd-230v HTTP 500"
+   },
+   "d1": {
+    "ok": false,
+    "error": "d1 HTTP 500"
+   },
+   "d2": {
+    "ok": false,
+    "error": "d2 HTTP 500"
+   },
+   "d3": {
+    "ok": false,
+    "error": "d3 HTTP 500"
+   },
+   "d4": {
+    "ok": false,
+    "error": "d4 HTTP 500"
+   },
+   "d5": {
+    "ok": false,
+    "error": "d5 HTTP 500"
+   },
+   "d6": {
+    "ok": false,
+    "error": "d6 HTTP 500"
+   },
+   "d7": {
+    "ok": false,
+    "error": "d7 HTTP 500"
+   },
+   "d8": {
+    "ok": false,
+    "error": "d8 HTTP 500"
+   },
+   "d9": {
+    "ok": false,
+    "error": "d9 HTTP 500"
+   },
+   "kb": {
+    "ok": false,
+    "error": "kb HTTP 500"
+   },
+   "k1": {
+    "ok": false,
+    "error": "k1 HTTP 500"
+   },
+   "k2": {
+    "ok": false,
+    "error": "k2 HTTP 500"
+   },
+   "k3": {
+    "ok": false,
+    "error": "k3 HTTP 500"
+   },
+   "k4": {
+    "ok": false,
+    "error": "k4 HTTP 500"
+   },
+   "k5": {
+    "ok": false,
+    "error": "k5 HTTP 500"
+   },
+   "k6": {
+    "ok": false,
+    "error": "k6 HTTP 500"
+   },
+   "k7": {
+    "ok": false,
+    "error": "k7 HTTP 500"
+   },
+   "k8": {
+    "ok": false,
+    "error": "k8 HTTP 500"
+   },
+   "k9": {
+    "ok": false,
+    "error": "k9 HTTP 500"
+   },
+   "id1": {
+    "ok": false,
+    "error": "id1 HTTP 500"
+   }
+  },
+  "S10": {
+   "status": {
+    "ok": false,
+    "error": "status HTTP 404"
+   },
+   "door": {
+    "ok": false,
+    "error": "door HTTP 404"
+   },
+   "manual": {
+    "ok": false,
+    "error": "manual HTTP 404"
+   },
+   "auto": {
+    "ok": false,
+    "error": "auto HTTP 404"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "cmd-230v HTTP 404"
+   },
+   "d1": {
+    "ok": false,
+    "error": "d1 HTTP 404"
+   },
+   "d2": {
+    "ok": false,
+    "error": "d2 HTTP 404"
+   },
+   "d3": {
+    "ok": false,
+    "error": "d3 HTTP 404"
+   },
+   "d4": {
+    "ok": false,
+    "error": "d4 HTTP 404"
+   },
+   "d5": {
+    "ok": false,
+    "error": "d5 HTTP 404"
+   },
+   "d6": {
+    "ok": false,
+    "error": "d6 HTTP 404"
+   },
+   "d7": {
+    "ok": false,
+    "error": "d7 HTTP 404"
+   },
+   "d8": {
+    "ok": false,
+    "error": "d8 HTTP 404"
+   },
+   "d9": {
+    "ok": false,
+    "error": "d9 HTTP 404"
+   },
+   "kb": {
+    "ok": false,
+    "error": "kb HTTP 404"
+   },
+   "k1": {
+    "ok": false,
+    "error": "k1 HTTP 404"
+   },
+   "k2": {
+    "ok": false,
+    "error": "k2 HTTP 404"
+   },
+   "k3": {
+    "ok": false,
+    "error": "k3 HTTP 404"
+   },
+   "k4": {
+    "ok": false,
+    "error": "k4 HTTP 404"
+   },
+   "k5": {
+    "ok": false,
+    "error": "k5 HTTP 404"
+   },
+   "k6": {
+    "ok": false,
+    "error": "k6 HTTP 404"
+   },
+   "k7": {
+    "ok": false,
+    "error": "k7 HTTP 404"
+   },
+   "k8": {
+    "ok": false,
+    "error": "k8 HTTP 404"
+   },
+   "k9": {
+    "ok": false,
+    "error": "k9 HTTP 404"
+   },
+   "id1": {
+    "ok": false,
+    "error": "id1 HTTP 404"
+   }
+  },
+  "S11": {
+   "status": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "door": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "manual": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "auto": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d1": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d2": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d3": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d4": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d5": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d6": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d7": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d8": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "d9": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "kb": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k1": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k2": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k3": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k4": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k5": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k6": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k7": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k8": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "k9": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   },
+   "id1": {
+    "ok": false,
+    "error": "Unexpected token '<', \"<html>proxy</html>\" is not valid JSON"
+   }
+  },
+  "S12": {
+   "status": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "door": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "manual": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "auto": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "cmd-230v": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d1": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d2": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d3": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d4": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d5": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d6": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d7": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d8": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "d9": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "kb": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k1": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k2": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k3": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k4": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k5": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k6": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k7": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k8": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "k9": {
+    "ok": false,
+    "error": "fetch failed"
+   },
+   "id1": {
+    "ok": false,
+    "error": "fetch failed"
+   }
+  }
+ }
+}
