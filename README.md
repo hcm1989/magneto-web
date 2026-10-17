@@ -888,3 +888,13 @@ The 25 single-route fetchers (`fetchSabretoothStatus` and `fetchSabretoothSentin
 
 - The result types stay, because the snapshot result is built from them. The offline banner (`fetchOfflineStatus`), `/inputs` and the `/api` routes are unchanged.
 - `scripts/fixtures/snapshot-golden.json` is now frozen: there is no GEN mode, and its `_source` and sha256 are pinned. `scripts/check-snapshot.mjs` checks that the 25 functions are gone.
+
+## v1.14 — Mystique cards read one snapshot request
+
+The 12 s render now reads the five Mystique cards (power, voltage, current, frequency, energy) from one request, `GET /telemetry/mystique/snapshot` (magneto-api 0.104.0), instead of five. Requests per render: 9 instead of 13.
+
+- Every card, the Mystique strip light, the fault ticker and the group sum show exactly what the per-leaf fetchers gave. `stale[leaf]` is the route's own 504 text; a `null` leaf in neither list is `no <leaf> yet (FastAPI 503)`.
+- One accepted change (V1): when the API's MQTT link is down past the grace, the text is `<leaf> stale: mqtt link down N s`, without the `(grace G s)` part (the snapshot does not carry the grace).
+- A failure of the whole request (401, 404, 5xx, proxy 504, bad JSON, network) → every card shows what its own route would have shown. There is no per-leaf fallback.
+- `fetchMystiquePower / Voltage / Current / Frequency / Energy` stay exported but the render no longer calls them (removal is a later slice). Power history, energy today / hours / days, peak, bill-check, ingest, the offline banner and `/api/near-limit` are unchanged; the €/h line uses the same `power_w` and the locked prices. No new timer and no `magneto-refresh` hook.
+- Mapper: `lib/mystique-snapshot.mjs`. Checked by `scripts/check-mystique-snapshot.mjs` (live parity with the real per-leaf fetchers, M01–M14).

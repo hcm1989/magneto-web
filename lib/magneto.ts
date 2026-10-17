@@ -11,6 +11,7 @@ export {
 } from "@/lib/eurh.mjs";
 import { NEAR_WINDOW_S } from "@/lib/nearlimit.mjs";
 import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs";
+import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snapshot.mjs";
 
 export type HealthResult =
   | {
@@ -998,6 +999,32 @@ export async function fetchSentinelSnapshot(): Promise<SentinelSnapshotResults> 
 }
 
 export const SENTINEL_SNAPSHOT_LEAVES = SNAPSHOT_LEAVES;
+
+/**
+ * v1.14: the 12 s render's five Mystique cards (power, voltage, current, frequency, energy) from ONE
+ * GET /telemetry/mystique/snapshot (magneto-api 0.104.0), mapped by lib/mystique-snapshot.mjs onto exactly
+ * the results fetchMystiquePower / Voltage / Current / Frequency / Energy give (kept, no longer called by the
+ * render; removal is a later slice). Only visible change (accepted, V1): the link-down text has no
+ * "(grace G s)" part. No fallback to the per-leaf routes.
+ * Called only from the render's Promise.all (app/page.tsx): no timer and no refresh-event hook of its own.
+ */
+export type MystiqueSnapshotResults = {
+  power: PowerResult;
+  voltage: VoltageResult;
+  current: CurrentResult;
+  frequency: FrequencyResult;
+  energy: EnergyResult;
+};
+
+export async function fetchMystiqueSnapshot(): Promise<MystiqueSnapshotResults> {
+  try {
+    const res = await bearerFetch(MYSTIQUE_SNAPSHOT_PATH);
+    const body = res.status === 200 ? await res.json() : undefined;
+    return mapMystiqueSnapshot({ code: res.status, body }) as MystiqueSnapshotResults;
+  } catch (e) {
+    return mapMystiqueSnapshot({ thrown: e }) as MystiqueSnapshotResults;
+  }
+}
 
 /** v0.99: read-only load-shed DRY-RUN snapshot (GET /loadshed/dryrun). Never a write. */
 export type LoadshedDryrunResult =
