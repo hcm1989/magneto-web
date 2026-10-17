@@ -32,7 +32,7 @@ const route = read("app/api/loadshed-summary/route.ts");
 const mag = read("lib/magneto.ts");
 const ar = read("app/auto-refresh.tsx");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(page.includes('title: "Magneto — v1.16"') && /<h1[\s\S]*?Magneto — v1\.16/.test(page) && page.includes("web v1.16)"), "titles v1.16");
+assert(page.includes('title: "Magneto — v1.20"') && /<h1[\s\S]*?Magneto — v1\.20/.test(page) && page.includes("web v1.20)"), "titles v1.20");
 assert(pkg.version === "0.12.0", "package version unchanged 0.12.0");
 assert(JSON.stringify(pkg.dependencies) === JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }) && Object.keys(pkg.devDependencies || {}).length === 4, "no new deps");
 assert(lib.length > 0, "lib/loadshed-summary.mjs exists");

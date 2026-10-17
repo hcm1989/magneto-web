@@ -107,7 +107,7 @@ for (const f of ["app/energy-hours-strip.tsx", "app/energy-days-strip.tsx"]) {
   assert(!/magneto-refresh|setInterval\([^)]*12/.test(s), `T4 ${f}: no 12 s tick / magneto-refresh hook`);
 }
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.16"') && page.includes("web v1.16)"), "T4 page titles v1.16");
+assert(page.includes('title: "Magneto — v1.20"') && page.includes("web v1.20)"), "T4 page titles v1.20");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package version stays 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-bar-sr: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

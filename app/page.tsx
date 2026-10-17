@@ -4,8 +4,6 @@ import type { PowerResult } from "@/lib/magneto";
 import {
   fetchApocalypseStatus,
   fetchHealth,
-  fetchMystiqueEnergyToday,
-  fetchMystiqueEnergyHours,
   fetchMystiquePowerHistory,
   formatPowerEurPerHour,
   powerEurPerHourTooltip,
@@ -13,6 +11,7 @@ import {
   fetchSabretoothDht,
   fetchSentinelSnapshot,
   fetchMystiqueSnapshot,
+  fetchMystiqueEnergySnapshot,
   type SabretoothStatusResult,
 } from "@/lib/magneto";
 import AutoRefresh from "./auto-refresh";
@@ -30,7 +29,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v1.16" };
+export const metadata: Metadata = { title: "Magneto — v1.20" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -396,6 +395,8 @@ export default async function HomePage() {
   const snapshot = fetchSentinelSnapshot();
   // v1.14: one GET /telemetry/mystique/snapshot feeds the five Mystique cards (9 requests per render instead of 13).
   const mystique = fetchMystiqueSnapshot();
+  // v1.20: one GET /telemetry/mystique/energy/snapshot?days=1 feeds Energy today + the hours strip (8 requests per render).
+  const energySnap = fetchMystiqueEnergySnapshot();
   const [
     health,
     power,
@@ -469,8 +470,8 @@ export default async function HomePage() {
       mystique.then((m) => m.current),
       mystique.then((m) => m.frequency),
       mystique.then((m) => m.energy),
-      fetchMystiqueEnergyToday(),
-      fetchMystiqueEnergyHours(),
+      energySnap.then((e) => e.today),
+      energySnap.then((e) => e.hours),
       fetchEvents(),
     ]);
 
@@ -646,12 +647,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v1.16
+        Magneto — v1.20
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v1.16)
+        web v1.20)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}

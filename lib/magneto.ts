@@ -12,6 +12,7 @@ export {
 import { NEAR_WINDOW_S } from "@/lib/nearlimit.mjs";
 import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs";
 import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snapshot.mjs";
+import { ENERGY_SNAPSHOT_PATH, mapEnergySnapshot } from "@/lib/energy-snapshot.mjs";
 
 export type HealthResult =
   | {
@@ -920,5 +921,31 @@ export async function fetchLoadshedSummary(): Promise<LoadshedSummaryResult> {
     return { ok: true, body: await res.json() };
   } catch {
     return { ok: false, kind: "offline" };
+  }
+}
+
+
+/**
+ * v1.20: the Energy today card + the hours strip of the 12 s render from ONE
+ * GET /telemetry/mystique/energy/snapshot?days=1 (magneto-api 0.105.0), mapped by lib/energy-snapshot.mjs onto exactly the
+ * results fetchMystiqueEnergyToday() / fetchMystiqueEnergyHours() give (kept, uncalled; frozen in
+ * scripts/fixtures/energy-singles.json). Only visible change (accepted, V1): the link-down text has no "(grace G s)" part.
+ * No fallback to the single routes.
+ */
+export type EnergySnapshotResults = { today: EnergyTodayResult; hours: EnergyHoursResult };
+
+export async function fetchMystiqueEnergySnapshot(): Promise<EnergySnapshotResults> {
+  try {
+    const res = await bearerFetch(ENERGY_SNAPSHOT_PATH);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch (e) {
+      if (res.status === 200) return mapEnergySnapshot({ thrown: e }) as EnergySnapshotResults;
+      body = undefined;
+    }
+    return mapEnergySnapshot({ code: res.status, body }) as EnergySnapshotResults;
+  } catch (e) {
+    return mapEnergySnapshot({ thrown: e }) as EnergySnapshotResults;
   }
 }
