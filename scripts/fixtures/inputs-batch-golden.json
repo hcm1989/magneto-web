@@ -1,5 +1,5 @@
 {
- "_source": "magneto-web c877fcc GEN=1 (12-call fetchSentinelInputs)",
+ "_source": "magneto-web 39ed7ad GEN=1 (v1.07 fetchSentinelInputs)",
  "cases": {
   "I01": {
    "body": "{\"ok\":true,\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\",\"auto\":\"OFF\"},\"link_down\":[]}",
