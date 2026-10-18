@@ -9,6 +9,7 @@ import {
   type OfflineLine,
 } from "@/lib/offline.mjs";
 import { createNearController, withNearLimit, type NearState } from "@/lib/nearlimit.mjs";
+import { publishNear } from "@/lib/near-bus.mjs";
 
 /**
  * v0.88: one line above the device groups (outside #cockpit-cards). Always-mounted polite live
@@ -52,6 +53,11 @@ export default function OfflineBanner() {
       nearCtrl.stop();
     };
   }, []);
+
+  // v1.25: share the same state with the power card line (no extra fetch).
+  useEffect(() => {
+    publishNear(near, mystiqueOffline);
+  }, [near, mystiqueOffline]);
 
   const line = withNearLimit(offLine, near, mystiqueOffline);
   const props = bannerHostProps(line);

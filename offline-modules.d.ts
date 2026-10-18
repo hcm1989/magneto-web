@@ -230,3 +230,11 @@ declare module "@/lib/bus.mjs" {
     clearTimeoutFn?: typeof clearTimeout;
   }): { start(): Promise<void>; refresh(): Promise<void>; stop(): void; getState(): BusState; getPolls(): number };
 }
+
+declare module "@/lib/near-bus.mjs" {
+  import type { NearState } from "@/lib/nearlimit.mjs";
+  export type NearSnapshot = { near: NearState | null; mystiqueOffline: boolean };
+  export function publishNear(near: NearState | null, mystiqueOffline: boolean): void;
+  export function getNear(): NearSnapshot;
+  export function subscribeNear(f: () => void): () => void;
+}
