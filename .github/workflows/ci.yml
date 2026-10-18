@@ -20,6 +20,7 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci
+      - run: node scripts/check-web-version.mjs
       - run: node scripts/check-eurh.mjs
       - run: node scripts/check-billcard.mjs
       - run: node scripts/check-hours.mjs
