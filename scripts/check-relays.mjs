@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CI (v1.28 draft): read-only Relays card. REAL lib/relays.mjs model + controller with a fake clock,
+ * CI (v1.28; v1.31 + panel selector B0-B8): read-only Relays card. REAL lib/relays.mjs model + controller with a fake clock,
  * static no-control / no-command-path / no-tick-hook guards. Failures are collected (FAIL lines), never a crash.
  */
 import fs from "node:fs";
@@ -73,10 +73,69 @@ if (has) {
   assert(calls === 1, "T7 no fetch while hidden"); ctrl.stop();
 }
 if (!has) for (const tn of ["T1 shape", "T2 honesty", "T3 from_retained", "T4 offline / link down", "T5 per-relay stale", "T6 error / 401 / empty", "T7 own 10 s chain"]) assert(false, `${tn}: model missing on this tree`);
-// T8 static: nothing clickable, no command path, no tick hook
-const comp = read("app/relay-state-card.tsx"); const lib = read("lib/relays.mjs"); const route = read("app/api/relays/route.ts");
-const page = read("app/page.tsx"); const mag = read("lib/magneto.ts");
+const page = read("app/page.tsx"); const lib = read("lib/relays.mjs");
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+// ---- v1.31 panel selector (box_mode, api 0.108.0 @ 76cfafd mqtt_cache.py:657-713) ----
+const hasBox = typeof M.normalizeBoxMode === "function" && typeof M.buildBoxLine === "function";
+assert(hasBox, "B0 lib/relays.mjs exports normalizeBoxMode / buildBoxLine");
+const BX = (mode, manual, auto, stale = false) => ({ mode, manual, auto, stale });
+const withBox = (bm, top = {}) => ({ ...body({ top }), box_mode: bm });
+const line = (b, prev = null) => (hasBox ? M.buildBoxLine(M.stepRelays(prev, M.normalizeRelays(b))) : null);
+const BAD = /\bconfirm|\bgat(e|es|ed|ing)\b|\benabl|\bblock/i;
+// B1 normalizeBoxMode exact table
+const nb = (x) => (hasBox ? JSON.stringify(M.normalizeBoxMode(x)) : "");
+assert(nb(BX("manual", "ON", "OFF")) === JSON.stringify(BX("manual", "ON", "OFF")) && nb(BX("auto", "OFF", "ON")) === JSON.stringify(BX("auto", "OFF", "ON")), "B1 manual / auto kept");
+assert(nb(BX("invalid", "ON", "ON")) === JSON.stringify(BX("invalid", "ON", "ON")) && nb(BX("invalid", "OFF", "OFF")) === JSON.stringify(BX("invalid", "OFF", "OFF")), "B1 invalid both ON / both OFF kept");
+assert(nb(BX("manual", "OFF", "ON")) === JSON.stringify(BX("unknown", "OFF", "ON")) && nb(BX("invalid", "ON", "OFF")) === JSON.stringify(BX("unknown", "ON", "OFF")) && nb(BX("auto", "OFF", null)) === JSON.stringify(BX("unknown", "OFF", null)), "B1 a mode the bits cannot produce → unknown");
+assert(nb(BX("bogus", "on", 1)) === JSON.stringify(BX("unknown", null, null)) && nb(null) === JSON.stringify(BX("unknown", null, null, true)), "B1 non-exact bits → null, bad mode → unknown");
+assert(nb({ mode: "auto", manual: "OFF", auto: "ON" }) === JSON.stringify(BX("auto", "OFF", "ON", true)), "B1 stale missing → true");
+// B2 v1.27-shaped body normalises exactly as on main (no box key); box only when box_mode present
+assert(has && !("box" in M.normalizeRelays(body())) && Object.keys(M.normalizeRelays(body())).join() === "ok,status,linkDown,relays", "B2 no box_mode → no box key (main-identical)");
+assert(hasBox && JSON.stringify(M.normalizeRelays(withBox(BX("auto", "OFF", "ON"))).box) === JSON.stringify(BX("auto", "OFF", "ON")), "B2 box_mode → box");
+// B3 words + lit segments
+const L = (bm) => line(withBox(bm)) || {};
+assert(L(BX("manual", "ON", "OFF")).word === "Manual" && L(BX("manual", "ON", "OFF")).sub === "panel hand switch \u00b7 overrides everything", "B3 manual = panel hand switch · overrides everything");
+assert(L(BX("auto", "OFF", "ON")).word === "Auto" && L(BX("auto", "OFF", "ON")).sub === "panel selector on auto", "B3 auto");
+const ion = L(BX("invalid", "ON", "ON")), ioff = L(BX("invalid", "OFF", "OFF"));
+assert(ion.word === "invalid (both/neither)" && ion.sub === "manual ON + auto ON" && ioff.word === "invalid (both/neither)" && ioff.sub === "manual OFF + auto OFF", "B3 invalid (both/neither) with both ON / both OFF");
+assert(ion.lit && ion.lit.manual && ion.lit.auto && ioff.lit && !ioff.lit.manual && !ioff.lit.auto, "B3 both ON lights both, both OFF lights none");
+assert(L(BX("manual", "ON", "OFF")).lit?.manual === true && L(BX("manual", "ON", "OFF")).lit?.auto === false && L(BX("auto", "OFF", "ON")).lit?.auto === true, "B3 manual / auto light one segment");
+const un = L(BX("unknown", null, null, true));
+assert(un.word === "unknown" && un.mode === "unknown" && un.lit && !un.lit.manual && !un.lit.auto, "B3 unknown, nothing lit");
+assert(hasBox && M.buildBoxLine(M.createRelaysState()) === null, "B3 no data yet → no strip");
+// B4 stale: forced, dims, keeps the last value
+assert(L(BX("auto", "OFF", "ON", false)).stale === false && L(BX("auto", "OFF", "ON", true)).stale === true && L(BX("auto", "OFF", "ON", true)).word === "Auto", "B4 API stale → stale, value kept");
+assert(line(withBox(BX("auto", "OFF", "ON"), { status: "offline" }))?.stale === true && line(withBox(BX("auto", "OFF", "ON"), { status: "offline" }))?.word === "Auto", "B4 status offline → stale, last value kept");
+assert(line(withBox(BX("manual", "ON", "OFF"), { status: null, status_link_down: true }))?.stale === true, "B4 link down → stale");
+const errAfter = hasBox ? M.buildBoxLine(M.stepRelays(M.stepRelays(null, M.normalizeRelays(withBox(BX("manual", "ON", "OFF")))), null)) : null;
+assert(errAfter && errAfter.stale === true && errAfter.word === "Manual" && errAfter.staleText === "STALE \u00b7 last known", "B4 fetch error after data → stale, last value + 'STALE · last known'");
+const noBm = line(body());
+assert(noBm && noBm.stale === true && noBm.mode === "unknown" && /not served/.test(noBm.sub), "B4 API without box_mode → unknown, stale");
+assert(un.staleText === "STALE" && L(BX("auto", "OFF", "ON")).staleText === null, "B4 staleText: unknown 'STALE', fresh none");
+// B5 wording guards
+const boxTexts = hasBox ? [BX("manual", "ON", "OFF"), BX("auto", "OFF", "ON"), BX("invalid", "ON", "ON"), BX("invalid", "OFF", "OFF"), BX("unknown", null, null)].map((b) => { const x = L(b); return [x.title, x.word, x.sub, x.aria, x.staleText].join(" "); }).join(" ") : "";
+assert(hasBox && !BAD.test(boxTexts + " " + M.BOX_TOOLTIP), "B5 never 'confirm' / gate / enable / block in strip text or tooltip");
+assert(hasBox && /no per-relay switches/.test(M.BOX_TOOLTIP) && /cannot see coils/.test(M.BOX_TOOLTIP) && /panel hand switch that overrides everything/.test(M.BOX_TOOLTIP), "B5 tooltip: hand switch overrides everything, no per-relay switches, coils not visible");
+assert(!/\bconfirmed\b/i.test(lib + comp0()), "B5 the word 'confirmed' appears nowhere in lib / card source");
+function comp0() { return read("app/relay-state-card.tsx"); }
+// B6 no per-relay mode anywhere on tiles / aria / summary
+const cm = has ? card({ ...withBox(BX("manual", "ON", "OFF")), relays: body().relays.map((r) => ({ ...r, mode: "manual", mode_source: "box" })) }) : null;
+assert(hasBox && cm && cm.cells.every((x) => !("mode" in x) && !/manual|auto/i.test(x.word + x.aria + (x.src || ""))) && !/manual|auto/i.test(cm.summary), "B6 no per-relay mode on tiles, aria or summary (even if the API sent one)");
+assert(hasBox && M.normalizeRelays(withBox(BX("auto", "OFF", "ON"))).relays.every((r) => !("mode" in r) && !("modeSource" in r)), "B6 normalised relays carry no per-relay mode");
+// B7 component guards: strip is display-only, one fetch, no tick
+const cc = code(comp0());
+const strip = (cc.match(/\{box \? \([\s\S]*?\) : null\}/) || [""])[0];
+assert(strip.length > 0 && /data-box-mode=\{box\.mode\}/.test(strip) && /buildBoxLine\(s\)/.test(cc), "B7 strip rendered from buildBoxLine(state)");
+assert(strip.length > 0 && !/<button|<input|<a\s|role=|tabIndex|onClick|onKey|href=/.test(strip), "B7 strip has 0 interactive elements");
+assert((cc.match(/fetch\(/g) || []).length === 1 && (cc.match(/"\/api\/relays"/g) || []).length === 1, "B7 exactly one fetch (/api/relays): 0 extra requests");
+assert(!/setInterval|magneto-refresh|AutoRefresh|router\.refresh/.test(cc), "B7 no tick / magneto-refresh / setInterval");
+assert(/opacity: box\.stale \? OPACITY_STALE : 1/.test(strip) && /\{box\.staleText\}/.test(strip), "B7 stale dims and shows staleText");
+// B8 titles + package (pinned)
+assert(page.includes('title: "Magneto — v1.31"') && /<h1[\s\S]*?Magneto — v1\.31/.test(page) && page.includes("web v1.31)"), "B8 titles v1.31");
+assert(JSON.parse(read("package.json") || "{}").version === "0.12.0" && JSON.stringify(JSON.parse(read("package.json")).dependencies) === '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "B8 package 0.12.0, same deps");
+// T8 static: nothing clickable, no command path, no tick hook
+const comp = read("app/relay-state-card.tsx"); const route = read("app/api/relays/route.ts");
+const mag = read("lib/magneto.ts");
 assert(comp.length > 0 && !/<button|<input|<a\s|<select|role="(switch|button|checkbox)"|tabIndex|onClick|onKey|cursor:\s*"?pointer|:hover|aria-pressed|aria-checked/i.test(code(comp)), "T8 no control affordance in the card");
 assert(/<MgGroup label="Sabretooth"[\s\S]*?<RelayStateCard \/>[\s\S]*?<\/MgGroup>\s*<MgGroup label="Sentinel"/.test(page), "T8 card mounted in the Sabretooth group");
 assert(sha("app/auto-refresh.tsx") === "d0bd6da98fd68425edea5289218c74a1fcc92878513f3ac442bc769b059f7640", "T8 12 s tick file untouched");
