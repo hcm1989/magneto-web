@@ -105,7 +105,7 @@ for (const day of DAYS) {
 
 // T6 — titles v1.04, package pinned, no timers / no 12 s tick
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.25"') && page.includes("Magneto — v1.25") && page.includes("web v1.25)"), "T6 titles v1.25");
+assert(page.includes('title: "Magneto — v1.28"') && page.includes("Magneto — v1.28") && page.includes("web v1.28)"), "T6 titles v1.28");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T6 package unchanged");
 assert(!/setTimeout|setInterval|magneto-refresh|AUTO_REFRESH/.test(read("lib/hours.mjs") + read("app/energy-hours-strip.tsx")), "T6 no timers / 12 s tick");
 

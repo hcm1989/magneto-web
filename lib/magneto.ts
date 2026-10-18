@@ -13,6 +13,7 @@ import { NEAR_WINDOW_S } from "@/lib/nearlimit.mjs";
 import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs";
 import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snapshot.mjs";
 import { ENERGY_SNAPSHOT_PATH, mapEnergySnapshot } from "@/lib/energy-snapshot.mjs";
+import { normalizeRelays, type RelaysResult } from "@/lib/relays.mjs";
 
 export type HealthResult =
   | {
@@ -941,5 +942,22 @@ export async function fetchMystiqueEnergySnapshot(): Promise<EnergySnapshotResul
     return mapEnergySnapshot({ code: res.status, body }) as EnergySnapshotResults;
   } catch (e) {
     return mapEnergySnapshot({ thrown: e }) as EnergySnapshotResults;
+  }
+}
+
+/**
+ * v1.28: read-only relay state for the Relays card (GET /telemetry/sabretooth/relays, magneto-api 0.107.0).
+ * Called only by the /api/relays proxy (the card's own 10 s chain): never from the 12 s render.
+ */
+const RELAYS_PATH = "/telemetry/sabretooth/relays";
+
+export async function fetchSabretoothRelays(): Promise<RelaysResult> {
+  try {
+    const res = await bearerFetch(RELAYS_PATH);
+    if (res.status === 401) return { ok: false, code: 401, error: "unauthorized (check MAGNETO_API_TOKEN)" };
+    if (res.status !== 200) return { ok: false, code: res.status, error: `relay state unavailable (HTTP ${res.status})` };
+    return normalizeRelays(await res.json());
+  } catch (e) {
+    return { ok: false, code: 0, error: failText("relay state", e) === "relay state timeout" ? "relay state timeout" : "relay state unreachable" };
   }
 }

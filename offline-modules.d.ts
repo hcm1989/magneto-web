@@ -238,3 +238,39 @@ declare module "@/lib/near-bus.mjs" {
   export function getNear(): NearSnapshot;
   export function subscribeNear(f: () => void): () => void;
 }
+
+declare module "@/lib/relays.mjs" {
+  export const RELAYS_POLL_MS: number;
+  export const RELAY_IDS: string[];
+  export const C_ON: string;
+  export const C_ACCENT: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const C_AMBER: string;
+  export const OPACITY_STALE: number;
+  export const HONEST: string;
+  export const SRC_LIVE: string;
+  export const SRC_RETAINED: string;
+  export const UNAUTH: string;
+  export const TOOLTIP: string;
+  export type RelayEntry = { id: string; name: string; state: "ON" | "OFF" | "unknown"; lastSeenT: number | null; retained: boolean; stale: boolean };
+  export type RelaysResult =
+    | { ok: true; status: "online" | "offline" | null; linkDown: boolean; relays: RelayEntry[] }
+    | { ok: false; code: number; error: string };
+  export type RelaysState = { data: Extract<RelaysResult, { ok: true }> | null; error: string | null; code: number | null; seen: boolean };
+  export type RelayCell = { id: string; name: string; state: string; word: string; src: string | null; age: string | null; stale: boolean; aria: string };
+  export type RelayCard = { title: string; honest: string; banner: { text: string; tone: "amber" | "muted" } | null; summary: string; cells: RelayCell[]; greyed: boolean; empty: boolean };
+  export function normalizeRelays(body: unknown): RelaysResult;
+  export function createRelaysState(): RelaysState;
+  export function stepRelays(prev: RelaysState | null, input: unknown): RelaysState;
+  export function fmtAge(s: number): string | null;
+  export function buildRelayCard(state: RelaysState | null, nowS: number): RelayCard;
+  export function createRelaysController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onCard: (c: RelayCard, s: RelaysState) => void;
+    doc?: Document | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+    nowFn?: () => number;
+  }): { start(): Promise<void>; stop(): void; getState(): RelaysState };
+}

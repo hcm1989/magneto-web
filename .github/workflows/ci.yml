@@ -44,5 +44,6 @@ jobs:
       - run: node scripts/check-mystique-snapshot.mjs && node scripts/check-energy-snapshot.mjs
       - run: node scripts/check-nearlimit-recent.mjs
       - run: node scripts/check-nearlimit-card.mjs
+      - run: node scripts/check-relays.mjs
       - run: npm run typecheck
       - run: npm run build

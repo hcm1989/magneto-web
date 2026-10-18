@@ -169,7 +169,7 @@ const pkg = JSON.parse(read("package.json") || "{}");
 eq(pkg.version, "0.12.0", "S6 package stays 0.12.0");
 eq(JSON.stringify([pkg.dependencies, pkg.devDependencies]), JSON.stringify([{ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }, { "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", typescript: "^5.6.0" }]), "S6 no new deps");
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.25"') && page.includes("Magneto — v1.25") && page.includes("web v1.25)"), "S7 titles v1.25");
+assert(page.includes('title: "Magneto — v1.28"') && page.includes("Magneto — v1.28") && page.includes("web v1.28)"), "S7 titles v1.28");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-nearlimit-recent: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`check-nearlimit-recent: ${n} asserts OK`);
