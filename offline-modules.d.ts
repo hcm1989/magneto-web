@@ -255,11 +255,17 @@ declare module "@/lib/relays.mjs" {
   export const TOOLTIP: string;
   export type RelayEntry = { id: string; name: string; state: "ON" | "OFF" | "unknown"; lastSeenT: number | null; retained: boolean; stale: boolean };
   export type RelaysResult =
-    | { ok: true; status: "online" | "offline" | null; linkDown: boolean; relays: RelayEntry[] }
+    | { ok: true; status: "online" | "offline" | null; linkDown: boolean; relays: RelayEntry[]; box?: BoxMode }
     | { ok: false; code: number; error: string };
   export type RelaysState = { data: Extract<RelaysResult, { ok: true }> | null; error: string | null; code: number | null; seen: boolean };
   export type RelayCell = { id: string; name: string; state: string; word: string; src: string | null; age: string | null; stale: boolean; aria: string };
   export type RelayCard = { title: string; honest: string; banner: { text: string; tone: "amber" | "muted" } | null; summary: string; cells: RelayCell[]; greyed: boolean; empty: boolean };
+  export type BoxMode = { mode: "manual" | "auto" | "invalid" | "unknown"; manual: "ON" | "OFF" | null; auto: "ON" | "OFF" | null; stale: boolean };
+  export type BoxLine = { title: string; word: string; sub: string; mode: BoxMode["mode"]; stale: boolean; staleText: string | null; lit: { manual: boolean; auto: boolean }; aria: string };
+  export const BOX_TITLE: string;
+  export const BOX_TOOLTIP: string;
+  export function normalizeBoxMode(bm: unknown): BoxMode;
+  export function buildBoxLine(state: RelaysState | null): BoxLine | null;
   export function normalizeRelays(body: unknown): RelaysResult;
   export function createRelaysState(): RelaysState;
   export function stepRelays(prev: RelaysState | null, input: unknown): RelaysState;

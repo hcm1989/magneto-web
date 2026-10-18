@@ -3,6 +3,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   createRelaysController,
+  buildBoxLine,
+  BOX_TOOLTIP,
   C_ACCENT,
   C_AMBER,
   C_GREY,
@@ -11,6 +13,7 @@ import {
   OPACITY_STALE,
   TOOLTIP,
   type RelayCard,
+  type BoxLine,
 } from "@/lib/relays.mjs";
 
 /**
@@ -24,6 +27,15 @@ const RELAY_CSS = [
   "@media (max-width: 520px) { .relay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }",
   ".relay-cell { cursor: default; user-select: text; border: 1px solid #2a3540; border-left-width: 3px; border-radius: 4px; padding: 6px 8px; background: #11171d; min-width: 0; }",
   ".relay-cell.stale { border-style: dashed; border-left-style: solid; }",
+  // v1.31 panel selector strip (display only: spans, no hover rule, default cursor)
+  ".box-line { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid #2a3540; border-radius: 8px; background: linear-gradient(90deg, rgba(125,211,252,0.06), rgba(17,23,29,0) 60%); cursor: default; }",
+  ".box-line.stale { border-style: dashed; }",
+  ".box-seg { display: inline-flex; border: 1px solid #2a3540; border-radius: 999px; overflow: hidden; }",
+  ".box-seg span { padding: 2px 10px; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6b7280; }",
+  ".box-seg span.lit { color: #0b1015; background: #7dd3fc; box-shadow: 0 0 12px rgba(125,211,252,0.55); }",
+  ".box-seg.invalid { border-color: #f0d78c; }",
+  ".box-seg.invalid span.lit { background: #f0d78c; box-shadow: 0 0 12px rgba(240,215,140,0.45); }",
+  ".box-seg.unknown { border-style: dashed; }",
 ].join("\n");
 
 const host: CSSProperties = {
@@ -51,6 +63,7 @@ function barColor(state: string): string {
 
 export default function RelayStateCard() {
   const [card, setCard] = useState<RelayCard | null>(null);
+  const [box, setBox] = useState<BoxLine | null>(null);
 
   useEffect(() => {
     const ctrl = createRelaysController({
@@ -58,7 +71,10 @@ export default function RelayStateCard() {
         const res = await fetch("/api/relays", { cache: "no-store" });
         return res.json();
       },
-      onCard: setCard,
+      onCard: (c, s) => {
+        setCard(c);
+        setBox(buildBoxLine(s));
+      },
       doc: document,
     });
     void ctrl.start();
@@ -78,6 +94,27 @@ export default function RelayStateCard() {
         <p data-relay-banner="1" style={{ margin: "0 0 0.5rem", fontSize: "0.8rem", color: c.banner.tone === "amber" ? C_AMBER : C_MUTED }}>
           {c.banner.text}
         </p>
+      ) : null}
+      {box ? (
+        <div
+          className={box.stale ? "box-line stale" : "box-line"}
+          data-box-mode={box.mode}
+          data-stale={box.stale ? "1" : undefined}
+          aria-label={box.aria}
+          title={BOX_TOOLTIP}
+          style={{ opacity: box.stale ? OPACITY_STALE : 1 }}
+        >
+          <span aria-hidden="true" style={{ ...titleS, opacity: 0.8 }}>{box.title}</span>
+          <span aria-hidden="true" className={"box-seg" + (box.mode === "invalid" ? " invalid" : box.mode === "unknown" ? " unknown" : "")}>
+            <span className={box.lit.manual ? "lit" : ""}>Manual</span>
+            <span className={box.lit.auto ? "lit" : ""}>Auto</span>
+          </span>
+          <span aria-hidden="true" style={{ fontSize: "0.95rem", fontWeight: 600, letterSpacing: "0.04em", color: box.mode === "invalid" ? C_AMBER : box.mode === "unknown" ? C_GREY : C_ON }}>
+            {box.word}
+          </span>
+          <span aria-hidden="true" style={subS}>{box.sub}</span>
+          {box.staleText ? <span aria-hidden="true" style={{ fontSize: "0.65rem", color: C_MUTED, letterSpacing: "0.08em" }}>{box.staleText}</span> : null}
+        </div>
       ) : null}
       {c && !c.empty ? (
         <ul className="relay-grid" aria-label="Relay states reported by board">
