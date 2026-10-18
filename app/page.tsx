@@ -25,12 +25,13 @@ import OfflineBanner from "./offline-banner";
 import SentinelInputsLine from "./sentinel-inputs-line";
 import SentinelLoadshedLine from "./sentinel-loadshed-line";
 import SentinelLoadshedSummaryLine from "./sentinel-loadshed-summary-line";
+import RelayStateCard from "./relay-state-card";
 import BillCheckCard from "./bill-check-card";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v1.25" };
+export const metadata: Metadata = { title: "Magneto — v1.28" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -648,12 +649,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v1.25
+        Magneto — v1.28
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v1.25)
+        web v1.28)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -879,6 +880,8 @@ export default async function HomePage() {
         )}
       </section>
 
+      {/* v1.28: read-only Relays card (reported by board, coil not verified) — own 10 s chain; no controls */}
+      <RelayStateCard />
       </div>
       </MgGroup>
       <MgGroup label="Sentinel" clear={sentinelClear} sum={sentinelSum} tone={sentinelGS.tone}>
