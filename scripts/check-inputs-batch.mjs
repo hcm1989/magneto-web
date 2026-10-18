@@ -160,7 +160,7 @@ for (const id of ["I01", "I04", "I06"]) {
 eq(JSON.parse((got.I04 && got.I04.body) || "{}").link_down?.join(","), KEYS.join(","), "T5 I04 link_down in INPUT_LEAVES order");
 // T6 pins
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.22"') && page.includes("web v1.22)"), "T6 titles v1.22");
+assert(page.includes('title: "Magneto — v1.25"') && page.includes("web v1.25)"), "T6 titles v1.25");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T6 package 0.12.0");
 const comp = read("app/sentinel-inputs-line.tsx") + read("lib/inputs.mjs");
 assert(!/router\.refresh|magneto-refresh|AUTO_REFRESH/.test(comp), "T6 never hooks the 12 s tick / magneto-refresh");
