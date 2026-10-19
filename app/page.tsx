@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import type { PowerResult } from "@/lib/magneto";
 import {
   fetchApocalypseStatus,
@@ -31,7 +31,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v1.31" };
+export const metadata: Metadata = { title: "Magneto — v1.35" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -108,12 +108,13 @@ function cardErrColor(r: { error?: string; stale?: boolean }): string {
   return C_RED;
 }
 
-/** v0.69: sparkline SVG from history samples; break path when gap > 30 s. Display-only. */
+/** v0.69: sparkline SVG from history samples; break path when gap > 30 s. Display-only.
+ * v1.35: React SVG elements, not a markup string (no raw-HTML sink); same DOM as v1.31. */
 function powerSparklineSvg(
   samples: [number, number][],
   muted: boolean,
   now_w: number | null,
-): { svg: string; label: string } | null {
+): { svg: ReactElement; label: string } | null {
   if (!samples.length) return null;
   const GAP = 30;
   const W = 280;
@@ -143,19 +144,22 @@ function powerSparklineSvg(
   const stroke = muted ? "#6b7280" : "#6ee7a8";
   const paths = segs
     .filter((s) => s.length >= 1)
-    .map((s) => {
+    .map((s, k) => {
       if (s.length === 1) {
         const x = xOf(s[0][0]);
         const y = yOf(s[0][1]);
-        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="${stroke}"/>`;
+        return <circle key={k} cx={x.toFixed(1)} cy={y.toFixed(1)} r="1.5" fill={stroke} />;
       }
       const d = s
         .map((pt, i) => `${i === 0 ? "M" : "L"}${xOf(pt[0]).toFixed(1)},${yOf(pt[1]).toFixed(1)}`)
         .join(" ");
-      return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1"/>`;
-    })
-    .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true">${paths}</svg>`;
+      return <path key={k} d={d} fill="none" stroke={stroke} strokeWidth="1" />;
+    });
+  const svg = (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${W} ${H}`} width="100%" height={String(H)} aria-hidden="true">
+      {paths}
+    </svg>
+  );
   const min_w = Math.min(...ws);
   const max_w = Math.max(...ws);
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -649,12 +653,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v1.31
+        Magneto — v1.35
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v1.31)
+        web v1.35)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -740,10 +744,7 @@ export default async function HomePage() {
           if (!sp) return null;
           return (
             <>
-              <div
-                style={{ margin: "0.15rem 0 0.35rem", opacity: muted ? 0.55 : 0.85 }}
-                dangerouslySetInnerHTML={{ __html: sp.svg }}
-              />
+              <div style={{ margin: "0.15rem 0 0.35rem", opacity: muted ? 0.55 : 0.85 }}>{sp.svg}</div>
               <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.65, fontVariantNumeric: "tabular-nums" }}>
                 {sp.label}
               </p>

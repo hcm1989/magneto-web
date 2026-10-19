@@ -172,7 +172,7 @@ assert(formatSignedKwh(0.1) === "+0.1", "bill delta +0.1 one decimal");
 assert(formatSignedKwh(-0.2) === `${MINUS}0.2`, "bill delta −0.2 one decimal");
 assert(formatKwh(1) === "1", "1 kWh int");
 // title after display asserts
-assert(pageSrc.includes('title: "Magneto — v1.31"'), "page title v1.31");
+assert(pageSrc.includes('title: "Magneto — v1.35"'), "page title v1.35");
 assert(!pageSrc.includes('title: "Magneto — v0.79"'), "no v0.79 title");
 assert(!pageSrc.includes('title: "Magneto — v0.76"'), "no v0.76 title");
 
