@@ -235,7 +235,7 @@ const ui = page.slice(page.indexOf("<h2 style={label}>Mystique energy Today</h2>
 eq(sha(ui), "9be057c8e447def887daf802c46b64b39748106304a5e735699cf4380a6e216d", "T4 Energy today card + strip JSX byte-identical to main 67f8e1b");
 eq(sha(read("app/energy-hours-strip.tsx")), "85f07a268187ec4f48af399c27f5d2166036eaa3645b8d6240ae154c88f3c236", "T4 app/energy-hours-strip.tsx (labels) byte-identical to main");
 eq(sha(read("lib/eurh.mjs")), "ae1651f7fb0f9fcab9e3db7d9c26cd0189885b10fe9479289cef8d674e9c269b", "T4 locked prices lib/eurh.mjs byte-identical");
-assert(page.includes('title: "Magneto — v1.35"') && page.includes("Magneto — v1.35") && page.includes("web v1.35)"), "T4 titles v1.35");
+assert(page.includes('title: "Magneto — v1.39"') && page.includes("Magneto — v1.39") && page.includes("web v1.39)"), "T4 titles v1.39");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-energy-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

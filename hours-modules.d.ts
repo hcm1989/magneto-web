@@ -116,9 +116,30 @@ declare module "@/lib/days.mjs" {
   export const SCALE_FLOOR: number;
   export const SCALE_STEP: number;
   export const DAYS_POLL_MS: number;
-  export const DAYS_QUERY: number;
   export const UNAVAILABLE: string;
   export const CAPTION: string;
+  export const CAPTION_30: string;
+  export const DAYS_RANGES: readonly [7, 31];
+  export const DAYS_RANGE_KEY: string;
+  export const AXIS_EVERY: number;
+  export type DaysRange = 7 | 31;
+  export function parseDaysParam(s: string | null | undefined): DaysRange | null;
+  export function normalizeDaysRange(x: unknown): DaysRange;
+  export function readStoredRange(storage: Pick<Storage, "getItem"> | null | undefined): DaysRange;
+  export function writeStoredRange(
+    storage: Pick<Storage, "setItem" | "removeItem"> | null | undefined,
+    range: DaysRange,
+  ): void;
+  export type DaysWindow = {
+    days: number;
+    withData: number;
+    complete: number;
+    missing: number;
+    partial: number;
+    totalKwh: number;
+    avgKwh: number | null;
+  };
+  export function summarizeWindow(bars: DayBar[]): DaysWindow;
   export function dayLabel(dayIso: string): string;
 
   export type AxisLabel = { label: string; idx: number; pct: number };
@@ -152,6 +173,14 @@ declare module "@/lib/days.mjs" {
         textAlt: string;
         textAltSr: string;
         weekDesc: string;
+        /** v1.39: present only for the 30-day view (opts.range === 31). */
+        range?: 31;
+        caption?: string;
+        window?: DaysWindow;
+        windowTokens?: string[];
+        windowLine?: string;
+        windowSr?: string;
+        avgPct?: number | null;
       }
     | {
         ok: false;
@@ -183,5 +212,6 @@ declare module "@/lib/days.mjs" {
   export function buildDayBarModel(
     api: Record<string, unknown> | null,
     err?: { kind?: string; message?: string } | null,
+    opts?: { range?: DaysRange } | null,
   ): DayBarModel;
 }

@@ -599,10 +599,16 @@ export type EnergyDaysResult =
   | { ok: true; data: Record<string, unknown> }
   | { ok: false; error: string; status?: number };
 
-/** v0.86: GET /telemetry/mystique/energy/days?days=7 — display-only week bars. */
-export async function fetchMystiqueEnergyDays(): Promise<EnergyDaysResult> {
+/**
+ * v0.86: GET /telemetry/mystique/energy/days?days=7 — display-only week bars.
+ * v1.39: days=31 (30 completed days + today) for the 30-day view. Only these two literal paths
+ * are ever requested; anything else is rejected by /api/days before it gets here.
+ */
+export async function fetchMystiqueEnergyDays(days: 7 | 31 = 7): Promise<EnergyDaysResult> {
   try {
-    const res = await bearerFetch("/telemetry/mystique/energy/days?days=7");
+    const res = await bearerFetch(
+      days === 31 ? "/telemetry/mystique/energy/days?days=31" : "/telemetry/mystique/energy/days?days=7",
+    );
     if (res.status === 503) {
       return { ok: false, error: "days unavailable", status: 503 };
     }

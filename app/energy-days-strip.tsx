@@ -4,9 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   buildDayBarModel,
   CAPTION,
+  CAPTION_30,
   DAYS_POLL_MS,
+  normalizeDaysRange,
+  readStoredRange,
   UNAVAILABLE,
   WEEK_DESC_ID,
+  writeStoredRange,
+  type DaysRange,
 } from "@/lib/days.mjs";
 import { createApplyGate, createIngestPoller } from "@/lib/ingest.mjs";
 
@@ -28,6 +33,9 @@ const track: CSSProperties = {
   paddingTop: 14,
 };
 
+/** v1.39 (30 d only): 31 bars need the tighter gap; 7 d keeps `track` untouched. */
+const trackWide: CSSProperties = { ...track, gap: 2 };
+
 const axis: CSSProperties = {
   display: "flex",
   gap: 4,
@@ -35,6 +43,28 @@ const axis: CSSProperties = {
   fontSize: "0.7rem",
   opacity: 0.45,
   fontVariantNumeric: "tabular-nums",
+};
+
+const axisWide: CSSProperties = { ...axis, gap: 2 };
+
+/** Thinned 30 d labels ("6") are wider than a bar: flex-centre so they overflow both sides evenly. */
+const axisSlot: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  display: "flex",
+  justifyContent: "center",
+  position: "relative",
+  whiteSpace: "nowrap",
+};
+
+/** 1 px tick under the 23 h / 25 h day (the tooltip and SR text carry the words). */
+const dstTick: CSSProperties = {
+  position: "absolute",
+  top: -4,
+  left: "50%",
+  width: 1,
+  height: 4,
+  background: "rgba(125, 211, 252, 0.85)",
 };
 
 const maxLbl: CSSProperties = {
@@ -46,14 +76,71 @@ const maxLbl: CSSProperties = {
   fontVariantNumeric: "tabular-nums",
 };
 
-/** v0.95: caption (left) in the same row as the max label (right). */
-const capLbl: CSSProperties = {
+/**
+ * v1.39: the caption is also the 7 d / 30 d switch. The button sits where the caption sat;
+ * padding + negative offset give a ≥24 px tap target without moving the caption text.
+ */
+const capBtn: CSSProperties = {
   position: "absolute",
-  top: 0,
-  left: 0,
+  top: -7,
+  left: -8,
+  padding: "7px 8px",
+  minHeight: 24,
+  boxSizing: "border-box",
+  margin: 0,
+  border: 0,
+  background: "transparent",
+  color: "inherit",
+  font: "inherit",
+  lineHeight: 1,
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+};
+
+const capTxt: CSSProperties = {
   fontSize: "0.65rem",
   opacity: 0.5,
 };
+
+const pips: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 3,
+};
+
+const pip = (on: boolean): CSSProperties => ({
+  display: "inline-block",
+  width: on ? 10 : 4,
+  height: 4,
+  borderRadius: 2,
+  background: on ? "rgba(110, 231, 168, 0.85)" : "rgba(255, 255, 255, 0.3)",
+});
+
+/** v1.39 (30 d only): average over full days, as a quiet dashed line across the bars. */
+const AVG_LINE = "1px dashed rgba(125, 211, 252, 0.55)";
+/** Track geometry: bars live in the 56 px below the 14 px caption row. */
+const TRACK_TOP = 14;
+const TRACK_H = 56;
+
+const windowLine: CSSProperties = {
+  marginTop: 6,
+  fontSize: "0.7rem",
+  opacity: 0.6,
+  letterSpacing: "0.04em",
+  fontVariantNumeric: "tabular-nums",
+};
+
+const nowrap: CSSProperties = { whiteSpace: "nowrap" };
+
+function safeStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /** v0.95: quiet "live edge" on the in-progress bar; dashed outline for missing data. */
 const LIVE_EDGE = "inset 0 1px 0 rgba(229, 231, 235, 0.6)";
@@ -93,20 +180,37 @@ const markerStyle: CSSProperties = {
 export default function EnergyDaysStrip() {
   const [result, setResult] = useState<Result | null>(null);
   const gateRef = useRef(createApplyGate());
+  // v1.39: requested range (7 = default) and the range the shown data was fetched for.
+  const [rangeRaw, setRange] = useState<DaysRange>(7);
+  const range = normalizeDaysRange(rangeRaw);
+  const shownRangeRef = useRef<DaysRange>(7);
+  const storageReadRef = useRef(false);
 
   useEffect(() => {
+    // Read the per-browser pick once, after mount (never during render: no hydration mismatch).
+    if (!storageReadRef.current) {
+      storageReadRef.current = true;
+      const stored = readStoredRange(safeStorage());
+      if (stored !== range) {
+        setRange(stored);
+        return;
+      }
+    }
     const gate = gateRef.current;
+    const url = range === 31 ? "/api/days?days=31" : "/api/days";
     let active: ReturnType<typeof createIngestPoller> | null = null;
 
     const fetchOnce = async () => {
       const id = gate.start();
       try {
-        const res = await fetch("/api/days", { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store" });
         const data = (await res.json()) as Result;
         if (!gate.isCurrent(id)) return;
+        shownRangeRef.current = range;
         setResult(data);
       } catch {
         if (!gate.isCurrent(id)) return;
+        shownRangeRef.current = range;
         setResult({ ok: false, error: UNAVAILABLE });
       }
     };
@@ -132,7 +236,29 @@ export default function EnergyDaysStrip() {
       active?.stop();
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [range]);
+
+  const shown = normalizeDaysRange(shownRangeRef.current);
+  const toggle = () => {
+    const next: DaysRange = range === 31 ? 7 : 31;
+    writeStoredRange(safeStorage(), next);
+    setRange(next);
+  };
+  const capButton = (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={shown === 31 ? "30 days and today, show last 7 days" : "Last 7 days, show 30 days and today"}
+      data-days-toggle={shown}
+      style={capBtn}
+    >
+      <span style={capTxt} aria-hidden="true" data-caption="1">{shown === 31 ? CAPTION_30 : CAPTION}</span>
+      <span style={pips} aria-hidden="true">
+        <span style={pip(shown === 7)} data-pip="7" />
+        <span style={pip(shown === 31)} data-pip="31" />
+      </span>
+    </button>
+  );
 
   let model;
   try {
@@ -140,7 +266,9 @@ export default function EnergyDaysStrip() {
       result == null
         ? null
         : result.ok
-          ? buildDayBarModel(result.data)
+          ? shown === 31
+            ? buildDayBarModel(result.data, null, { range: 31 })
+            : buildDayBarModel(result.data)
           : buildDayBarModel(null, { message: UNAVAILABLE });
   } catch {
     model = buildDayBarModel(null, { message: UNAVAILABLE });
@@ -154,6 +282,16 @@ export default function EnergyDaysStrip() {
     );
   }
 
+  if (!model.ok && shown === 31) {
+    // 30 d error keeps the switch so the 7 d view is one tap away.
+    return (
+      <div className="energy-days" data-energy-days="1" style={wrap}>
+        {capButton}
+        <p style={{ ...errLine, paddingTop: 14 }}>{model.errorLine}</p>
+      </div>
+    );
+  }
+
   if (!model.ok) {
     return (
       <div className="energy-days" data-energy-days="1" style={wrap}>
@@ -161,6 +299,8 @@ export default function EnergyDaysStrip() {
       </div>
     );
   }
+
+  const wide = shown === 31 && model.range === 31;
 
   return (
     <div
@@ -171,9 +311,24 @@ export default function EnergyDaysStrip() {
       aria-describedby={WEEK_DESC_ID}
       style={wrap}
     >
-      <span style={capLbl} aria-hidden="true" data-caption="1">{CAPTION}</span>
+      {capButton}
       <span style={maxLbl} aria-hidden="true">max {model.maxLabel}</span>
-      <div style={track} role="list">
+      {wide && model.avgPct != null ? (
+        <span
+          aria-hidden="true"
+          data-avg-line="1"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: TRACK_TOP + TRACK_H - Math.round((model.avgPct / 100) * TRACK_H),
+            borderTop: AVG_LINE,
+            pointerEvents: "none",
+            zIndex: 1,
+          }}
+        />
+      ) : null}
+      <div style={wide ? trackWide : track} role="list">
         {model.bars.map((b) => {
           const isSlot = b.empty;
           const isGap = b.state === "gap";
@@ -212,18 +367,44 @@ export default function EnergyDaysStrip() {
           );
         })}
       </div>
-      <div style={axis} aria-hidden="true">
-        {model.bars.map((b) => (
-          <span
-            key={b.day + "-lbl"}
-            data-axis-label={b.label}
-            data-day={b.day}
-            style={{ flex: 1, textAlign: "center", minWidth: 0 }}
-          >
-            {b.label}
-          </span>
-        ))}
-      </div>
+      {wide ? (
+        <div style={axisWide} aria-hidden="true">
+          {model.bars.map((b) => (
+            <span
+              key={b.day + "-lbl"}
+              data-axis-label={b.label}
+              data-day={b.day}
+              style={axisSlot}
+            >
+              {b.dst_hours !== 24 ? <span style={dstTick} data-dst-tick={b.dst_hours} /> : null}
+              {b.label}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div style={axis} aria-hidden="true">
+          {model.bars.map((b) => (
+            <span
+              key={b.day + "-lbl"}
+              data-axis-label={b.label}
+              data-day={b.day}
+              style={{ flex: 1, textAlign: "center", minWidth: 0 }}
+            >
+              {b.label}
+            </span>
+          ))}
+        </div>
+      )}
+      {wide && model.windowTokens ? (
+        <div style={windowLine} aria-hidden="true" data-window-line="1">
+          {model.windowTokens.map((t, i) => (
+            <span key={t}>
+              {i > 0 ? " · " : null}
+              <span style={nowrap}>{t}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
       {/* v1.05 (Benje): the ISO text stays as is but is hidden from screen readers; they hear the
           "Mon 12 Oct" copy instead, then the week sentence once via aria-describedby. */}
       <p style={srOnly} aria-hidden="true" data-text-alt="1">{model.textAlt}</p>
@@ -231,6 +412,9 @@ export default function EnergyDaysStrip() {
       <span id={WEEK_DESC_ID} aria-hidden="true" style={srOnly} data-week-desc="1">
         {model.weekDesc}
       </span>
+      {wide && model.windowSr ? (
+        <span style={srOnly} data-window-sr="1">{model.windowSr}</span>
+      ) : null}
     </div>
   );
 }

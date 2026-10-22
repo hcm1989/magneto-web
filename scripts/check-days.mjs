@@ -31,8 +31,8 @@ assert(
   /<EnergyHoursStrip[\s\S]*?<EnergyDaysStrip\s*\/>[\s\S]*?<IngestHealthLine/.test(page),
   "days after hours before ingest",
 );
-assert(/Magneto — v1\.35/.test(page), "title v1.35");
-assert(page.includes("web v1.35"), "cite web v1.35");
+assert(/Magneto — v1\.39/.test(page), "title v1.39");
+assert(page.includes("web v1.39"), "cite web v1.39");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(
@@ -40,6 +40,9 @@ assert(
   "magneto.ts hits /energy/days?days=7",
 );
 assert(magneto.includes("fetchMystiqueEnergyDays"), "fetchMystiqueEnergyDays export");
+// v1.39: the 30-day view asks for exactly days=31 (30 completed days + today); no other literal.
+assert(magneto.includes("/telemetry/mystique/energy/days?days=31"), "magneto.ts hits /energy/days?days=31 (30 d view)");
+assert(!/energy\/days\?days=(?!(?:7|31)\b)/.test(magneto), "magneto.ts: only days=7 / days=31 literals");
 
 const routePath = path.join(root, "app/api/days/route.ts");
 assert(fs.existsSync(routePath), "app/api/days/route.ts present");
