@@ -83,7 +83,7 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.35"') && page.includes("Magneto — v1.35") && page.includes("web v1.35)"), "titles v1.35");
+assert(page.includes('title: "Magneto — v1.39"') && page.includes("Magneto — v1.39") && page.includes("web v1.39)"), "titles v1.39");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("lib/hours.mjs"))), "no timers in hours lib");
 
