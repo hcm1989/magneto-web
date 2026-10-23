@@ -8,6 +8,9 @@
  * T4 render 30 d: 31 listitems (title only), caption button names both states, readout + SR summary, DST tick, avg line;
  *    the client asks /api/days?days=31 for 30 d, /api/days for 7 d; stored "31" is read once after mount; the switch
  *    writes/removes the per-browser key.
+ * T6 leading-null 30 d (shape of the real Pi days=31 on 2026-10-23: 31 rows 23 Sep..23 Oct, the oldest 16 null, then
+ *    14 full days, today in progress): quiet gap slots (no error, no NaN, no "0.0 kWh"), Σ/avg over the 14 full days,
+ *    readout "14/30 full days", same DOM skeleton as the full-data 30 d render (no layout jump).
  * T5 pins: titles v1.39 ×3, package 0.12.0, storage access only inside try, no raw-HTML sinks.
  * Named FAILs, never a crash.
  */
@@ -261,6 +264,60 @@ if (Strip) {
   eq(JSON.stringify(r.urls), JSON.stringify(["/api/days"]), "T4 blocked storage → 7 d, no crash");
   delete globalThis.window; delete globalThis.document;
 } else assert(false, "T4 strip not loaded");
+// ---------- T6 leading-null 30 d (real Pi shape, 2026-10-23) ----------
+const LEAD_KWH = [...Array(16).fill(null), 10.4, 12.9, 8.7, 9.1, 10.6, 13.4, 14.2, 9.9, 8.8, 10.1, 11.7, 12.3, 9.4, 10.8, 3.1];
+const leadBody = () => {
+  const end = Date.parse("2026-10-23T12:00:00Z");
+  const days = [];
+  for (let i = 30; i >= 0; i--) {
+    const day = new Date(end - i * 86400000).toISOString().slice(0, 10);
+    const k = LEAD_KWH[30 - i];
+    days.push({ day, day_start: day + "T00:00:00+01:00", wh: k == null ? null : Math.round(k * 1000), kwh: k, partial: k == null, dst_hours: 24, today: i === 0, in_progress: i === 0 });
+  }
+  return { tz: "Europe/Lisbon", days_requested: 31, days };
+};
+const BL = leadBody();
+eq(`${BL.days[0].day}..${BL.days[30].day}`, "2026-09-23..2026-10-23", "T6 fixture spans 23 Sep..23 Oct");
+eq(BL.days.filter((d) => d.kwh == null).length, 16, "T6 fixture: 16 null days");
+const leadDone = BL.days.slice(0, 30).filter((d) => d.wh != null);
+const leadWh = leadDone.reduce((a, d) => a + d.wh, 0);
+let mL = null;
+try { mL = D.buildDayBarModel(BL, null, { range: 31 }); } catch (e) { assert(false, `T6 model threw ${e && e.message}`); }
+if (mL && mL.ok) {
+  const w = mL.window || {};
+  eq(w.days, 30, "T6 window: 30 completed days");
+  eq(w.complete, 14, "T6 window: 14 full days");
+  eq(w.missing, 16, "T6 window: 16 missing");
+  eq(w.partial, 0, "T6 window: 0 partial");
+  eq(w.totalKwh, leadWh / 1000, "T6 Σ over the 14 days with data");
+  eq(w.avgKwh, leadWh / 14 / 1000, "T6 avg = Σ / 14 full days (not / 30)");
+  eq(mL.windowLine, `Σ ${(leadWh / 1000).toFixed(1)} kWh · avg ${(leadWh / 14 / 1000).toFixed(1)} kWh/day · 14/30 full days`, "T6 readout 14/30 full days");
+  assert(typeof mL.windowSr === "string" && mL.windowSr.includes("over 14 full days; 16 missing, 0 partial; today not included."), `T6 SR summary: ${JSON.stringify(mL.windowSr)}`);
+  assert(!/NaN|undefined|Infinity/.test(JSON.stringify(mL)), "T6 model: no NaN / undefined / Infinity text");
+  mL.bars.slice(0, 16).forEach((b, i) => {
+    eq(b.state, "gap", `T6 leading bar ${i} is a quiet gap slot`);
+    assert(/ · no data$/.test(b.tooltip) && !/kWh/.test(b.tooltip), `T6 leading bar ${i} tooltip "no data", no kWh: ${JSON.stringify(b.tooltip)}`);
+  });
+  eq(JSON.stringify(mL.axisLabels.filter((l) => l.label !== "").map((l) => `${l.idx}=${l.label}`)), JSON.stringify(["2=25", "9=2", "16=9", "23=16", "30=23"]), "T6 thinned axis labels (day of month, also under gaps)");
+  assert(/^Last 30 days and today, max 15\.0 kWh, peaks Thu 15 Oct 14\.2 kWh, /.test(mL.ariaLabel), `T6 group label: ${JSON.stringify(mL.ariaLabel)}`);
+  assert(typeof mL.avgPct === "number" && Number.isFinite(mL.avgPct) && mL.avgPct > 0 && mL.avgPct < 100, "T6 avg line inside the track");
+} else assert(false, "T6 leading-null model not ok");
+if (Strip) {
+  let hL = "", hF = "";
+  try { hL = render({ ok: true, data: BL }, 31); hF = render({ ok: true, data: B31 }, 31); } catch (e) { assert(false, `T6 render threw ${e && e.message}`); }
+  eq([...hL.matchAll(/role="listitem"/g)].length, 31, "T6 render: 31 slots");
+  eq([...hL.matchAll(/role="listitem"[^>]*data-state="gap"/g)].length, 16, "T6 render: 16 gap slots");
+  assert(!/NaN|undefined|Infinity/.test(hL), "T6 render: no NaN / undefined / Infinity");
+  assert(!/unavailable|#9ca3af/.test(hL.replace(/<span[^>]*data-partial-marker[^>]*><\/span>/g, "")), "T6 render: no error line / error styling");
+  assert(!/(^|[^\d.])0\.0 kWh/.test(dec(hL)), "T6 render: no 0.0 kWh text");
+  const line = dec((hL.match(/data-window-line="1">(.*?)<\/div>/) || [])[1] || "").replace(/<[^>]*>/g, "");
+  assert(line.endsWith("· 14/30 full days"), `T6 render readout: ${JSON.stringify(line)}`);
+  eq((hL.match(/data-avg-line="1"/g) || []).length, 1, "T6 render: avg line drawn");
+  // Partial marker / DST tick are absolutely positioned decorations of specific days, not layout.
+  const skel = (h) => h.replace(/<span[^>]*data-(?:partial-marker|dst-tick)="[^"]*"[^>]*><\/span>/g, "").replace(/>[^<]*</g, "><").replace(/="[^"]*"/g, '=""');
+  assert(/data-window-line=/.test(hL) && skel(hL) === skel(hF), "T6 render: 30 d readout row present + same DOM skeleton as full-data 30 d (no layout jump)");
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- T5 pins ----------
