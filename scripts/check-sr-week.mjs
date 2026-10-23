@@ -2,7 +2,7 @@
  * CI: v1.05 screen-reader labels on the week energy strip. Visible weekday row aria-hidden; group
  * aria-describedby → one aria-hidden sr-only week sentence; today / DST bar labels say "today" and
  * the clock direction; Top days read "Mon 12 Oct" to screen readers while the ISO text node stays
- * byte-identical (Benje). Golden: scripts/fixtures/sr-week-golden.json (recorded at 027b43b, GEN=1).
+ * byte-identical (Benje). Golden: scripts/fixtures/sr-week-golden.json (recorded at 027b43b, GEN=1; v1.41 re-recorded only W4 visible.caption: the 7 d error keeps the switch).
  * REAL lib/days.mjs + REAL rendered client strip (hooks stubbed to inject one result). Named FAILs.
  */
 import fs from "node:fs";
@@ -121,7 +121,7 @@ assert(/data-text-alt-sr="1">Top days: Mon 12 Oct 12\.4 kWh; Wed 14 Oct 10\.4 kW
 assert(!/aria-describedby|energy-days-desc/.test(html.W4 || "x"), "T5 W4 error: no describedby");
 // T6 pins
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.39"') && (page.match(/v1\.39/g) || []).length >= 3, "T6 titles v1.39");
+assert(page.includes('title: "Magneto — v1.41"') && (page.match(/v1\.41/g) || []).length >= 3, "T6 titles v1.41");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T6 package 0.12.0");
 eq(D.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 const stripSrc = read("app/energy-days-strip.tsx") + read("lib/days.mjs");
