@@ -134,6 +134,9 @@ const windowLine: CSSProperties = {
 
 const nowrap: CSSProperties = { whiteSpace: "nowrap" };
 
+/** v1.41 (N3): old content dims to half its opacity while a new range loads (desktop v1.40 uses 0.5 too). */
+const PENDING_OPACITY = 0.5;
+
 function safeStorage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
@@ -185,6 +188,9 @@ export default function EnergyDaysStrip() {
   const range = normalizeDaysRange(rangeRaw);
   const shownRangeRef = useRef<DaysRange>(7);
   const storageReadRef = useRef(false);
+  // v1.41: the stored pick we are switching to on mount (0 = none). A replayed mount effect
+  // (React StrictMode, dev only) still sees range 7 and must not fetch days=7 first.
+  const pendingStoredRef = useRef<DaysRange | 0>(0);
 
   useEffect(() => {
     // Read the per-browser pick once, after mount (never during render: no hydration mismatch).
@@ -192,9 +198,14 @@ export default function EnergyDaysStrip() {
       storageReadRef.current = true;
       const stored = readStoredRange(safeStorage());
       if (stored !== range) {
+        pendingStoredRef.current = stored;
         setRange(stored);
         return;
       }
+    }
+    if (pendingStoredRef.current !== 0) {
+      if (range !== pendingStoredRef.current) return;
+      pendingStoredRef.current = 0;
     }
     const gate = gateRef.current;
     const url = range === 31 ? "/api/days?days=31" : "/api/days";
@@ -239,6 +250,11 @@ export default function EnergyDaysStrip() {
   }, [range]);
 
   const shown = normalizeDaysRange(shownRangeRef.current);
+  // v1.41 (N3): a tap shows the new range on the button at once; the old bars stay, dimmed, until it lands.
+  const pending = range !== shown;
+  const busy = pending ? "true" : undefined;
+  const dim = (st: CSSProperties): CSSProperties =>
+    pending ? { ...st, opacity: (typeof st.opacity === "number" ? st.opacity : 1) * PENDING_OPACITY } : st;
   const toggle = () => {
     const next: DaysRange = range === 31 ? 7 : 31;
     writeStoredRange(safeStorage(), next);
@@ -248,14 +264,14 @@ export default function EnergyDaysStrip() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={shown === 31 ? "30 days and today, show last 7 days" : "Last 7 days, show 30 days and today"}
-      data-days-toggle={shown}
+      aria-label={range === 31 ? "30 days and today, show last 7 days" : "Last 7 days, show 30 days and today"}
+      data-days-toggle={range}
       style={capBtn}
     >
-      <span style={capTxt} aria-hidden="true" data-caption="1">{shown === 31 ? CAPTION_30 : CAPTION}</span>
+      <span style={capTxt} aria-hidden="true" data-caption="1">{range === 31 ? CAPTION_30 : CAPTION}</span>
       <span style={pips} aria-hidden="true">
-        <span style={pip(shown === 7)} data-pip="7" />
-        <span style={pip(shown === 31)} data-pip="31" />
+        <span style={pip(range === 7)} data-pip="7" />
+        <span style={pip(range === 31)} data-pip="31" />
       </span>
     </button>
   );
@@ -274,28 +290,13 @@ export default function EnergyDaysStrip() {
     model = buildDayBarModel(null, { message: UNAVAILABLE });
   }
 
-  if (model == null) {
+  // v1.41 (N2): first load and both error states keep the switch (always the root's first child,
+  // so React reuses the focused button across states).
+  if (model == null || !model.ok) {
     return (
-      <div className="energy-days" data-energy-days="1" style={wrap}>
-        <p style={errLine}>…</p>
-      </div>
-    );
-  }
-
-  if (!model.ok && shown === 31) {
-    // 30 d error keeps the switch so the 7 d view is one tap away.
-    return (
-      <div className="energy-days" data-energy-days="1" style={wrap}>
+      <div className="energy-days" data-energy-days="1" aria-busy={busy} style={wrap}>
         {capButton}
-        <p style={{ ...errLine, paddingTop: 14 }}>{model.errorLine}</p>
-      </div>
-    );
-  }
-
-  if (!model.ok) {
-    return (
-      <div className="energy-days" data-energy-days="1" style={wrap}>
-        <p style={errLine}>{model.errorLine}</p>
+        <p style={dim({ ...errLine, paddingTop: 14 })}>{model == null ? "…" : model.errorLine}</p>
       </div>
     );
   }
@@ -309,15 +310,16 @@ export default function EnergyDaysStrip() {
       role="group"
       aria-label={model.ariaLabel}
       aria-describedby={WEEK_DESC_ID}
+      aria-busy={busy}
       style={wrap}
     >
       {capButton}
-      <span style={maxLbl} aria-hidden="true">max {model.maxLabel}</span>
+      <span style={dim(maxLbl)} aria-hidden="true">max {model.maxLabel}</span>
       {wide && model.avgPct != null ? (
         <span
           aria-hidden="true"
           data-avg-line="1"
-          style={{
+          style={dim({
             position: "absolute",
             left: 0,
             right: 0,
@@ -325,10 +327,10 @@ export default function EnergyDaysStrip() {
             borderTop: AVG_LINE,
             pointerEvents: "none",
             zIndex: 1,
-          }}
+          })}
         />
       ) : null}
-      <div style={wide ? trackWide : track} role="list">
+      <div style={dim(wide ? trackWide : track)} role="list">
         {model.bars.map((b) => {
           const isSlot = b.empty;
           const isGap = b.state === "gap";

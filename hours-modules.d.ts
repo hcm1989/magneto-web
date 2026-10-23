@@ -141,6 +141,8 @@ declare module "@/lib/days.mjs" {
   };
   export function summarizeWindow(bars: DayBar[]): DaysWindow;
   export function dayLabel(dayIso: string): string;
+  /** v1.41: 30 d extras on a 7 d model; returns new bar / label objects (input untouched). */
+  export function withWindow(m: DayBarModel): DayBarModel;
 
   export type AxisLabel = { label: string; idx: number; pct: number };
 
