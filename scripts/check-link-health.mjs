@@ -47,8 +47,12 @@ for (const [k, h] of Object.entries(FIX)) {
 }
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const norm = (b) => (has ? M.normalizeLinkHealth(b) : { ok: false });
+const okB = (b) => ({ ok: true, body: b }); // the /api/link-health ok shape (n4)
 const step = (prev, input) => (has ? M.stepLinkHealth(prev, input) : null);
-const card = (b) => (has ? M.buildLinkHealthCard(M.stepLinkHealth(null, M.normalizeLinkHealth(b))) : null);
+const card = (b) => { // n1: a body that does not normalize (e.g. a missing fixture) gives null, so `c && …` asserts fail instead of throwing
+  const x = has ? tryRun(() => M.buildLinkHealthCard(M.stepLinkHealth(null, okB(b)))) : null;
+  return x && !x.empty ? x : null;
+};
 const text = (c) => (c ? [c.title, c.word, c.sub, ...c.rows.flatMap((r) => [r.label, r.text, r.note || ""]), c.sessions, c.api, c.gap || "",
   c.footer, c.error || "", c.tooltip, c.aria].join(" | ") : "");
 const T = (b) => text(card(b));
@@ -57,15 +61,33 @@ const T = (b) => text(card(b));
 const good = norm(B["online-complete"]);
 assert(good.ok === true && good.state === "online" && good.w24 && good.w24.complete === true, "N1 good body → ok");
 assert(norm({ ...clone(B["online-complete"]), schema_version: 2 })?.error === "link health: unsupported schema", "N2 schema_version 2 → unsupported schema");
-const noW = clone(B["online-complete"]); delete noW.windows["24h"];
+const noW = clone(B["online-complete"]); tryRun(() => delete noW.windows["24h"]); // n1: a missing fixture reports failures, never a TypeError
 assert(norm(noW)?.error === "link health unavailable (bad payload)", "N3 missing windows[\"24h\"] → bad payload");
-const strC = clone(B["online-complete"]); strC.windows["1h"].online_to_offline = "2";
+const strC = clone(B["online-complete"]); tryRun(() => { strC.windows["1h"].online_to_offline = "2"; });
 assert(norm(strC)?.error === "link health unavailable (bad payload)", "N4 string count → bad payload");
-const nanC = clone(B["online-complete"]); nanC.windows["24h"].covered_s = "Infinity";
-const nanC2 = clone(B["online-complete"]); nanC2.windows["24h"].covered_s = null;
+const nanC = clone(B["online-complete"]); tryRun(() => { nanC.windows["24h"].covered_s = "Infinity"; });
+const nanC2 = clone(B["online-complete"]); tryRun(() => { nanC2.windows["24h"].covered_s = null; });
 assert(norm(nanC)?.ok === false && norm(nanC2)?.ok === false && norm(null)?.ok === false && norm([])?.ok === false, "N5 non-finite covered_s / null / array → bad payload");
-const extra = clone(B["online-complete"]); extra.future_key = { x: 1 }; extra.windows["24h"].new_field = 3;
+const extra = clone(B["online-complete"]); extra.future_key = { x: 1 }; tryRun(() => { extra.windows["24h"].new_field = 3; });
 assert(norm(extra)?.ok === true && T(extra) === T(B["online-complete"]), "N6 extra unknown keys ignored");
+
+// ---- N7-N9 review nits (Teca n2-n4) ----
+const noT = clone(B["online-complete"]); delete noT.as_of_t; const strT = clone(B["online-complete"]); strT.as_of_t = "x";
+assert(norm(noT)?.ok === true && norm(strT)?.ok === true && T(noT) === T(B["online-complete"]), "N7 as_of_t not required (unused): missing / non-number still ok");
+const pI = (x) => (has ? M.parseIso(x) : undefined);
+const fT = (x) => (has ? M.fmtTime(x, "2026-10-26T23:41:00+00:00") : "");
+const badHm = clone(B["online-complete"]); badHm.since = "2026-10-26T24:00:00+00:00";
+assert(has && pI("2026-10-26T24:00:00+00:00") === null && pI("2026-10-26T23:60:00+00:00") === null && pI("2026-10-26T99:99Z") === null &&
+  pI("2026-10-26T23:59:59+00:00")?.hm === "23:59" && pI("2026-10-26T00:00:00+00:00")?.hm === "00:00" &&
+  fT("2026-10-26T24:00:00+00:00") === "—" && card(badHm)?.sub === "since —", "N8 parseIso: hour 0-23 and minute 0-59, else —");
+const mag0 = read("lib/magneto.ts");
+const picked = has && typeof M.pickLinkHealth === "function" ? Object.keys(B).map((k) => tryRun(() => M.pickLinkHealth(B[k]))) : [];
+assert(has && picked.length === Object.keys(B).length && picked.every((p, i) => p && T(p) === T(B[Object.keys(B)[i]]) && !("topic" in p) && !("as_of_t" in p) && !("last_live_message_at" in p)) &&
+  step(null, okB({ schema_version: 1 }))?.error === "link health unavailable (bad payload)" && step(null, okB(null))?.data === null &&
+  step(null, { ok: true, ...norm(B["online-complete"]) })?.error === "link health unavailable (bad payload)" &&
+  step(null, okB({ ...clone(B["online-complete"]), schema_version: 2 }))?.error === "link health: unsupported schema" &&
+  /const n = normalizeLinkHealth\(body\);\s*return n\.ok \? \{ ok: true, body: pickLinkHealth\(body\) \} : n;/.test(mag0),
+  "N9 client re-validates the ok body with normalizeLinkHealth; server sends only the consumed fields (pickLinkHealth)");
 
 // ---- S1-S9 states ----
 let c = card(B["online-building"]);
@@ -121,14 +143,14 @@ assert(err({ ok: false, code: 500, error: "link health unavailable (HTTP 500)" }
   err({ ok: false, code: 503, error: "link health unavailable (HTTP 503)" })?.error === "link health unavailable (HTTP 503)", "E3 500/503 → unavailable (HTTP n)");
 assert(err({ ok: false, code: 0, error: "link health timeout" })?.error === "link health timeout", "E4 timeout");
 assert(err({ ok: false, code: 0, error: "link health unreachable" })?.error === "link health unreachable" && err(null)?.error === "link health unreachable", "E5 unreachable / fetch threw");
-let st = step(null, norm(B["online-building"]));
+let st = step(null, okB(B["online-building"]));
 const seq = [];
 for (let i = 0; i < 4; i++) { st = step(st, { ok: false, code: 0, error: "link health timeout" }); seq.push(has ? M.buildLinkHealthCard(st) : null); }
 assert(seq[0] && seq[0].greyed && !seq[0].empty && seq[0].word === "ONLINE" && seq[0].error === "link health timeout · last update 23:41" &&
   seq[2].greyed && !seq[2].empty && seq[3].empty && seq[3].error === "link health timeout" && !seq[3].greyed, "E6 keep last good dimmed for 3 failed polls, then the error only");
 const planted = ["Bear" + "er", "PLANTED-FAKE-" + "0123456789"].join(" "); // fake, built so leak scans stay at 0
 const e7 = err({ ok: false, code: 500, error: planted });
-const e7b = has ? M.buildLinkHealthCard(M.stepLinkHealth(step(null, norm(B["online-building"])), { ok: false, code: 0, error: "MAGNETO_API_TOKEN is not set " + planted })) : null;
+const e7b = has ? M.buildLinkHealthCard(M.stepLinkHealth(step(null, okB(B["online-building"])), { ok: false, code: 0, error: "MAGNETO_API_TOKEN is not set " + planted })) : null;
 assert(e7 && e7.error === "link health unreachable" && e7b && !/PLANTED|Bearer|MAGNETO_API_TOKEN is not set/.test(text(e7) + text(e7b)), "E7 planted token-looking error never shown");
 
 // ---- K1-K4 controller (fake clock) ----
@@ -156,7 +178,7 @@ function fakeDoc() {
 }
 if (has) {
   const clk = fakeClock(); const doc = fakeDoc(); let calls = 0; const cards = [];
-  const ctrl = M.createLinkHealthController({ fetchFn: async () => { calls++; return norm(B["online-building"]); }, onCard: (x) => cards.push(x), doc, setTimeoutFn: clk.setTimeoutFn, clearTimeoutFn: clk.clearTimeoutFn });
+  const ctrl = M.createLinkHealthController({ fetchFn: async () => { calls++; return okB(B["online-building"]); }, onCard: (x) => cards.push(x), doc, setTimeoutFn: clk.setTimeoutFn, clearTimeoutFn: clk.clearTimeoutFn });
   await ctrl.start();
   const c0 = calls;
   await clk.advance(29999); const c1 = calls;
@@ -172,7 +194,7 @@ if (has) {
   const clk3 = fakeClock(); let j = 0; const got3 = []; let rel3; const slow3 = new Promise((r) => { rel3 = r; });
   const doc3 = fakeDoc();
   const ctrl3 = M.createLinkHealthController({
-    fetchFn: async () => { j++; if (j === 1) { await slow3; return norm(B["offline"]); } return norm(B["online-building"]); },
+    fetchFn: async () => { j++; if (j === 1) { await slow3; return okB(B["offline"]); } return okB(B["online-building"]); },
     onCard: (x) => got3.push(x.word), doc: doc3, setTimeoutFn: clk3.setTimeoutFn, clearTimeoutFn: clk3.clearTimeoutFn,
   });
   const s3 = ctrl3.start();
@@ -189,7 +211,7 @@ if (has) {
 
 // ---- X1 hostile strings ----
 const hx = clone(B["stale-link-down"]); hx.stale_reason = "<img src=x onerror=alert(1)>"; hx.since = "<b>"; hx.observed_since = "javascript:alert(1)";
-hx.counter.start = "<script>x</script>"; hx.last_known_state = "<i>";
+tryRun(() => { hx.counter.start = "<script>x</script>"; }); hx.last_known_state = "<i>";
 const hxc = card(hx); const hxs = text(hxc);
 const hy = clone(B["online-building"]); hy.since = "<b>"; const hyc = card(hy);
 assert(hxc && hxc.word === "STALE" && !/[<>]|onerror|alert|script|javascript/i.test(hxs) && hyc && hyc.sub === "since —" && !/<b>/.test(text(hyc)), "X1 hostile strings → fixed texts / —, never in the card model");

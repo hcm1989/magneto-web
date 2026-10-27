@@ -323,7 +323,10 @@ declare module "@/lib/link-health.mjs" {
     kept: number | null;
     cap: number | null;
   };
-  export type LinkHealthResult = LinkHealthData | { ok: false; code: number; error: string };
+  export type LinkHealthError = { ok: false; code: number; error: string };
+  export type LinkHealthNorm = LinkHealthData | LinkHealthError;
+  /** What /api/link-health returns: the consumed raw fields (re-validated client-side), or a fixed error. */
+  export type LinkHealthResult = { ok: true; body: Record<string, unknown> } | LinkHealthError;
   export type LinkHealthState = { data: LinkHealthData | null; error: string | null; code: number | null; fails: number; seen: boolean };
   export type LinkRow = { label: string; text: string; note: string | null };
   export type LinkHealthCard = {
@@ -334,7 +337,8 @@ declare module "@/lib/link-health.mjs" {
   export function parseIso(s: unknown): { date: string; day: string; hm: string; off: string | null } | null;
   export function fmtTime(s: unknown, asOf: unknown): string;
   export function fmtDur(s: unknown): string;
-  export function normalizeLinkHealth(body: unknown): LinkHealthResult;
+  export function normalizeLinkHealth(body: unknown): LinkHealthNorm;
+  export function pickLinkHealth(body: unknown): Record<string, unknown>;
   export function safeError(input: unknown): string;
   export function createLinkHealthState(): LinkHealthState;
   export function stepLinkHealth(prev: LinkHealthState | null, input: unknown): LinkHealthState;

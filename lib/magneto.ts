@@ -14,7 +14,7 @@ import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs"
 import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snapshot.mjs";
 import { ENERGY_SNAPSHOT_PATH, mapEnergySnapshot } from "@/lib/energy-snapshot.mjs";
 import { normalizeRelays, type RelaysResult } from "@/lib/relays.mjs";
-import { normalizeLinkHealth, E_OLD_API, E_BAD, E_TIMEOUT, E_UNREACH, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
+import { normalizeLinkHealth, pickLinkHealth, E_OLD_API, E_BAD, E_TIMEOUT, E_UNREACH, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
 
 export type HealthResult =
   | {
@@ -988,7 +988,8 @@ export async function fetchSabretoothLinkHealth(): Promise<LinkHealthResult> {
     } catch {
       return { ok: false, code: 200, error: E_BAD };
     }
-    return normalizeLinkHealth(body);
+    const n = normalizeLinkHealth(body);
+    return n.ok ? { ok: true, body: pickLinkHealth(body) } : n;
   } catch (e) {
     return { ok: false, code: 0, error: failText("link health", e) === "link health timeout" ? E_TIMEOUT : E_UNREACH };
   }
