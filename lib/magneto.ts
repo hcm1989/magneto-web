@@ -14,6 +14,7 @@ import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs"
 import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snapshot.mjs";
 import { ENERGY_SNAPSHOT_PATH, mapEnergySnapshot } from "@/lib/energy-snapshot.mjs";
 import { normalizeRelays, type RelaysResult } from "@/lib/relays.mjs";
+import { normalizeLinkHealth, pickLinkHealth, E_OLD_API, E_BAD, E_TIMEOUT, E_UNREACH, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
 
 export type HealthResult =
   | {
@@ -965,5 +966,31 @@ export async function fetchSabretoothRelays(): Promise<RelaysResult> {
     return normalizeRelays(await res.json());
   } catch (e) {
     return { ok: false, code: 0, error: failText("relay state", e) === "relay state timeout" ? "relay state timeout" : "relay state unreachable" };
+  }
+}
+
+/**
+ * v1.45: read-only Sabretooth link health for its card (GET /telemetry/sabretooth/link-health, magneto-api 0.111.0).
+ * Called only by the /api/link-health proxy (the card's own 30 s chain): never from the 12 s render.
+ * Fixed error texts only: never the API's detail, never a thrown message (the token is never in any text).
+ */
+const LINK_HEALTH_PATH = "/telemetry/sabretooth/link-health";
+
+export async function fetchSabretoothLinkHealth(): Promise<LinkHealthResult> {
+  try {
+    const res = await bearerFetch(LINK_HEALTH_PATH);
+    if (res.status === 401) return { ok: false, code: 401, error: LINK_UNAUTH };
+    if (res.status === 404) return { ok: false, code: 404, error: E_OLD_API };
+    if (res.status !== 200) return { ok: false, code: res.status, error: `link health unavailable (HTTP ${res.status})` };
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: E_BAD };
+    }
+    const n = normalizeLinkHealth(body);
+    return n.ok ? { ok: true, body: pickLinkHealth(body) } : n;
+  } catch (e) {
+    return { ok: false, code: 0, error: failText("link health", e) === "link health timeout" ? E_TIMEOUT : E_UNREACH };
   }
 }

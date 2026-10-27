@@ -280,3 +280,75 @@ declare module "@/lib/relays.mjs" {
     nowFn?: () => number;
   }): { start(): Promise<void>; stop(): void; getState(): RelaysState };
 }
+
+declare module "@/lib/link-health.mjs" {
+  export const LINK_HEALTH_POLL_MS: number;
+  export const KEEP_FAILS: number;
+  export const C_ONLINE: string;
+  export const C_OFFLINE: string;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const C_ACCENT: string;
+  export const OPACITY_STALE: number;
+  export const TITLE: string;
+  export const UNAUTH: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const TOOLTIP: string;
+  export type LinkWindow = { windowS: number; coveredS: number; complete: boolean; o2f: number; f2o: number;
+    sessions?: { complete: number; medianS: number | null; maxS: number | null } };
+  export type LinkHealthData = {
+    ok: true;
+    state: "online" | "offline" | "stale" | "unknown" | "other";
+    reason: "never_seen" | "api_mqtt_link_down" | "not_seen_since_reconnect" | "other" | null;
+    lastKnown: "online" | "offline" | null;
+    since: string | null;
+    observedSince: string | null;
+    asOf: string | null;
+    start: string;
+    memoryOnly: boolean;
+    w1: LinkWindow;
+    w24: LinkWindow;
+    baselines: number;
+    gap: number;
+    linkDown: boolean;
+    downForS: number | null;
+    discTotal: number;
+    disc24: number;
+    truncated: boolean;
+    kept: number | null;
+    cap: number | null;
+  };
+  export type LinkHealthError = { ok: false; code: number; error: string };
+  export type LinkHealthNorm = LinkHealthData | LinkHealthError;
+  /** What /api/link-health returns: the consumed raw fields (re-validated client-side), or a fixed error. */
+  export type LinkHealthResult = { ok: true; body: Record<string, unknown> } | LinkHealthError;
+  export type LinkHealthState = { data: LinkHealthData | null; error: string | null; code: number | null; fails: number; seen: boolean };
+  export type LinkRow = { label: string; text: string; note: string | null };
+  export type LinkHealthCard = {
+    title: string; empty: boolean; greyed: boolean; stateKey: string; word: string; tone: "online" | "offline" | "grey";
+    sub: string; rows: LinkRow[]; sessions: string; api: string; apiDown: boolean; gap: string | null; footer: string;
+    error: string | null; loading: boolean; tooltip: string; aria: string;
+  };
+  export function parseIso(s: unknown): { date: string; day: string; hm: string; off: string | null } | null;
+  export function fmtTime(s: unknown, asOf: unknown): string;
+  export function fmtDur(s: unknown): string;
+  export function normalizeLinkHealth(body: unknown): LinkHealthNorm;
+  export function pickLinkHealth(body: unknown): Record<string, unknown>;
+  export function safeError(input: unknown): string;
+  export function createLinkHealthState(): LinkHealthState;
+  export function stepLinkHealth(prev: LinkHealthState | null, input: unknown): LinkHealthState;
+  export function buildLinkHealthCard(state: LinkHealthState | null): LinkHealthCard;
+  export function wordColor(tone: string): string;
+  export function createLinkHealthController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onCard: (card: LinkHealthCard, state: LinkHealthState) => void;
+    doc?: Document | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start: () => Promise<void>; stop: () => void; getState: () => LinkHealthState };
+}

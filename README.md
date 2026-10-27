@@ -18,6 +18,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Mystique energy | `GET /telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh |
 | Sabretooth status | `GET /telemetry/sabretooth/status` |
 | Sabretooth DHT | `GET /telemetry/sabretooth/dht` |
+| Sabretooth link health | `GET /telemetry/sabretooth/link-health` (api 0.111.0; own 30 s chain via /api/link-health) |
 | Sentinel door | `GET /telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED |
 | Sentinel manual | `GET /telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF |
 | Sentinel auto | `GET /telemetry/sabretooth/sentinel/auto` → `auto` ON\|OFF |
@@ -912,3 +913,13 @@ The 12 s render now reads the five Mystique cards (power, voltage, current, freq
 
 - A leaf counts only as a finite number in a 200 snapshot; `null` (never seen / `link_down` / `stale[leaf]`) → that part false, exactly like the single routes' 503 / 504. Snapshot non-200 (401 / 5xx; 404 on an older API — no fallback, no warning) or bad JSON → all three false, history still read. `numField` removed.
 - Response (`NearLimitInput`) byte-identical to dd3e14a in 15 states (frozen golden `scripts/fixtures/nearlimit-input.json`, recorded from the real function on dd3e14a; checked in `scripts/check-nearlimit.mjs` section P). `lib/nearlimit.mjs` (3.45 kVA, 3105 / 2760 W, 10 s / 60 s) untouched. No new timer, no `magneto-refresh` hook. Titles v1.16; package stays 0.12.0.
+
+## v1.45 — Sabretooth link-health card
+
+Read-only card in the Sabretooth group, right after "Sabretooth status" (DHT then sits alone in its row above the full-width Relays card). It reads `GET /telemetry/sabretooth/link-health` (magneto-api 0.111.0, schema_version 1) through the GET-only proxy `/api/link-health` (`force-dynamic`, `Cache-Control: no-store`; the token stays server-side) on its own 30 s chain, paused while the tab is hidden. Not on the 12 s tick, no strip / ticker / summary change.
+
+- Shows: ONLINE / OFFLINE `since HH:MM` (or `seen since HH:MM · start not known` after a baseline), STALE (`API broker link down N s` / `waiting for first status after API reconnect`, with `last known …`), UNKNOWN (`no status seen since API start HH:MM`); 1 h and 24 h `on→off` / `off→on` counts with `since HH:MM, building …` while the API is younger than the window, or `at least (memory cap reached)` when the ring truncated (checked first); complete sessions (median / max); the API broker link line; `changed across an API gap: at least N` when > 0; `memory only · since HH:MM`.
+- Consumed but not shown as a field: `as_of` (the time in `last update HH:MM`, and the day compare that decides when a time gets its date).
+- Not consumed: `as_of_t`. Not shown on purpose: `last_live_message_at` (a retained replay delivered with retain=0 is stamped as live), `repeat_*` (not a reconnect count), `topic`.
+- Errors are fixed muted texts: `unauthorized (check MAGNETO_API_TOKEN)` (401), `link health needs magneto-api 0.111.0` (404), `link health unavailable (HTTP n)`, `link health timeout`, `link health unreachable` (also when the token is unset on the web side), `bad payload` / `unsupported schema`. After a good reply, a failed poll keeps the last card dimmed with `last update HH:MM` for up to 3 polls, then the error only.
+- Inline styles only (no new `<style>`, no JSX spread), text nodes only, no control of any kind. `scripts/check-link-health.mjs` (CI) uses fixture bodies recorded from the real magneto-api 0.111.0 tracker (006c67dc). Titles v1.45; package stays 0.12.0. Shots: `docs/shots/v1.45/`.
