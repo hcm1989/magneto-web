@@ -48,6 +48,7 @@ jobs:
       - run: node scripts/check-nearlimit-card.mjs
       - run: node scripts/check-relays.mjs
       - run: node scripts/check-relays-golden.mjs
+      - run: node scripts/check-link-health.mjs
       - run: node scripts/check-no-raw-html.mjs
       - run: npm run typecheck
       - run: npm run build
