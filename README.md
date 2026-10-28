@@ -923,3 +923,11 @@ Read-only card in the Sabretooth group, right after "Sabretooth status" (DHT the
 - Not consumed: `as_of_t`. Not shown on purpose: `last_live_message_at` (a retained replay delivered with retain=0 is stamped as live), `repeat_*` (not a reconnect count), `topic`.
 - Errors are fixed muted texts: `unauthorized (check MAGNETO_API_TOKEN)` (401), `link health needs magneto-api 0.111.0` (404), `link health unavailable (HTTP n)`, `link health timeout`, `link health unreachable` (also when the token is unset on the web side), `bad payload` / `unsupported schema`. After a good reply, a failed poll keeps the last card dimmed with `last update HH:MM` for up to 3 polls, then the error only.
 - Inline styles only (no new `<style>`, no JSX spread), text nodes only, no control of any kind. `scripts/check-link-health.mjs` (CI) uses fixture bodies recorded from the real magneto-api 0.111.0 tracker (006c67dc). Titles v1.45; package stays 0.12.0. Shots: `docs/shots/v1.45/`.
+
+## v1.47 — npm audit fix (dependencies only)
+
+`npm audit` on 0910773 reported 2 findings: `next` 15.5.27 (critical GHSA-2464-fhr4-w9xw, high GHSA-p3m5-59mp-jv5r) and `postcss` 8.4.31, pinned exactly by next (high; GHSA-qx2v-qp2m-jg93, GHSA-6g55-p6wh-862q, GHSA-fxqj-rqcc-2cmp, GHSA-r28c-9q8g-f849). None was reachable here (no image optimizer use, no Server Actions, no CSS files), but the fix is a patch move.
+
+- The lock moves `next` 15.5.27 → 15.5.28 (`package.json` keeps `^15.0.0`), and `"overrides": { "next": { "postcss": "^8.5.23" } }` moves next's postcss 8.4.31 → 8.5.32. Lock written with npm 10.8.2 (Node 20, as CI). `npm audit` → 0.
+- Why the override: next 15.5.x pins `postcss` to exactly 8.4.31, so `npm audit fix` cannot move it (its `--force` suggestion is next 16, a major). Drop the override when moving to a next that ships postcss >= 8.5.23.
+- Never run `npm audit fix` in a working tree (it rewrites `package-lock.json`); `npm audit` alone is read-only. No code, title or package version change: titles stay v1.45, package stays 0.12.0.
