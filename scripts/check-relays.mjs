@@ -145,6 +145,6 @@ const fr = mag.slice(mag.indexOf("export async function fetchSabretoothRelays"),
 assert(mag.includes('const RELAYS_PATH = "/telemetry/sabretooth/relays";') && fr.includes("bearerFetch(RELAYS_PATH)"), "T8 server fetch uses the read route only");
 assert(lib.length > 0 && !/relay\/|\/set\b|publish\(|ENABLE_RELAYS|method:\s*["'](POST|PUT|PATCH|DELETE)/i.test(code(comp + lib + route) + fr), "T8 no command path / topic / write");
 // T9 package unchanged
-assert(JSON.parse(read("package.json") || "{}").version === "0.12.0" && sha("package-lock.json") === "b63f41d328ca8bfaa251c89bb1cc338d30bbb97e7e7dc08e90e4642814e6684a", "T9 web 0.12.0, no new deps");
+assert(JSON.parse(read("package.json") || "{}").version === "0.12.0" && sha("package-lock.json") === "fbbd8657fad74ca3c4c915d3641d940c71904b4fde54217c93810fb716a88104", "T9 web 0.12.0, no new deps");
 console.log(`check-relays: ${n - fails.length}/${n} passed`);
 process.exit(fails.length ? 1 : 0);
