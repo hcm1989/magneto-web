@@ -15,6 +15,8 @@ import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snap
 import { ENERGY_SNAPSHOT_PATH, mapEnergySnapshot } from "@/lib/energy-snapshot.mjs";
 import { normalizeRelays, type RelaysResult } from "@/lib/relays.mjs";
 import { normalizeLinkHealth, pickLinkHealth, E_OLD_API, E_BAD, E_TIMEOUT, E_UNREACH, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
+import { normalizeLeavesAge, pickLeavesAge, E_OLD_API as LA_E_OLD_API, E_BAD as LA_E_BAD, E_TIMEOUT as LA_E_TIMEOUT, E_UNREACH as LA_E_UNREACH, type LeavesAgeResult } from "@/lib/leaves-age.mjs";
+import { normalizeDhtStats, pickDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_TIMEOUT as DS_E_TIMEOUT, E_UNREACH as DS_E_UNREACH, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
 
 export type HealthResult =
   | {
@@ -992,5 +994,58 @@ export async function fetchSabretoothLinkHealth(): Promise<LinkHealthResult> {
     return n.ok ? { ok: true, body: pickLinkHealth(body) } : n;
   } catch (e) {
     return { ok: false, code: 0, error: failText("link health", e) === "link health timeout" ? E_TIMEOUT : E_UNREACH };
+  }
+}
+
+/**
+ * v1.51: read-only leaf ages for the Health card (GET /telemetry/leaves/age, magneto-api 0.112.0).
+ * Called only by the /api/leaves-age proxy (the card's own 30 s chain): never from the 12 s render.
+ * Fixed error texts only; only the consumed fields leave the server (topic / newest_leaf never do).
+ */
+const LEAVES_AGE_PATH = "/telemetry/leaves/age";
+
+export async function fetchLeavesAge(): Promise<LeavesAgeResult> {
+  try {
+    const res = await bearerFetch(LEAVES_AGE_PATH);
+    if (res.status === 401) return { ok: false, code: 401, error: LINK_UNAUTH };
+    if (res.status === 404) return { ok: false, code: 404, error: LA_E_OLD_API };
+    if (res.status !== 200) return { ok: false, code: res.status, error: `leaf ages unavailable (HTTP ${res.status})` };
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: LA_E_BAD };
+    }
+    const n = normalizeLeavesAge(body);
+    return n.ok ? { ok: true, body: pickLeavesAge(body) } : n;
+  } catch (e) {
+    return { ok: false, code: 0, error: failText("leaf ages", e) === "leaf ages timeout" ? LA_E_TIMEOUT : LA_E_UNREACH };
+  }
+}
+
+/**
+ * v1.51: read-only Sabretooth DHT 1 h / 24 h stats (GET /telemetry/sabretooth/dht/stats, magneto-api 0.112.0).
+ * 503 (no live sample yet in this API run) is mapped before the generic non-200 branch: the card shows
+ * `waiting` with no values (C1). The API's detail text is never forwarded.
+ */
+const DHT_STATS_PATH = "/telemetry/sabretooth/dht/stats";
+
+export async function fetchSabretoothDhtStats(): Promise<DhtStatsResult> {
+  try {
+    const res = await bearerFetch(DHT_STATS_PATH);
+    if (res.status === 401) return { ok: false, code: 401, error: LINK_UNAUTH };
+    if (res.status === 404) return { ok: false, code: 404, error: DS_E_OLD_API };
+    if (res.status === 503) return { ok: false, code: 503, error: DS_E_WAIT };
+    if (res.status !== 200) return { ok: false, code: res.status, error: `DHT stats unavailable (HTTP ${res.status})` };
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: DS_E_BAD };
+    }
+    const n = normalizeDhtStats(body);
+    return n.ok ? { ok: true, body: pickDhtStats(body) } : n;
+  } catch (e) {
+    return { ok: false, code: 0, error: failText("DHT stats", e) === "DHT stats timeout" ? DS_E_TIMEOUT : DS_E_UNREACH };
   }
 }

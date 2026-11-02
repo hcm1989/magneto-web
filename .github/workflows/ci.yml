@@ -49,6 +49,8 @@ jobs:
       - run: node scripts/check-relays.mjs
       - run: node scripts/check-relays-golden.mjs
       - run: node scripts/check-link-health.mjs
+      - run: node scripts/check-leaves-age.mjs
+      - run: node scripts/check-dht-stats.mjs
       - run: node scripts/check-no-raw-html.mjs
       - run: npm run typecheck
       - run: npm run build

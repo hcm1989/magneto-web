@@ -322,7 +322,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- T5 pins ----------
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.45"') && /<h1[\s\S]*?Magneto — v1\.45/.test(page) && page.includes("web v1.45)"), "T5 titles v1.45 ×3");
+assert(page.includes('title: "Magneto — v1.51"') && /<h1[\s\S]*?Magneto — v1\.51/.test(page) && page.includes("web v1.51)"), "T5 titles v1.51 ×3");
 eq(JSON.parse(read("package.json") || "{}").version, "0.12.0", "T5 package stays 0.12.0");
 const stripSrc = read("app/energy-days-strip.tsx");
 const libSrc = read("lib/days.mjs");
