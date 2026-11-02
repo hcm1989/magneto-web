@@ -352,3 +352,125 @@ declare module "@/lib/link-health.mjs" {
     clearTimeoutFn?: typeof clearTimeout;
   }): { start: () => Promise<void>; stop: () => void; getState: () => LinkHealthState };
 }
+
+declare module "@/lib/leaves-age.mjs" {
+  export const LEAVES_AGE_POLL_MS: number;
+  export const KEEP_FAILS: number;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const OPACITY_STALE: number;
+  export const TITLE: string;
+  export const UNAUTH: string;
+  export const NO_DATA: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const TOOLTIP: string;
+  export type LeavesDevice = { leaves: number; heard: number; newest: number | null; oldest: number | null };
+  export type LeavesAgeData = {
+    ok: true;
+    asOf: string | null;
+    start: string;
+    memoryOnly: boolean;
+    linkDown: boolean;
+    downForS: number | null;
+    devices: { mystique: LeavesDevice; sabretooth: LeavesDevice; apocalypse: LeavesDevice };
+    periodic: { label: string; age: number | null }[];
+  };
+  export type LeavesAgeError = { ok: false; code: number; error: string };
+  export type LeavesAgeNorm = LeavesAgeData | LeavesAgeError;
+  /** What /api/leaves-age returns: the consumed raw fields (re-validated client-side), or a fixed error. */
+  export type LeavesAgeResult = { ok: true; body: Record<string, unknown> } | LeavesAgeError;
+  export type LeavesAgeState = { data: LeavesAgeData | null; error: string | null; code: number | null; fails: number; seen: boolean };
+  export type LeavesRow = { label: string; text: string; note: string | null; grey: boolean };
+  export type LeavesAgeCard = {
+    title: string; empty: boolean; greyed: boolean; stateKey: string; word: string; tone: "num" | "grey"; sub: string;
+    marker: string | null; rows: LeavesRow[]; periodic: LeavesRow | null; api: string; apiDown: boolean; footer: string;
+    error: string | null; loading: boolean; tooltip: string; aria: string;
+  };
+  export function normalizeLeavesAge(body: unknown): LeavesAgeNorm;
+  export function pickLeavesAge(body: unknown): Record<string, unknown>;
+  export function safeError(input: unknown): string;
+  export function createLeavesAgeState(): LeavesAgeState;
+  export function stepLeavesAge(prev: LeavesAgeState | null, input: unknown): LeavesAgeState;
+  export function buildLeavesAgeCard(state: LeavesAgeState | null): LeavesAgeCard;
+  export function toneColor(tone: string): string;
+  export function createLeavesAgeController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onCard: (card: LeavesAgeCard, state: LeavesAgeState) => void;
+    doc?: Document | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start: () => Promise<void>; stop: () => void; getState: () => LeavesAgeState };
+}
+
+declare module "@/lib/dht-stats.mjs" {
+  export const DHT_STATS_POLL_MS: number;
+  export const DHT_OLD_S: number;
+  export const KEEP_FAILS: number;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const OPACITY_STALE: number;
+  export const TITLE: string;
+  export const UNAUTH: string;
+  export const WAITING: string;
+  export const NO_SAMPLES: string;
+  export const CAP_NOTE: string;
+  export const RESOLUTION: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const E_WAIT: string;
+  export const TOOLTIP: string;
+  export type DhtField = { samples: number; min: number | null; minAt: string | null; max: number | null; maxAt: string | null; mean: number | null };
+  export type DhtWindow = { windowS: number; coveredS: number; complete: boolean; maxGapS: number | null; temperature_c: DhtField; humidity_pct: DhtField };
+  export type DhtStatsData = {
+    ok: true;
+    asOf: string | null;
+    start: string;
+    memoryOnly: boolean;
+    linkDown: boolean;
+    downForS: number | null;
+    temp: number | null;
+    rh: number | null;
+    ageS: number | null;
+    windows: { "1h": DhtWindow; "24h": DhtWindow };
+    truncated: boolean;
+    cap: number | null;
+    kept: number | null;
+  };
+  export type DhtStatsError = { ok: false; code: number; error: string };
+  export type DhtStatsNorm = DhtStatsData | DhtStatsError;
+  /** What /api/dht-stats returns: the consumed raw fields (re-validated client-side), or a fixed error (503 → waiting). */
+  export type DhtStatsResult = { ok: true; body: Record<string, unknown> } | DhtStatsError;
+  export type DhtStatsState = {
+    data: DhtStatsData | null; error: string | null; code: number | null; fails: number; seen: boolean;
+    waiting: boolean; lastAsOf: string | null;
+  };
+  export type DhtRow = { label: string; text: string; note: string | null; grey: boolean };
+  export type DhtStatsCard = {
+    title: string; empty: boolean; waiting: boolean; greyed: boolean; stateKey: string; word: string; tone: "num" | "grey";
+    sub: string; marker: string | null; rows: DhtRow[]; gap: string; heat: string; api: string; apiDown: boolean;
+    resolution: string; footer: string; message: string | null; error: string | null; loading: boolean; tooltip: string; aria: string;
+  };
+  export function normalizeDhtStats(body: unknown): DhtStatsNorm;
+  export function pickDhtStats(body: unknown): Record<string, unknown>;
+  export function safeError(input: unknown): string;
+  export function createDhtStatsState(): DhtStatsState;
+  export function stepDhtStats(prev: DhtStatsState | null, input: unknown): DhtStatsState;
+  export function buildDhtStatsCard(state: DhtStatsState | null): DhtStatsCard;
+  export function toneColor(tone: string): string;
+  export function createDhtStatsController(opts: {
+    fetchFn: () => Promise<unknown>;
+    onCard: (card: DhtStatsCard, state: DhtStatsState) => void;
+    doc?: Document | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): { start: () => Promise<void>; stop: () => void; getState: () => DhtStatsState };
+}

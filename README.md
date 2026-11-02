@@ -19,6 +19,8 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Sabretooth status | `GET /telemetry/sabretooth/status` |
 | Sabretooth DHT | `GET /telemetry/sabretooth/dht` |
 | Sabretooth link health | `GET /telemetry/sabretooth/link-health` (api 0.111.0; own 30 s chain via /api/link-health) |
+| Leaf ages | `GET /telemetry/leaves/age` (api 0.112.0; own 30 s chain via /api/leaves-age) |
+| Sabretooth DHT 1 h / 24 h | `GET /telemetry/sabretooth/dht/stats` (api 0.112.0; own 30 s chain via /api/dht-stats; 503 → waiting) |
 | Sentinel door | `GET /telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED |
 | Sentinel manual | `GET /telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF |
 | Sentinel auto | `GET /telemetry/sabretooth/sentinel/auto` → `auto` ON\|OFF |
@@ -923,6 +925,16 @@ Read-only card in the Sabretooth group, right after "Sabretooth status" (DHT the
 - Not consumed: `as_of_t`. Not shown on purpose: `last_live_message_at` (a retained replay delivered with retain=0 is stamped as live), `repeat_*` (not a reconnect count), `topic`.
 - Errors are fixed muted texts: `unauthorized (check MAGNETO_API_TOKEN)` (401), `link health needs magneto-api 0.111.0` (404), `link health unavailable (HTTP n)`, `link health timeout`, `link health unreachable` (also when the token is unset on the web side), `bad payload` / `unsupported schema`. After a good reply, a failed poll keeps the last card dimmed with `last update HH:MM` for up to 3 polls, then the error only.
 - Inline styles only (no new `<style>`, no JSX spread), text nodes only, no control of any kind. `scripts/check-link-health.mjs` (CI) uses fixture bodies recorded from the real magneto-api 0.111.0 tracker (006c67dc). Titles v1.45; package stays 0.12.0. Shots: `docs/shots/v1.45/`.
+
+## v1.51 — leaf-age and Sabretooth DHT 1 h / 24 h cards
+
+Two read-only cards for the magneto-api 0.112.0 routes (schema_version 1), each a copy of the v1.45 pattern: a GET-only proxy (`/api/leaves-age`, `/api/dht-stats`; `force-dynamic`, `Cache-Control: no-store`; the token stays server-side), an own 30 s chain paused while the tab is hidden, keep-last-good, text nodes and inline styles only, no controls. Not on the 12 s tick; no strip / ticker / summary change.
+
+- **Leaf ages · live only** (Health group, after FastAPI /health): `X/49 leaves heard live since HH:MM`; per device `heard/leaves live · newest … · oldest …` (Apocalypse `1 leaf · …`; `0/N live · no data yet` after an API restart), Sabretooth `· N quiet` and a `periodic` sub-row (`status · temp · RH` from a fixed list); `API ↔ broker up` or `down N · ages keep counting` with a grey `STALE · API broker link down N`. Only live (retain=0) messages count. No colour depends on an age: quiet relay / sentinel leaves are normal. `topic` / `newest_leaf` never leave the server.
+- **Sabretooth DHT · 1 h / 24 h** (Sabretooth group, after Sabretooth DHT, before Relays): last `°C · %RH` with `updated N ago`; 1 h / 24 h min (time) · max (time) · mean; `since HH:MM, building …` / `(memory cap reached)` / `no samples in this window`; largest gap; `24 h max N °C · display only` (`—` when the 24 h window has no sample; no threshold drives anything); `DHT11 · 1 °C / 1 % steps · panel air at the sensor, not room`. Stale (grey values + `STALE · …`) when the API ↔ broker link is down or the last sample is older than 30 s (the API's DHT TTL).
+- **DHT 503** (`no live dht samples yet`, after an API restart): `waiting for the first live DHT sample` (`· last update HH:MM` after earlier data), with **no values** and no keep-last-good.
+- Errors are fixed muted texts: `unauthorized (check MAGNETO_API_TOKEN)`, `leaf ages need magneto-api 0.112.0` / `DHT stats need magneto-api 0.112.0` (404), `… unavailable (HTTP n)`, `… unavailable (bad payload)`, `…: unsupported schema`, `… timeout`, `… unreachable`. After a good reply these keep the last card dimmed with `last update HH:MM` for up to 3 polls, then the error only.
+- `scripts/check-leaves-age.mjs` and `scripts/check-dht-stats.mjs` (CI) use fixture bodies recorded from the real magneto-api 0.112.0 `app/leaf_health.py` (07f85e40), sha-pinned. `scripts/fake-magneto-api-v151.mjs` (not shipped, not in CI) serves them on 127.0.0.1:8765 for the dummy token only (`FAKE_MODE`). Titles v1.51; package stays 0.12.0. Shots: `docs/shots/v1.51/`.
 
 ## v1.47 — npm audit fix (dependencies only)
 
