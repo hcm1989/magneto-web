@@ -13,10 +13,11 @@ import { NEAR_WINDOW_S } from "@/lib/nearlimit.mjs";
 import { SNAPSHOT_PATH, SNAPSHOT_LEAVES, mapSnapshot } from "@/lib/snapshot.mjs";
 import { MYSTIQUE_SNAPSHOT_PATH, mapMystiqueSnapshot } from "@/lib/mystique-snapshot.mjs";
 import { ENERGY_SNAPSHOT_PATH, mapEnergySnapshot } from "@/lib/energy-snapshot.mjs";
-import { normalizeRelays, type RelaysResult } from "@/lib/relays.mjs";
-import { normalizeLinkHealth, pickLinkHealth, E_OLD_API, E_BAD, E_TIMEOUT, E_UNREACH, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
-import { normalizeLeavesAge, pickLeavesAge, E_OLD_API as LA_E_OLD_API, E_BAD as LA_E_BAD, E_TIMEOUT as LA_E_TIMEOUT, E_UNREACH as LA_E_UNREACH, type LeavesAgeResult } from "@/lib/leaves-age.mjs";
-import { normalizeDhtStats, pickDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_TIMEOUT as DS_E_TIMEOUT, E_UNREACH as DS_E_UNREACH, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
+import { normalizeRelays, catchRelays, type RelaysResult } from "@/lib/relays.mjs";
+import { normalizeLinkHealth, pickLinkHealth, catchLinkHealth, E_OLD_API, E_BAD, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
+import { normalizeLeavesAge, pickLeavesAge, catchLeavesAge, E_OLD_API as LA_E_OLD_API, E_BAD as LA_E_BAD, type LeavesAgeResult } from "@/lib/leaves-age.mjs";
+import { normalizeDhtStats, pickDhtStats, catchDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
+import { failText, httpText } from "@/lib/errtext.mjs";
 
 export type HealthResult =
   | {
@@ -175,13 +176,8 @@ function token(): string | undefined {
 // v0.48: every API fetch is bounded (desktop v0.47 parity). The LAN API answers from cache in ms.
 const TOTAL_TIMEOUT_MS = 5000;
 
-function failText(label: string, e: unknown): string {
-  if (e instanceof Error) {
-    if (e.name === "TimeoutError" || e.name === "AbortError") return `${label} timeout`;
-    return e.message;
-  }
-  return `${label} fetch failed`;
-}
+// v1.54: failText(label, e, responded) / httpText(label, code) come from lib/errtext.mjs (desktop v1.48 friendly_net /
+// http_text). A thrown message is never shown; `responded` (a Response had arrived) maps a later throw to bad payload.
 
 // v0.51: magneto-api v0.50 (0d6f48d) answers 504 {"detail":"<leaf> stale: ..."} on the 6 periodic routes.
 // Show that detail verbatim only if it has the expected leaf prefix and a sane length; else a fixed fallback.
@@ -201,13 +197,14 @@ async function staleText(res: Response, leaf: string): Promise<string> {
 }
 
 export async function fetchHealth(): Promise<HealthResult> {
+  let res: Response | undefined;
   try {
-    const res = await fetch(`${baseUrl()}/health`, {
+    res = await fetch(`${baseUrl()}/health`, {
       cache: "no-store",
       signal: AbortSignal.timeout(TOTAL_TIMEOUT_MS),
     });
     if (!res.ok) {
-      return { ok: false, error: `health HTTP ${res.status}` };
+      return { ok: false, error: httpText("health", res.status) };
     }
     const data = (await res.json()) as {
       status?: string;
@@ -229,7 +226,7 @@ export async function fetchHealth(): Promise<HealthResult> {
   } catch (e) {
     return {
       ok: false,
-      error: failText("health", e),
+      error: failText("health", e, res !== undefined),
     };
   }
 }
@@ -258,8 +255,9 @@ export type PowerHistoryResult =
   | { ok: false; error: string; stale?: boolean };
 
 export async function fetchMystiquePowerHistory(): Promise<PowerHistoryResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch("/telemetry/mystique/power/history");
+    res = await bearerFetch("/telemetry/mystique/power/history");
     if (res.status === 503) {
       return { ok: false, error: "no power_w history yet (FastAPI 503)" };
     }
@@ -267,7 +265,7 @@ export async function fetchMystiquePowerHistory(): Promise<PowerHistoryResult> {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     }
     if (!res.ok) {
-      return { ok: false, error: `power history HTTP ${res.status}` };
+      return { ok: false, error: httpText("power history", res.status) };
     }
     const data = (await res.json()) as {
       window_s?: number;
@@ -295,7 +293,7 @@ export async function fetchMystiquePowerHistory(): Promise<PowerHistoryResult> {
       now_w: data.now_w,
     };
   } catch (e) {
-    return { ok: false, error: failText("power history", e) };
+    return { ok: false, error: failText("power history", e, res !== undefined) };
   }
 }
 
@@ -314,9 +312,10 @@ export type EventsResult =
   | { ok: false; error: string; empty?: true };
 
 export async function fetchEvents(limit = 200): Promise<EventsResult> {
+  let res: Response | undefined;
   try {
     const q = Number.isFinite(limit) ? `?limit=${Math.max(1, Math.min(200, Math.floor(limit)))}` : "";
-    const res = await bearerFetch(`/events${q}`);
+    res = await bearerFetch(`/events${q}`);
     if (res.status === 503) {
       return { ok: false, error: "no events yet (FastAPI 503)", empty: true };
     }
@@ -324,7 +323,7 @@ export async function fetchEvents(limit = 200): Promise<EventsResult> {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     }
     if (!res.ok) {
-      return { ok: false, error: `events HTTP ${res.status}` };
+      return { ok: false, error: httpText("events", res.status) };
     }
     const data = (await res.json()) as {
       boot_t?: number;
@@ -335,13 +334,14 @@ export async function fetchEvents(limit = 200): Promise<EventsResult> {
     }
     return { ok: true, boot_t: data.boot_t, events: data.events };
   } catch (e) {
-    return { ok: false, error: failText("events", e) };
+    return { ok: false, error: failText("events", e, res !== undefined) };
   }
 }
 
 export async function fetchSabretoothDht(): Promise<SabretoothDhtResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch("/telemetry/sabretooth/dht");
+    res = await bearerFetch("/telemetry/sabretooth/dht");
     if (res.status === 503) {
       return { ok: false, error: "no dht yet (FastAPI 503)" };
     }
@@ -352,7 +352,7 @@ export async function fetchSabretoothDht(): Promise<SabretoothDhtResult> {
       return { ok: false, stale: true, error: await staleText(res, "dht") };
     }
     if (!res.ok) {
-      return { ok: false, error: `dht HTTP ${res.status}` };
+      return { ok: false, error: httpText("dht", res.status) };
     }
     const data = (await res.json()) as {
       temperature_c?: number;
@@ -372,14 +372,15 @@ export async function fetchSabretoothDht(): Promise<SabretoothDhtResult> {
   } catch (e) {
     return {
       ok: false,
-      error: failText("dht", e),
+      error: failText("dht", e, res !== undefined),
     };
   }
 }
 
 export async function fetchApocalypseStatus(): Promise<ApocalypseStatusResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch("/telemetry/apocalypse/status");
+    res = await bearerFetch("/telemetry/apocalypse/status");
     if (res.status === 503) {
       return { ok: false, error: "no apocalypse status yet (FastAPI 503)" };
     }
@@ -387,7 +388,7 @@ export async function fetchApocalypseStatus(): Promise<ApocalypseStatusResult> {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     }
     if (!res.ok) {
-      return { ok: false, error: `apocalypse status HTTP ${res.status}` };
+      return { ok: false, error: httpText("apocalypse status", res.status) };
     }
     const data = (await res.json()) as { status?: string };
     if (data.status !== "online" && data.status !== "offline") {
@@ -397,14 +398,15 @@ export async function fetchApocalypseStatus(): Promise<ApocalypseStatusResult> {
   } catch (e) {
     return {
       ok: false,
-      error: failText("apocalypse status", e),
+      error: failText("apocalypse status", e, res !== undefined),
     };
   }
 }
 
 export async function fetchMystiqueEnergyToday(): Promise<EnergyTodayResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch("/telemetry/mystique/energy/today");
+    res = await bearerFetch("/telemetry/mystique/energy/today");
     if (res.status === 503) {
       const detail = await res.json().catch(() => ({})) as { detail?: string };
       const d = typeof detail.detail === "string" ? detail.detail : "no energy today yet";
@@ -417,7 +419,7 @@ export async function fetchMystiqueEnergyToday(): Promise<EnergyTodayResult> {
       return { ok: false, stale: true, error: await staleText(res, "energy_wh") };
     }
     if (!res.ok) {
-      return { ok: false, error: `mystique energy today HTTP ${res.status}` };
+      return { ok: false, error: httpText("mystique energy today", res.status) };
     }
     const data = (await res.json()) as {
       tz?: unknown;
@@ -462,7 +464,7 @@ export async function fetchMystiqueEnergyToday(): Promise<EnergyTodayResult> {
   } catch (e) {
     return {
       ok: false,
-      error: failText("mystique energy today", e),
+      error: failText("mystique energy today", e, res !== undefined),
     };
   }
 }
@@ -534,8 +536,9 @@ export type BillCheckResult =
   | { ok: false; error: string };
 
 export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch("/telemetry/mystique/energy/bill-check");
+    res = await bearerFetch("/telemetry/mystique/energy/bill-check");
     if (res.status === 503) {
       const detail = (await res.json().catch(() => ({}))) as { detail?: string };
       const d =
@@ -546,7 +549,7 @@ export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     }
     if (!res.ok) {
-      return { ok: false, error: `bill-check HTTP ${res.status}` };
+      return { ok: false, error: httpText("bill-check", res.status) };
     }
     const data = (await res.json()) as {
       prices?: { energy_eur_per_kwh?: unknown; power_eur_per_day?: unknown };
@@ -569,7 +572,7 @@ export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
       bills: data.bills as BillRow[],
     };
   } catch (e) {
-    return { ok: false, error: failText("bill-check", e) };
+    return { ok: false, error: failText("bill-check", e, res !== undefined) };
   }
 }
 
@@ -852,12 +855,13 @@ export type SentinelSnapshotResults = {
 };
 
 export async function fetchSentinelSnapshot(): Promise<SentinelSnapshotResults> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(SNAPSHOT_PATH);
+    res = await bearerFetch(SNAPSHOT_PATH);
     const body = res.status === 200 ? await res.json() : undefined;
     return mapSnapshot({ code: res.status, body }) as SentinelSnapshotResults;
   } catch (e) {
-    return mapSnapshot({ thrown: e }) as SentinelSnapshotResults;
+    return mapSnapshot({ thrown: e, responded: res !== undefined }) as SentinelSnapshotResults;
   }
 }
 
@@ -880,12 +884,13 @@ export type MystiqueSnapshotResults = {
 };
 
 export async function fetchMystiqueSnapshot(): Promise<MystiqueSnapshotResults> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(MYSTIQUE_SNAPSHOT_PATH);
+    res = await bearerFetch(MYSTIQUE_SNAPSHOT_PATH);
     const body = res.status === 200 ? await res.json() : undefined;
     return mapMystiqueSnapshot({ code: res.status, body }) as MystiqueSnapshotResults;
   } catch (e) {
-    return mapMystiqueSnapshot({ thrown: e }) as MystiqueSnapshotResults;
+    return mapMystiqueSnapshot({ thrown: e, responded: res !== undefined }) as MystiqueSnapshotResults;
   }
 }
 
@@ -939,18 +944,19 @@ export async function fetchLoadshedSummary(): Promise<LoadshedSummaryResult> {
 export type EnergySnapshotResults = { today: EnergyTodayResult; hours: EnergyHoursResult };
 
 export async function fetchMystiqueEnergySnapshot(): Promise<EnergySnapshotResults> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(ENERGY_SNAPSHOT_PATH);
+    res = await bearerFetch(ENERGY_SNAPSHOT_PATH);
     let body: unknown;
     try {
       body = await res.json();
     } catch (e) {
-      if (res.status === 200) return mapEnergySnapshot({ thrown: e }) as EnergySnapshotResults;
+      if (res.status === 200) return mapEnergySnapshot({ thrown: e, responded: true }) as EnergySnapshotResults;
       body = undefined;
     }
     return mapEnergySnapshot({ code: res.status, body }) as EnergySnapshotResults;
   } catch (e) {
-    return mapEnergySnapshot({ thrown: e }) as EnergySnapshotResults;
+    return mapEnergySnapshot({ thrown: e, responded: res !== undefined }) as EnergySnapshotResults;
   }
 }
 
@@ -961,13 +967,14 @@ export async function fetchMystiqueEnergySnapshot(): Promise<EnergySnapshotResul
 const RELAYS_PATH = "/telemetry/sabretooth/relays";
 
 export async function fetchSabretoothRelays(): Promise<RelaysResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(RELAYS_PATH);
+    res = await bearerFetch(RELAYS_PATH);
     if (res.status === 401) return { ok: false, code: 401, error: "unauthorized (check MAGNETO_API_TOKEN)" };
     if (res.status !== 200) return { ok: false, code: res.status, error: `relay state unavailable (HTTP ${res.status})` };
     return normalizeRelays(await res.json());
   } catch (e) {
-    return { ok: false, code: 0, error: failText("relay state", e) === "relay state timeout" ? "relay state timeout" : "relay state unreachable" };
+    return { ok: false, code: 0, error: catchRelays(e, res !== undefined) };
   }
 }
 
@@ -979,8 +986,9 @@ export async function fetchSabretoothRelays(): Promise<RelaysResult> {
 const LINK_HEALTH_PATH = "/telemetry/sabretooth/link-health";
 
 export async function fetchSabretoothLinkHealth(): Promise<LinkHealthResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(LINK_HEALTH_PATH);
+    res = await bearerFetch(LINK_HEALTH_PATH);
     if (res.status === 401) return { ok: false, code: 401, error: LINK_UNAUTH };
     if (res.status === 404) return { ok: false, code: 404, error: E_OLD_API };
     if (res.status !== 200) return { ok: false, code: res.status, error: `link health unavailable (HTTP ${res.status})` };
@@ -993,7 +1001,7 @@ export async function fetchSabretoothLinkHealth(): Promise<LinkHealthResult> {
     const n = normalizeLinkHealth(body);
     return n.ok ? { ok: true, body: pickLinkHealth(body) } : n;
   } catch (e) {
-    return { ok: false, code: 0, error: failText("link health", e) === "link health timeout" ? E_TIMEOUT : E_UNREACH };
+    return { ok: false, code: 0, error: catchLinkHealth(e, res !== undefined) };
   }
 }
 
@@ -1005,8 +1013,9 @@ export async function fetchSabretoothLinkHealth(): Promise<LinkHealthResult> {
 const LEAVES_AGE_PATH = "/telemetry/leaves/age";
 
 export async function fetchLeavesAge(): Promise<LeavesAgeResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(LEAVES_AGE_PATH);
+    res = await bearerFetch(LEAVES_AGE_PATH);
     if (res.status === 401) return { ok: false, code: 401, error: LINK_UNAUTH };
     if (res.status === 404) return { ok: false, code: 404, error: LA_E_OLD_API };
     if (res.status !== 200) return { ok: false, code: res.status, error: `leaf ages unavailable (HTTP ${res.status})` };
@@ -1019,7 +1028,7 @@ export async function fetchLeavesAge(): Promise<LeavesAgeResult> {
     const n = normalizeLeavesAge(body);
     return n.ok ? { ok: true, body: pickLeavesAge(body) } : n;
   } catch (e) {
-    return { ok: false, code: 0, error: failText("leaf ages", e) === "leaf ages timeout" ? LA_E_TIMEOUT : LA_E_UNREACH };
+    return { ok: false, code: 0, error: catchLeavesAge(e, res !== undefined) };
   }
 }
 
@@ -1031,8 +1040,9 @@ export async function fetchLeavesAge(): Promise<LeavesAgeResult> {
 const DHT_STATS_PATH = "/telemetry/sabretooth/dht/stats";
 
 export async function fetchSabretoothDhtStats(): Promise<DhtStatsResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch(DHT_STATS_PATH);
+    res = await bearerFetch(DHT_STATS_PATH);
     if (res.status === 401) return { ok: false, code: 401, error: LINK_UNAUTH };
     if (res.status === 404) return { ok: false, code: 404, error: DS_E_OLD_API };
     if (res.status === 503) return { ok: false, code: 503, error: DS_E_WAIT };
@@ -1046,6 +1056,6 @@ export async function fetchSabretoothDhtStats(): Promise<DhtStatsResult> {
     const n = normalizeDhtStats(body);
     return n.ok ? { ok: true, body: pickDhtStats(body) } : n;
   } catch (e) {
-    return { ok: false, code: 0, error: failText("DHT stats", e) === "DHT stats timeout" ? DS_E_TIMEOUT : DS_E_UNREACH };
+    return { ok: false, code: 0, error: catchDhtStats(e, res !== undefined) };
   }
 }

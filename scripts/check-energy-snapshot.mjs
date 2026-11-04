@@ -147,9 +147,21 @@ eq(GOLD._source, SRC, "T1 golden recorded on main 67f8e1b");
 const noGrace = (v) => JSON.parse(JSON.stringify(v).replace(/ \(grace 15 s\)/g, ""));
 
 // T1 parity + T2 one request
+// v1.54 (friendly error text, desktop v1.48 parity): the frozen golden stays byte-identical; its raw / non-desktop
+// Energy-today error shapes are translated to the v1.54 text before the compare (network → "mystique energy today
+// unreachable", bad JSON → "… unavailable (bad payload)", "… HTTP n" → "… unavailable (HTTP n)"). Hours / strip unchanged.
+const v154 = (g) => {
+  const t = g && g.today;
+  if (!t || t.ok !== false || typeof t.error !== "string") return g;
+  let e = t.error;
+  if (e === "fetch failed") e = "mystique energy today unreachable";
+  else if (/Unexpected token|is not valid JSON/.test(e)) e = "mystique energy today unavailable (bad payload)";
+  else { const m = /^(.+) HTTP (\d{3})$/.exec(e); if (m && m[2] !== "504") e = `${m[1]} unavailable (HTTP ${m[2]})`; }
+  return { ...g, today: { ...t, error: e } };
+};
 for (const id of IDS) {
   cur = SC[id];
-  const g = GOLD.cases[id];
+  const g = v154(GOLD.cases[id]);
   if (!g) { assert(false, `T1 ${id} golden present`); continue; }
   calls = [];
   let s = null;
@@ -201,8 +213,8 @@ eq(map(mk({ parts: { ...P0, today: { ...TODAY, partial: "no" } } })).today.error
 eq(map(mk({ parts: P0 })).today.error, "invalid mystique energy today payload", "T3 null today, no reason → invalid");
 eq(JSON.stringify(map(mk({ parts: P0 })).hours), JSON.stringify({ ok: false, error: "hours unavailable" }), "T3 null hours, no reason → hours unavailable");
 eq(map({ code: 200, body: {} }).today.error, "invalid mystique energy today payload", "T3 no parts → invalid");
-for (const [code, body, want, hw] of [[401, {}, "unauthorized (check MAGNETO_API_TOKEN)", "hours unavailable"], [404, {}, "mystique energy today HTTP 404", "hours unavailable"],
-  [500, {}, "mystique energy today HTTP 500", "hours unavailable"], [503, { detail: "Service Unavailable" }, "Service Unavailable (FastAPI 503)", "hours unavailable"],
+for (const [code, body, want, hw] of [[401, {}, "unauthorized (check MAGNETO_API_TOKEN)", "hours unavailable"], [404, {}, "mystique energy today unavailable (HTTP 404)", "hours unavailable"],
+  [500, {}, "mystique energy today unavailable (HTTP 500)", "hours unavailable"], [503, { detail: "Service Unavailable" }, "Service Unavailable (FastAPI 503)", "hours unavailable"],
   [503, undefined, "no energy today yet (FastAPI 503)", "hours unavailable"], [504, undefined, "energy_wh stale (HTTP 504)", "hours stale"],
   [504, { detail: "energy_wh stale: z" }, "energy_wh stale: z", "hours stale"]]) {
   const r = map({ code, body });
@@ -212,7 +224,7 @@ for (const [code, body, want, hw] of [[401, {}, "unauthorized (check MAGNETO_API
 eq(map({ code: 504 }).today.stale, true, "T3 top 504 is stale (amber)");
 const te = new Error("x"); te.name = "TimeoutError";
 eq(map({ thrown: te }).today.error, "mystique energy today timeout", "T3 timeout label");
-eq(map({ thrown: "x" }).today.error, "mystique energy today fetch failed", "T3 non-Error thrown");
+eq(map({ thrown: "x" }).today.error, "mystique energy today unreachable", "T3 non-Error thrown (v1.54)");
 eq(JSON.stringify(map({ thrown: te }).hours), JSON.stringify({ ok: false, error: "hours unavailable", status: 0 }), "T3 thrown hours");
 eq(map({ thrown: new Error("MAGNETO_API_TOKEN is not set") }).today.error, "MAGNETO_API_TOKEN is not set", "T3 missing token");
 
@@ -235,7 +247,7 @@ const ui = page.slice(page.indexOf("<h2 style={label}>Mystique energy Today</h2>
 eq(sha(ui), "9be057c8e447def887daf802c46b64b39748106304a5e735699cf4380a6e216d", "T4 Energy today card + strip JSX byte-identical to main 67f8e1b");
 eq(sha(read("app/energy-hours-strip.tsx")), "85f07a268187ec4f48af399c27f5d2166036eaa3645b8d6240ae154c88f3c236", "T4 app/energy-hours-strip.tsx (labels) byte-identical to main");
 eq(sha(read("lib/eurh.mjs")), "ae1651f7fb0f9fcab9e3db7d9c26cd0189885b10fe9479289cef8d674e9c269b", "T4 locked prices lib/eurh.mjs byte-identical");
-assert(page.includes('title: "Magneto — v1.51"') && page.includes("Magneto — v1.51") && page.includes("web v1.51)"), "T4 titles v1.51");
+assert(page.includes('title: "Magneto — v1.54"') && page.includes("Magneto — v1.54") && page.includes("web v1.54)"), "T4 titles v1.54");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-energy-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

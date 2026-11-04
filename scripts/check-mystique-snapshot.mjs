@@ -121,6 +121,18 @@ eq(sha(GOLD_RAW), "2f3ba545b484f55dd5feefcb3ec2ddf6992b904054ae4d0384e5e13047d69
 const gold = (id, k) => (GOLD.cases && GOLD.cases[id] ? GOLD.cases[id][k] : undefined);
 
 // T1 parity with the FROZEN per-leaf results (recorded from the real fetchers on b13183b), T2 one request
+// v1.54 (friendly error text, desktop v1.48 parity): the frozen golden stays byte-identical; its raw / non-desktop error
+// shapes are translated to the v1.54 text before the compare (network → "<label> unreachable", bad JSON →
+// "<label> unavailable (bad payload)", "<label> HTTP n" → "<label> unavailable (HTTP n)"). Labels = MYSTIQUE_LEAVES.
+const LBL = { power: "power", voltage: "mystique voltage", current: "mystique current", frequency: "mystique frequency", energy: "mystique energy" };
+const v154 = (r, k) => {
+  if (!r || r.ok !== false || typeof r.error !== "string") return r;
+  let e = r.error;
+  if (e === "fetch failed") e = `${LBL[k]} unreachable`;
+  else if (/Unexpected token|is not valid JSON/.test(e)) e = `${LBL[k]} unavailable (bad payload)`;
+  else { const m = /^(.+) HTTP (\d{3})$/.exec(e); if (m && m[2] !== "504") e = `${m[1]} unavailable (HTTP ${m[2]})`; }
+  return { ...r, error: e };
+};
 const noGrace = (r) => (r && typeof r.error === "string" ? { ...r, error: r.error.replace(/ \(grace \d+ s\)$/, "") } : r);
 for (const id of IDS) {
   cur = SC[id];
@@ -129,9 +141,9 @@ for (const id of IDS) {
   try { snap = M && (await M.fetchMystiqueSnapshot()); } catch (e) { assert(false, `${id} snapshot run failed: ${e && e.message}`); }
   eq(JSON.stringify(calls), JSON.stringify(["/telemetry/mystique/snapshot"]), `T2 ${id} exactly 1 request (the snapshot)`);
   for (const k of Object.values(KEY)) {
-    const single = gold(id, k) ?? null;
+    const single = v154(gold(id, k) ?? null, k);
     const want = V1.has(id) ? noGrace(single) : single;
-    eq(JSON.stringify(snap && snap[k]), JSON.stringify(want), `T1 ${id} ${k} === golden ${FN[k]}()${V1.has(id) ? " minus (grace G s)" : ""}`);
+    eq(JSON.stringify(snap && snap[k]), JSON.stringify(want), `T1 ${id} ${k} === golden ${FN[k]}()${V1.has(id) ? " minus (grace G s)" : ""} (v1.54 text)`);
     if (V1.has(id) && single && /mqtt link down/.test(single.error || "")) {
       assert(/ \(grace 15 s\)$/.test(single.error) && snap && snap[k] && snap[k].error === single.error.replace(" (grace 15 s)", ""), `T1 ${id} ${k} V1 is the only change`);
     }
@@ -145,8 +157,8 @@ eq((gold("M07", "energy") || {}).error, "energy_wh stale: mqtt link down 40 s (g
 const SN = async (k) => { try { return ((typeof M.fetchMystiqueSnapshot === "function" ? await M.fetchMystiqueSnapshot() : null) || {})[k] || {}; } catch { return {}; } };
 cur = SC.M07; eq((await SN("energy")).error, "energy_wh stale: mqtt link down 40 s", "T1 V1 M07 snapshot link text");
 cur = SC.M02; eq(JSON.stringify(await SN("power")), JSON.stringify({ ok: false, stale: true, error: "power_w stale: last update 20 s ago (ttl 12 s)" }), "T1 M02 stale power");
-cur = SC.M11; eq((await SN("voltage")).error, "mystique voltage HTTP 404", "T1 M11 404, no fallback");
-cur = SC.M12; eq((await SN("power")).error, "fetch failed", "T1 M12 network");
+cur = SC.M11; eq((await SN("voltage")).error, "mystique voltage unavailable (HTTP 404)", "T1 M11 404, no fallback (v1.54)");
+cur = SC.M12; eq((await SN("power")).error, "power unreachable", "T1 M12 network (v1.54)");
 
 // T3 mapper units
 let S = { mapMystiqueSnapshot: () => new Proxy({}, { get: () => ({}) }) };
@@ -167,12 +179,12 @@ eq(S.mapMystiqueSnapshot(mk({ power_w: null }, { stale: { power_w: "power_w stal
 eq(S.mapMystiqueSnapshot(mk({ power_w: "2410" })).power?.error, "invalid power payload", "T3 power string → invalid");
 eq(S.mapMystiqueSnapshot(mk({ energy_kwh: null })).energy?.error, "invalid mystique energy payload", "T3 energy kwh missing → invalid");
 eq(S.mapMystiqueSnapshot({ code: 200, body: {} }).voltage?.error, "invalid mystique voltage payload", "T3 no leaves → invalid");
-for (const [code, k, want] of [[401, "power", "unauthorized (check MAGNETO_API_TOKEN)"], [404, "current", "mystique current HTTP 404"], [500, "power", "power HTTP 500"], [503, "frequency", "no frequency_hz yet (FastAPI 503)"], [504, "energy", "energy_wh stale (HTTP 504)"]])
+for (const [code, k, want] of [[401, "power", "unauthorized (check MAGNETO_API_TOKEN)"], [404, "current", "mystique current unavailable (HTTP 404)"], [500, "power", "power unavailable (HTTP 500)"], [503, "frequency", "no frequency_hz yet (FastAPI 503)"], [504, "energy", "energy_wh stale (HTTP 504)"]])
   eq(S.mapMystiqueSnapshot({ code })[k]?.error, want, `T3 top ${code}`);
 eq(S.mapMystiqueSnapshot({ code: 504 }).power?.stale, true, "T3 top 504 is stale (amber)");
 const te = new Error("x"); te.name = "TimeoutError";
 eq(S.mapMystiqueSnapshot({ thrown: te }).voltage?.error, "mystique voltage timeout", "T3 timeout label");
-eq(S.mapMystiqueSnapshot({ thrown: "x" }).power?.error, "power fetch failed", "T3 non-Error thrown");
+eq(S.mapMystiqueSnapshot({ thrown: "x" }).power?.error, "power unreachable", "T3 non-Error thrown (v1.54)");
 eq(S.mapMystiqueSnapshot({ thrown: new Error("MAGNETO_API_TOKEN is not set") }).energy?.error, "MAGNETO_API_TOKEN is not set", "T3 missing token");
 
 // T4 pins
@@ -198,7 +210,7 @@ assert(!/setInterval|setTimeout|magneto-refresh|addEventListener/.test(read("lib
 assert(!/mystique/i.test(read("app/auto-refresh.tsx")), "T4 auto-refresh untouched");
 eq(sha(read("lib/eurh.mjs")), "ae1651f7fb0f9fcab9e3db7d9c26cd0189885b10fe9479289cef8d674e9c269b", "T4 locked prices lib/eurh.mjs byte-identical to main 016b672");
 assert(read("app/api/near-limit/route.ts").includes("fetchNearLimitInput") && !/MystiqueSnapshot/.test(read("app/api/near-limit/route.ts")), "T4 /api/near-limit unchanged (Q2)");
-assert(page.includes('title: "Magneto — v1.51"') && page.includes("Magneto — v1.51") && page.includes("web v1.51)"), "T4 titles v1.51");
+assert(page.includes('title: "Magneto — v1.54"') && page.includes("Magneto — v1.54") && page.includes("web v1.54)"), "T4 titles v1.54");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-mystique-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }

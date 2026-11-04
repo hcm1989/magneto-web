@@ -52,5 +52,6 @@ jobs:
       - run: node scripts/check-leaves-age.mjs
       - run: node scripts/check-dht-stats.mjs
       - run: node scripts/check-no-raw-html.mjs
+      - run: node scripts/check-friendly-errors.mjs
       - run: npm run typecheck
       - run: npm run build

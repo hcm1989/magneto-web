@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { E_UNREACH } from "@/lib/errtext.mjs";
 import {
   BILL_CHECK_MS,
   colorForTone,
@@ -57,7 +58,7 @@ export default function BillCheckCard() {
       const data = (await res.json()) as Result;
       setResult(data);
     } catch {
-      setResult({ ok: false, error: "bill-check fetch failed" });
+      setResult({ ok: false, error: E_UNREACH("bill-check") }); // v1.54: = desktop friendly_net "<label> unreachable"
     }
   }, []);
 

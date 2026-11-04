@@ -118,8 +118,19 @@ const G = JSON.parse(read("scripts/fixtures/snapshot-golden.json") || "{}");
 eq(G._source, "magneto-web 5be873d GEN=1 (25 per-leaf fetchers)", "T1 golden recorded on main 5be873d");
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
 eq(sha(read("scripts/fixtures/snapshot-golden.json")), "eb824fc2f78721e919933e920474ffea4f93e55c3df08747fe0b58d8cbbdd178", "T1 v1.12 frozen golden byte-identical to e96a40f");
+// v1.54 (friendly error text, desktop v1.48 parity): the frozen golden stays byte-identical; its three raw / non-desktop
+// error shapes are translated to the v1.54 text before the compare (network → "<n> unreachable", bad JSON →
+// "<n> unavailable (bad payload)", non-504 "<n> HTTP n" → "<n> unavailable (HTTP n)"; 504 kept, Q5). Nothing else changes.
+const v154 = (r, label) => {
+  if (!r || r.ok !== false || typeof r.error !== "string") return r;
+  let e = r.error;
+  if (e === "fetch failed") e = `${label} unreachable`;
+  else if (/Unexpected token|is not valid JSON/.test(e)) e = `${label} unavailable (bad payload)`;
+  else { const m = /^(.+) HTTP (\d{3})$/.exec(e); if (m && m[2] !== "504") e = `${m[1]} unavailable (HTTP ${m[2]})`; }
+  return { ...r, error: e };
+};
 for (const id of IDS) {
-  for (const k of ["status", ...LEAVES]) eq(JSON.stringify(got[id] && got[id][k]), JSON.stringify(G.cases && G.cases[id] && G.cases[id][k]), `T1 ${id} ${k} === main`);
+  for (const k of ["status", ...LEAVES]) eq(JSON.stringify(got[id] && got[id][k]), JSON.stringify(v154(G.cases && G.cases[id] && G.cases[id][k], k)), `T1 ${id} ${k} === main (v1.54 text)`);
 }
 // golden sanity: what the cards show today
 const gc = (id, k) => (G.cases && G.cases[id] && G.cases[id][k]) || {};
@@ -152,13 +163,13 @@ eq(S.mapSnapshot(mk(null, { status: null, status_link_down: true })).status?.err
 eq(S.mapSnapshot(mk(null, { status: null })).status?.error, "no sabretooth status yet (FastAPI 503)", "T3 status never seen");
 eq(S.mapSnapshot(mk(null, { status: "maybe" })).status?.error, "invalid status payload", "T3 bad status");
 eq(S.mapSnapshot({ code: 200, body: { status: "online", status_link_down: false } }).leaves?.k1?.error, "invalid k1 payload", "T3 no leaves object → invalid");
-for (const [code, want] of [[401, "unauthorized (check MAGNETO_API_TOKEN)"], [404, "k9 HTTP 404"], [500, "k9 HTTP 500"], [504, "k9 HTTP 504"], [503, "no sentinel k9 yet (FastAPI 503)"]])
+for (const [code, want] of [[401, "unauthorized (check MAGNETO_API_TOKEN)"], [404, "k9 unavailable (HTTP 404)"], [500, "k9 unavailable (HTTP 500)"], [504, "k9 HTTP 504"], [503, "no sentinel k9 yet (FastAPI 503)"]])
   eq(S.mapSnapshot({ code }).leaves?.k9?.error, want, `T3 top ${code}`);
-eq(S.mapSnapshot({ code: 404 }).status?.error, "status HTTP 404", "T3 top 404 status");
+eq(S.mapSnapshot({ code: 404 }).status?.error, "status unavailable (HTTP 404)", "T3 top 404 status (v1.54)");
 const te = new Error("x"); te.name = "TimeoutError";
 eq(S.mapSnapshot({ thrown: te }).leaves?.door?.error, "door timeout", "T3 timeout");
-eq(S.mapSnapshot({ thrown: new TypeError("fetch failed") }).status?.error, "fetch failed", "T3 network");
-eq(S.mapSnapshot({ thrown: "x" }).leaves?.kb?.error, "kb fetch failed", "T3 non-Error thrown");
+eq(S.mapSnapshot({ thrown: new TypeError("fetch failed") }).status?.error, "status unreachable", "T3 network (v1.54)");
+eq(S.mapSnapshot({ thrown: "x" }).leaves?.kb?.error, "kb unreachable", "T3 non-Error thrown (v1.54)");
 eq(S.mapSnapshot({ thrown: new Error("MAGNETO_API_TOKEN is not set") }).leaves?.id1?.error, "MAGNETO_API_TOKEN is not set", "T3 missing token");
 
 // T4 pins
@@ -182,7 +193,7 @@ const fsiEnd = mag.indexOf("/**\n * v1.11: the 12 s render") > 0 ? mag.indexOf("
 const fsi = mag.slice(mag.indexOf("export const INPUTS_BATCH_PATH"), fsiEnd);
 eq((await import("node:crypto")).createHash("sha256").update(fsi).digest("hex"), "8e02369e50e0cd75de79e07d6f8d9b9c96e2b60c5491cb24a2bc530b906521d1", "T4 /inputs code block sha256 === main 5be873d");
 assert(fsi.includes('"/telemetry/sabretooth/sentinel/inputs"') && !fsi.includes("snapshot"), "T4 /inputs code unchanged (no snapshot)");
-assert(page.includes('title: "Magneto — v1.51"') && page.includes("Magneto — v1.51") && page.includes("web v1.51)"), "T4 titles v1.51");
+assert(page.includes('title: "Magneto — v1.54"') && page.includes("Magneto — v1.54") && page.includes("web v1.54)"), "T4 titles v1.54");
 eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
