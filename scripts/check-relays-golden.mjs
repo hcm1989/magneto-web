@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GOLDEN_SHA = "d469fe7a482cd3b2bb5dc140dc4992e7500593f68d3eec60f3847a46e9f2e2de";
+const GOLDEN_SHA = "6d5d765de2829691c899793a0b5b0f8e065a4bd66eb3b84ec48b9618b04a3e0b"; // v1.54: regenerated, only web_sha changed
 let n = 0; const fails = [];
 function assert(c, m) { n++; if (!c) { fails.push(m); console.error("FAIL:", m); } }
 const J = (x) => JSON.stringify(x);
@@ -34,7 +34,8 @@ for (const [k, c] of Object.entries(G.cases)) {
 }
 assert(typeof M.fmtAge === "function" && J(G.ages.map(([a]) => [a, M.fmtAge(a)])) === J(G.ages), "G4 ages");
 // invoke table = desktop's Rust-result mapping onto THIS repo's fetcher results (lib/magneto.ts fetchSabretoothRelays)
-const mag = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
+// v1.54: the catch texts (timeout / unreachable) moved into lib/relays.mjs catchRelays, called by that catch.
+const mag = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8") + "\n" + (/catchRelays\(e, res !== undefined\)/.test(fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8")) ? libRaw.toString("utf8") : "");
 for (const [inp, exp] of G.invoke) {
   if (exp && exp.ok === false) {
     const lit = exp.code === 0 ? exp.error : exp.code === 401 ? exp.error : "relay state unavailable (HTTP ${res.status})";

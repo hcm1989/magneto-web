@@ -267,6 +267,8 @@ declare module "@/lib/relays.mjs" {
   export function normalizeBoxMode(bm: unknown): BoxMode;
   export function buildBoxLine(state: RelaysState | null): BoxLine | null;
   export function normalizeRelays(body: unknown): RelaysResult;
+  /** v1.54: server catch → timeout | bad payload (responded) | TOKEN_UNSET | unreachable. */
+  export function catchRelays(e: unknown, responded: boolean): string;
   export function createRelaysState(): RelaysState;
   export function stepRelays(prev: RelaysState | null, input: unknown): RelaysState;
   export function fmtAge(s: number): string | null;
@@ -339,6 +341,8 @@ declare module "@/lib/link-health.mjs" {
   export function fmtDur(s: unknown): string;
   export function normalizeLinkHealth(body: unknown): LinkHealthNorm;
   export function pickLinkHealth(body: unknown): Record<string, unknown>;
+  /** v1.54: server catch → timeout | bad payload (responded) | TOKEN_UNSET | unreachable. */
+  export function catchLinkHealth(e: unknown, responded: boolean): string;
   export function safeError(input: unknown): string;
   export function createLinkHealthState(): LinkHealthState;
   export function stepLinkHealth(prev: LinkHealthState | null, input: unknown): LinkHealthState;
@@ -393,6 +397,8 @@ declare module "@/lib/leaves-age.mjs" {
   };
   export function normalizeLeavesAge(body: unknown): LeavesAgeNorm;
   export function pickLeavesAge(body: unknown): Record<string, unknown>;
+  /** v1.54: server catch → timeout | bad payload (responded) | TOKEN_UNSET | unreachable. */
+  export function catchLeavesAge(e: unknown, responded: boolean): string;
   export function safeError(input: unknown): string;
   export function createLeavesAgeState(): LeavesAgeState;
   export function stepLeavesAge(prev: LeavesAgeState | null, input: unknown): LeavesAgeState;
@@ -461,6 +467,8 @@ declare module "@/lib/dht-stats.mjs" {
   };
   export function normalizeDhtStats(body: unknown): DhtStatsNorm;
   export function pickDhtStats(body: unknown): Record<string, unknown>;
+  /** v1.54: server catch → timeout | bad payload (responded) | TOKEN_UNSET | unreachable. */
+  export function catchDhtStats(e: unknown, responded: boolean): string;
   export function safeError(input: unknown): string;
   export function createDhtStatsState(): DhtStatsState;
   export function stepDhtStats(prev: DhtStatsState | null, input: unknown): DhtStatsState;
