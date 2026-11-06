@@ -18,6 +18,12 @@ import { normalizeLinkHealth, pickLinkHealth, catchLinkHealth, E_OLD_API, E_BAD,
 import { normalizeLeavesAge, pickLeavesAge, catchLeavesAge, E_OLD_API as LA_E_OLD_API, E_BAD as LA_E_BAD, type LeavesAgeResult } from "@/lib/leaves-age.mjs";
 import { normalizeDhtStats, pickDhtStats, catchDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
 import { failText, httpText } from "@/lib/errtext.mjs";
+import {
+  catchEnergyCost,
+  normalizeEnergyCost,
+  mapEnergyCostHttp,
+  type EnergyCostResult,
+} from "@/lib/energy-cost.mjs";
 
 export type HealthResult =
   | {
@@ -573,6 +579,33 @@ export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
     };
   } catch (e) {
     return { ok: false, error: failText("bill-check", e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.55: GET /telemetry/mystique/energy/cost?days=7|31 (magneto-api 0.113.0, read-only).
+ * Called only by /api/energy-cost. Prices and kWh stay on the response; this function does not
+ * recompute them. 504 stays on the plain HTTP text (never the energy-today amber path). A 503
+ * detail is forwarded only when it is one of the two fixed "no … yet" strings.
+ */
+export async function fetchMystiqueEnergyCost(days: 7 | 31): Promise<EnergyCostResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(
+      days === 31
+        ? "/telemetry/mystique/energy/cost?days=31"
+        : "/telemetry/mystique/energy/cost?days=7",
+    );
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapEnergyCostHttp(503, d);
+    }
+    if (!res.ok) return mapEnergyCostHttp(res.status);
+    const body: unknown = await res.json();
+    return normalizeEnergyCost(body);
+  } catch (e) {
+    return { ok: false, error: catchEnergyCost(e, res !== undefined) };
   }
 }
 

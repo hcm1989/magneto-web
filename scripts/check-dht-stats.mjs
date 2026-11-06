@@ -254,8 +254,8 @@ assert(mag.includes('const DHT_STATS_PATH = "/telemetry/sabretooth/dht/stats";')
   !/e\.message|String\(e\)|detail/.test(code(fls)), "L9 server fetch: read route only, 503 branch before the generic non-200 branch, fixed texts");
 
 // ---- V1 titles, W CI ----
-assert(page.includes('title: "Magneto — v1.54"') && /<h1[\s\S]*?Magneto — v1\.54/.test(page) && page.includes("web v1.54)") &&
-  JSON.parse(read("package.json") || "{}").version === "0.12.0", "V1 titles v1.54 ×3, package 0.12.0");
+assert(page.includes('title: "Magneto — v1.55"') && /<h1[\s\S]*?Magneto — v1\.55/.test(page) && page.includes("web v1.55)") &&
+  JSON.parse(read("package.json") || "{}").version === "0.12.0", "V1 titles v1.55 ×3, package 0.12.0");
 assert(/- run: node scripts\/check-leaves-age\.mjs\n\s+- run: node scripts\/check-dht-stats\.mjs\n\s+- run: node scripts\/check-no-raw-html\.mjs/.test(read(".github/workflows/ci.yml")), "W CI runs check-dht-stats before check-no-raw-html");
 
 console.log(`check-dht-stats: ${n - fails.length}/${n} passed`);
