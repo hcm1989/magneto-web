@@ -6,7 +6,7 @@
   "prices": {
     "energy_eur_per_kwh": 0.1638,
     "power_eur_per_day": 0.2833,
-    "source": "edp-simples-3.45",
+    "source": "bill_check",
     "vat_included": false
   },
   "days": [
@@ -16,9 +16,9 @@
       "kwh": 8.2,
       "partial": false,
       "today": false,
-      "energy_eur": 1.3432,
-      "power_eur": 0.2833,
-      "total_eur": 1.6265
+      "energy_eur": 1.34,
+      "power_eur": 0.28,
+      "total_eur": 1.62
     },
     {
       "day": "2026-10-31",
@@ -27,7 +27,7 @@
       "partial": true,
       "today": false,
       "energy_eur": null,
-      "power_eur": 0.2833,
+      "power_eur": 0.28,
       "total_eur": null
     },
     {
@@ -36,9 +36,9 @@
       "kwh": 7.6,
       "partial": false,
       "today": false,
-      "energy_eur": 1.2449,
-      "power_eur": 0.2833,
-      "total_eur": 1.5282
+      "energy_eur": 1.24,
+      "power_eur": 0.28,
+      "total_eur": 1.52
     },
     {
       "day": "2026-11-02",
@@ -46,9 +46,9 @@
       "kwh": 10.4,
       "partial": false,
       "today": false,
-      "energy_eur": 1.7035,
-      "power_eur": 0.2833,
-      "total_eur": 1.9868
+      "energy_eur": 1.7,
+      "power_eur": 0.28,
+      "total_eur": 1.98
     },
     {
       "day": "2026-11-03",
@@ -56,9 +56,9 @@
       "kwh": 8.8,
       "partial": false,
       "today": false,
-      "energy_eur": 1.4414,
-      "power_eur": 0.2833,
-      "total_eur": 1.7247
+      "energy_eur": 1.44,
+      "power_eur": 0.28,
+      "total_eur": 1.72
     },
     {
       "day": "2026-11-04",
@@ -66,9 +66,9 @@
       "kwh": 9.5,
       "partial": false,
       "today": false,
-      "energy_eur": 1.5561,
-      "power_eur": 0.2833,
-      "total_eur": 1.8394
+      "energy_eur": 1.56,
+      "power_eur": 0.28,
+      "total_eur": 1.84
     },
     {
       "day": "2026-11-05",
@@ -76,9 +76,9 @@
       "kwh": 3.125,
       "partial": true,
       "today": true,
-      "energy_eur": 0.5119,
-      "power_eur": 0.2833,
-      "total_eur": 0.7952
+      "energy_eur": 0.51,
+      "power_eur": 0.28,
+      "total_eur": 0.79
     }
   ],
   "totals": {
@@ -86,8 +86,8 @@
     "days_missing": 1,
     "days_partial": 2,
     "kwh": 47.625,
-    "energy_eur": 7.801,
-    "power_eur": 1.6998,
-    "total_eur": 9.5008
+    "energy_eur": 7.79,
+    "power_eur": 1.98,
+    "total_eur": 9.77
   }
 }

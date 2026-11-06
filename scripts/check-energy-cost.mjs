@@ -33,9 +33,10 @@ const netErr = () => new TypeError("fetch failed");
 const jsonErr = () => new SyntaxError("Unexpected token '<', \"<html>not \"... is not valid JSON");
 const tokenErr = () => new Error(TOKEN_UNSET);
 
-/** One rendering of the happy days=7 fixture. Euro totals use formatEur; kWh and unit prices do not. */
-const EXPECT_7 = "0.1638 €/kWh" + DOT + "0.2833 €/day\n56.725 kWh" + DOT + "energy €9.29" + DOT + "power €1.98" + DOT + "total €11.27";
-const EXPECT_31 = "0.1638 €/kWh" + DOT + "0.2833 €/day\n250.825 kWh" + DOT + "energy €41.09" + DOT + "power €8.78" + DOT + "total €49.87";
+/** One rendering of the happy days=7 fixture. Euro totals use formatEur; kWh and unit prices do not.
+ * Numbers are build_cost@40be7be2 (2 dp per row, summed). */
+const EXPECT_7 = "0.1638 €/kWh" + DOT + "0.2833 €/day\n56.725 kWh" + DOT + "energy €9.28" + DOT + "power €1.98" + DOT + "total €11.26";
+const EXPECT_31 = "0.1638 €/kWh" + DOT + "0.2833 €/day\n250.825 kWh" + DOT + "energy €41.10" + DOT + "power €8.78" + DOT + "total €49.88";
 
 async function test(id, body) {
   try {
@@ -94,6 +95,7 @@ results.push(await test("T2", async () => {
   want(JSON.stringify(happy7.totals.kwh), "56.725", "fixture kWh is the unrounded 56.725");
   want(JSON.stringify(happy7.prices.energy_eur_per_kwh), "0.1638", "fixture energy price");
   want(JSON.stringify(happy7.prices.power_eur_per_day), "0.2833", "fixture power price");
+  want(happy7.prices.source, "bill_check", "prices.source is bill_check");
   ok(EXPECT_7.startsWith("0.1638 €/kWh" + DOT + "0.2833 €/day\n" + JSON.stringify(happy7.totals.kwh) + " kWh" + DOT), "days=7 string is the fixture's own precision");
   ok(EXPECT_7.endsWith(`energy ${B.formatEur(happy7.totals.energy_eur)}${DOT}power ${B.formatEur(happy7.totals.power_eur)}${DOT}total ${B.formatEur(happy7.totals.total_eur)}`), "days=7 euros are formatEur of the API totals");
   ok(EXPECT_31.endsWith(`energy ${B.formatEur(happy31.totals.energy_eur)}${DOT}power ${B.formatEur(happy31.totals.power_eur)}${DOT}total ${B.formatEur(happy31.totals.total_eur)}`), "days=31 euros are formatEur of the API totals");
@@ -115,8 +117,11 @@ results.push(await test("T3", async () => {
   ok(mixed.totals.days_partial === 2, "fixture days_partial counts the missing day too");
   ok(!String(note).includes("2 partial"), "P is not totals.days_partial");
   const rendered = E.renderEnergyCost(view);
-  want(rendered, "0.1638 €/kWh" + DOT + "0.2833 €/day\n47.625 kWh" + DOT + "energy €7.80" + DOT + "power €1.70" + DOT + "total €9.50", "mixed totals still shown");
+  want(rendered, "0.1638 €/kWh" + DOT + "0.2833 €/day\n47.625 kWh" + DOT + "energy €7.79" + DOT + "power €1.98" + DOT + "total €9.77", "mixed totals still shown");
   ok(String(rendered).endsWith(`total ${B.formatEur(mixed.totals.total_eur)}`), "total_eur is the API value via formatEur");
+  ok(String(rendered).includes("power €1.98"), "mixed power includes the missing day");
+  const missingRendered = E.renderEnergyCost(E.normalizeEnergyCost(fixture("missing")));
+  want(missingRendered, "0.1638 €/kWh" + DOT + "0.2833 €/day\n49.125 kWh" + DOT + "energy €8.04" + DOT + "power €1.98" + DOT + "total €10.02", "missing power is charged for every requested day");
   const missing = E.normalizeEnergyCost(fixture("missing"));
   const partial = E.normalizeEnergyCost(fixture("partial"));
   want(E.lowerBoundNote(missing.days), "lower bound" + DOT + "1 missing", "zero partial side omitted");
