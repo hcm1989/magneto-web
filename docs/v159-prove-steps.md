@@ -181,7 +181,7 @@ if ($env:MAGNETO_API_BASE_URL -ne "http://127.0.0.1:8765") {
 
 ## [V8] Token leak scan
 
-Paste this after [V8b], once `magneto-web-v159-test\.next\static` exists. This block reads the token in-process from the clone's `.env.local` and matches it as a literal. It prints counts only: never the token and never a matching line. The token is not placed in argv, a temp file, or an environment variable, and this block does not contact a host. `.git`, `node_modules`, and the build caches `.next`, `out`, and `coverage` are skipped while walking the source tree and the test tree. The test worktree's built static output is scanned on its own. The tracked `.env.example` is expected. Any other `.env` or `.env.*` file in the test tree stops the block before file contents are read. A reparse point or an access error stops the block. PASS is printed only when both counts are 0.
+Paste this after [V8b], once `magneto-web-v159-test\.next\static` exists. This block reads the token in-process from the clone's `.env.local` and matches it as a literal. It prints counts only: never the token and never a matching line. The token is not placed in argv, a temp file, or an environment variable, and this block does not contact a host. `.git`, `node_modules`, and the build caches `.next`, `out`, and `coverage` are skipped while walking the source tree and the test tree. The test worktree's built static output is scanned on its own. The tracked `.env.example` is expected, and so is the clone's token-source `.env.local`. Any other `.env` or `.env.*` file in the test tree or the source clone stops the block before file contents are read. An empty static file list stops the block, and PASS is not reachable in that case. A reparse point or an access error stops the block. PASS is printed only when both counts are 0.
 
 ```powershell
 $nStatic = 0
@@ -212,7 +212,7 @@ try {
           echo STOP
         } else {
           function Get-TreeFiles {
-            param([string]$Root, [string[]]$Skip, [bool]$FlagEnv)
+            param([string]$Root, [string[]]$Skip, [bool]$FlagEnv, [string]$AllowLeaf = '')
             $files = New-Object System.Collections.Generic.List[string]
             $reparse = $false
             $envBad = $false
@@ -238,8 +238,18 @@ try {
                 }
                 $badEnv = $false
                 if ($FlagEnv) {
-                  if ($c.Name -eq '.env') { $badEnv = $true }
-                  if (($c.Name -like '.env.*') -and ($c.Name -ne '.env.example')) { $badEnv = $true }
+                  $allowed = $false
+                  if (-not [string]::IsNullOrEmpty($AllowLeaf)) {
+                    $childFull = [System.IO.Path]::GetFullPath($c.FullName)
+                    $allowFull = [System.IO.Path]::GetFullPath($AllowLeaf)
+                    if ([string]::Equals($childFull, $allowFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+                      $allowed = $true
+                    }
+                  }
+                  if (-not $allowed) {
+                    if ($c.Name -eq '.env') { $badEnv = $true }
+                    if (($c.Name -like '.env.*') -and ($c.Name -ne '.env.example')) { $badEnv = $true }
+                  }
                 }
                 if ($badEnv) {
                   $envBad = $true
@@ -259,6 +269,10 @@ try {
           if ($pre.Reparse -or $pre.EnvBad) {
             echo STOP
           } else {
+            $srcPre = Get-TreeFiles -Root $sourceRoot -Skip $skip -FlagEnv $true -AllowLeaf $envLeaf
+            if ($srcPre.Reparse -or $srcPre.EnvBad) {
+              echo STOP
+            } else {
             $all = @(Get-Content -LiteralPath $envLeaf -ErrorAction Stop)
             $line = $null
             foreach ($one in $all) {
@@ -283,6 +297,9 @@ try {
                 if ($staticScan.Reparse) {
                   echo STOP
                 } else {
+                  if ($staticScan.Files.Count -eq 0) {
+                    echo STOP
+                  } else {
                   $srcScan = Get-TreeFiles -Root $sourceRoot -Skip $skip -FlagEnv $false
                   if ($srcScan.Reparse) {
                     echo STOP
@@ -302,11 +319,7 @@ try {
                         }
                       }
                       foreach ($p in $testScan.Files) { $treePaths.Add($p) }
-                      if ($staticPaths.Count -gt 0) {
-                        $nStatic = @(Select-String -LiteralPath ([string[]]$staticPaths.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                      } else {
-                        $nStatic = 0
-                      }
+                      $nStatic = @(Select-String -LiteralPath ([string[]]$staticPaths.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
                       if ($treePaths.Count -gt 0) {
                         $nTrees = @(Select-String -LiteralPath ([string[]]$treePaths.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
                       } else {
@@ -320,8 +333,10 @@ try {
                       }
                     }
                   }
+                  }
                 }
               }
+            }
             }
           }
         }
