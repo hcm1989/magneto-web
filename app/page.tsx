@@ -31,11 +31,13 @@ import SabretoothLinkHealthCard from "./sabretooth-link-health-card";
 import LeavesAgeCard from "./leaves-age-card";
 import SabretoothDhtStatsCard from "./sabretooth-dht-stats-card";
 import BillCheckCard from "./bill-check-card";
+import MystiqueContinuityCard from "./mystique-continuity-card";
+import { cardErrColor, isWaiting } from "@/lib/waiting.mjs";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v1.55" };
+export const metadata: Metadata = { title: "Magneto — v1.59" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -101,16 +103,7 @@ const C_AMBER = "#f0d78c";
 const C_RED = "#f0a8a8";
 const C_GREY = "#6b7280";
 
-// v0.66: FastAPI 503 "no <leaf> yet" → grey waiting (lib/magneto.ts error strings; no API change)
-const WAITING_RE = /^no .+ yet \(FastAPI 503\)$/;
-function isWaiting(error: string | undefined): boolean {
-  return typeof error === "string" && WAITING_RE.test(error);
-}
-function cardErrColor(r: { error?: string; stale?: boolean }): string {
-  if (r.stale) return C_AMBER;
-  if (isWaiting(r.error)) return C_GREY;
-  return C_RED;
-}
+// v0.66: FastAPI 503 "no <leaf> yet" → grey waiting via isWaiting / cardErrColor (lib/waiting.mjs).
 
 /** v0.69: sparkline SVG from history samples; break path when gap > 30 s. Display-only.
  * v1.35: React SVG elements, not a markup string (no raw-HTML sink); same DOM as v1.31. */
@@ -657,12 +650,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v1.55
+        Magneto — v1.59
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v1.55)
+        web v1.59)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -759,6 +752,9 @@ export default async function HomePage() {
           );
         })()}
       </section>
+
+      {/* v1.59: read-only receive-continuity card — own 30 s chain; after the power trend */}
+      <MystiqueContinuityCard />
 
       <section style={card}>
         <h2 style={label}>Mystique voltage</h2>

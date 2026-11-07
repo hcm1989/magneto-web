@@ -189,7 +189,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- V1 pins ----------
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.55"') && /<h1[\s\S]*?Magneto — v1\.55/.test(page) && page.includes("web v1.55)") && !/v1\.39/.test(page)
+assert(page.includes('title: "Magneto — v1.59"') && /<h1[\s\S]*?Magneto — v1\.59/.test(page) && page.includes("web v1.59)") && !/v1\.39/.test(page)
   && JSON.parse(read("package.json") || "{}").version === "0.12.0", "V1 titles v1.55 ×3, no v1.39 left in page.tsx, package 0.12.0");
 
 if (fails.length) {

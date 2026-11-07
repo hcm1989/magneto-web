@@ -131,7 +131,7 @@ assert((cc.match(/fetch\(/g) || []).length === 1 && (cc.match(/"\/api\/relays"/g
 assert(!/setInterval|magneto-refresh|AutoRefresh|router\.refresh/.test(cc), "B7 no tick / magneto-refresh / setInterval");
 assert(/opacity: box\.stale \? OPACITY_STALE : 1/.test(strip) && /\{box\.staleText\}/.test(strip), "B7 stale dims and shows staleText");
 // B8 titles + package (pinned)
-assert(page.includes('title: "Magneto — v1.55"') && /<h1[\s\S]*?Magneto — v1\.55/.test(page) && page.includes("web v1.55)"), "B8 titles v1.55");
+assert(page.includes('title: "Magneto — v1.59"') && /<h1[\s\S]*?Magneto — v1\.59/.test(page) && page.includes("web v1.59)"), "B8 titles v1.55");
 assert(JSON.parse(read("package.json") || "{}").version === "0.12.0" && JSON.stringify(JSON.parse(read("package.json")).dependencies) === '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "B8 package 0.12.0, same deps");
 // T8 static: nothing clickable, no command path, no tick hook
 const comp = read("app/relay-state-card.tsx"); const route = read("app/api/relays/route.ts");
