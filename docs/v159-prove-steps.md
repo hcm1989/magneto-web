@@ -147,48 +147,6 @@ try {
 }
 ```
 
-## [V8] Token leak scan
-
-Run this from the clone. It does not write .env or .env.local. It does not print their contents. `$t` is never echoed and never placed in argv. A missing real token stops this block without scanning. The test worktree scan skips node_modules and .next.
-
-```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web
-if (Test-Path .\.env.local) {
-  $line = (Get-Content .env.local -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*MAGNETO_API_TOKEN=' } | Select-Object -First 1)
-  $t = "$(($line) -replace '^\s*MAGNETO_API_TOKEN=','' )".Trim('"',' ')
-  if (-not $t -or $t -eq "dummy-v159-not-a-token") {
-    Remove-Variable t -ErrorAction SilentlyContinue
-    Write-Host "[V8] STOP: real token not found in .env.local, scan not run"
-    echo STOP
-  } else {
-    $shotFiles = @()
-    if (Test-Path .next\static) {
-      $shotFiles += @(Get-ChildItem .next\static -Recurse -File -ErrorAction SilentlyContinue)
-    }
-    if (Test-Path docs\shots) {
-      $shotFiles += @(Get-ChildItem docs\shots -Recurse -File -ErrorAction SilentlyContinue)
-    }
-    if ($shotFiles.Count -gt 0) {
-      $n1 = ($shotFiles | Select-String -SimpleMatch -Pattern $t -List | Measure-Object).Count
-    } else {
-      $n1 = 0
-    }
-    if (Test-Path D:\JetBrains\RiderProjects\magneto-web-v159-test) {
-      $n2 = (Get-ChildItem D:\JetBrains\RiderProjects\magneto-web-v159-test -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\|\\\.next\\' } | Select-String -SimpleMatch -Pattern $t -List | Measure-Object).Count
-      Remove-Variable t -ErrorAction SilentlyContinue
-      Write-Host "[V8] files with token: static+shots=$n1 test-worktree=$n2"
-    } else {
-      Remove-Variable t -ErrorAction SilentlyContinue
-      echo STOP
-    }
-  }
-} else {
-  echo STOP
-}
-```
-
-[V8] must print `static+shots=0 test-worktree=0`.
-
 ## [V8b] Dummy-env build of the test worktree
 
 This builds the LF worktree with the dummy token and the loopback base URL, then scans magneto-web-v159-test\.next\static. It does not read the clone's real token.
@@ -219,7 +177,173 @@ if ($env:MAGNETO_API_BASE_URL -ne "http://127.0.0.1:8765") {
 }
 ```
 
-[V8b] must print `process.env/NEXT_PUBLIC/dummy hits: 0`.
+[V8b] must print `process.env/NEXT_PUBLIC/dummy hits: 0`. Then paste [V8].
+
+## [V8] Token leak scan
+
+Paste this after [V8b], once `magneto-web-v159-test\.next\static` exists. This block reads the token in-process from the clone's `.env.local` and matches it as a literal. It prints counts only: never the token and never a matching line. The token is not placed in argv, a temp file, or an environment variable, and this block does not contact a host. `.git`, `node_modules`, and the build caches `.next`, `out`, and `coverage` are skipped while walking the source tree and the test tree. The test worktree's built static output is scanned on its own. The tracked `.env.example` is expected. Any other `.env` or `.env.*` file in the test tree stops the block before file contents are read. A reparse point or an access error stops the block. PASS is printed only when both counts are 0.
+
+```powershell
+$nStatic = 0
+$nTrees = 0
+$ok = $false
+$t = $null
+$line = $null
+try {
+  $sourceRoot = 'D:\JetBrains\RiderProjects\magneto-web'
+  $envLeaf = 'D:\JetBrains\RiderProjects\magneto-web\.env.local'
+  $testRoot = 'D:\JetBrains\RiderProjects\magneto-web-v159-test'
+  $staticRoot = 'D:\JetBrains\RiderProjects\magneto-web-v159-test\.next\static'
+  Set-Location -LiteralPath $sourceRoot -ErrorAction Stop
+  if (-not (Test-Path -LiteralPath $envLeaf -PathType Leaf)) {
+    echo STOP
+  } else {
+    if (-not (Test-Path -LiteralPath $testRoot -PathType Container)) {
+      echo STOP
+    } else {
+      if (-not (Test-Path -LiteralPath $staticRoot -PathType Container)) {
+        echo STOP
+      } else {
+        $leafItem = Get-Item -LiteralPath $envLeaf -Force -ErrorAction Stop
+        $testItem = Get-Item -LiteralPath $testRoot -Force -ErrorAction Stop
+        $staticItem = Get-Item -LiteralPath $staticRoot -Force -ErrorAction Stop
+        $rootReparse = (($leafItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) -or (($testItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) -or (($staticItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
+        if ($rootReparse) {
+          echo STOP
+        } else {
+          function Get-TreeFiles {
+            param([string]$Root, [string[]]$Skip, [bool]$FlagEnv)
+            $files = New-Object System.Collections.Generic.List[string]
+            $reparse = $false
+            $envBad = $false
+            $stack = New-Object System.Collections.Generic.Stack[string]
+            $stack.Push($Root)
+            while (($stack.Count -gt 0) -and (-not $reparse) -and (-not $envBad)) {
+              $dir = $stack.Pop()
+              $children = @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction Stop)
+              foreach ($c in $children) {
+                $isReparse = (($c.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
+                if ($isReparse) {
+                  $reparse = $true
+                  break
+                }
+                $skipDir = $false
+                if ($c.PSIsContainer) {
+                  foreach ($s in $Skip) {
+                    if ($c.Name -eq $s) { $skipDir = $true }
+                  }
+                }
+                if ($skipDir) {
+                  continue
+                }
+                $badEnv = $false
+                if ($FlagEnv) {
+                  if ($c.Name -eq '.env') { $badEnv = $true }
+                  if (($c.Name -like '.env.*') -and ($c.Name -ne '.env.example')) { $badEnv = $true }
+                }
+                if ($badEnv) {
+                  $envBad = $true
+                  break
+                }
+                if ($c.PSIsContainer) {
+                  $stack.Push($c.FullName)
+                } else {
+                  $files.Add($c.FullName)
+                }
+              }
+            }
+            return [pscustomobject]@{ Files = $files; Reparse = $reparse; EnvBad = $envBad }
+          }
+          $skip = @('.git', 'node_modules', '.next', 'out', 'coverage')
+          $pre = Get-TreeFiles -Root $testRoot -Skip $skip -FlagEnv $true
+          if ($pre.Reparse -or $pre.EnvBad) {
+            echo STOP
+          } else {
+            $all = @(Get-Content -LiteralPath $envLeaf -ErrorAction Stop)
+            $line = $null
+            foreach ($one in $all) {
+              if (($null -eq $line) -and ($one -match '^\s*MAGNETO_API_TOKEN\s*=')) {
+                $line = [string]$one
+              }
+            }
+            if ([string]::IsNullOrWhiteSpace([string]$line)) {
+              echo STOP
+            } else {
+              $t = ([string]$line -replace '^\s*MAGNETO_API_TOKEN\s*=\s*', '').Trim()
+              if ($t.Length -ge 2) {
+                $q = $t.Substring(0, 1)
+                if ((($q -eq '"') -or ($q -eq "'")) -and ($t.Substring($t.Length - 1, 1) -eq $q)) {
+                  $t = $t.Substring(1, $t.Length - 2).Trim()
+                }
+              }
+              if ([string]::IsNullOrWhiteSpace($t)) {
+                echo STOP
+              } else {
+                $staticScan = Get-TreeFiles -Root $staticRoot -Skip @() -FlagEnv $false
+                if ($staticScan.Reparse) {
+                  echo STOP
+                } else {
+                  $srcScan = Get-TreeFiles -Root $sourceRoot -Skip $skip -FlagEnv $false
+                  if ($srcScan.Reparse) {
+                    echo STOP
+                  } else {
+                    $testScan = Get-TreeFiles -Root $testRoot -Skip $skip -FlagEnv $false
+                    if ($testScan.Reparse) {
+                      echo STOP
+                    } else {
+                      $envFull = [System.IO.Path]::GetFullPath($envLeaf)
+                      $staticPaths = New-Object System.Collections.Generic.List[string]
+                      foreach ($p in $staticScan.Files) { $staticPaths.Add($p) }
+                      $treePaths = New-Object System.Collections.Generic.List[string]
+                      foreach ($p in $srcScan.Files) {
+                        $full = [System.IO.Path]::GetFullPath($p)
+                        if (-not [string]::Equals($full, $envFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+                          $treePaths.Add($p)
+                        }
+                      }
+                      foreach ($p in $testScan.Files) { $treePaths.Add($p) }
+                      if ($staticPaths.Count -gt 0) {
+                        $nStatic = @(Select-String -LiteralPath ([string[]]$staticPaths.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      } else {
+                        $nStatic = 0
+                      }
+                      if ($treePaths.Count -gt 0) {
+                        $nTrees = @(Select-String -LiteralPath ([string[]]$treePaths.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      } else {
+                        $nTrees = 0
+                      }
+                      Write-Host ('[V8] static=' + $nStatic + ' trees=' + $nTrees)
+                      if (($nStatic -eq 0) -and ($nTrees -eq 0)) {
+                        $ok = $true
+                      } else {
+                        echo STOP
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+} catch {
+  Write-Host '[V8] STOP'
+  echo STOP
+} finally {
+  $t = $null
+  $line = $null
+  $all = $null
+  $one = $null
+  Remove-Variable -Name t, line, all, one -ErrorAction SilentlyContinue
+}
+if ($ok) {
+  Write-Host ('[V8] PASS static=' + $nStatic + ' trees=' + $nTrees)
+}
+```
+
+[V8] must print `[V8] PASS static=0 trees=0`.
 
 ## [V9] Rollback (only if needed)
 
