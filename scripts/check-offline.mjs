@@ -29,7 +29,7 @@ assert(
   "v0.88: in-card spot removed (ingest line alone)",
 );
 assert(!page.includes(":has([data-offline-banner])"), "v0.88: card-level silent opt-out removed");
-assert(/Magneto — v1\.55/.test(page) && page.includes("web v1.55"), "title v1.55");
+assert(/Magneto — v1\.59/.test(page) && page.includes("web v1.59"), "title v1.55");
 const banner = read("app/offline-banner.tsx");
 assert(banner.includes("createOfflineController"), "banner uses the real controller");
 assert(banner.includes("bannerHostProps("), "banner spreads bannerHostProps (marker + live region)");

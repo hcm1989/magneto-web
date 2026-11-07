@@ -24,6 +24,12 @@ import {
   mapEnergyCostHttp,
   type EnergyCostResult,
 } from "@/lib/energy-cost.mjs";
+import {
+  catchContinuity,
+  normalizeContinuity,
+  mapContinuityHttp,
+  type ContinuityResult,
+} from "@/lib/continuity.mjs";
 
 export type HealthResult =
   | {
@@ -633,6 +639,28 @@ export async function fetchMystiqueIngest(): Promise<IngestHealthResult> {
   }
 }
 
+/**
+ * v1.59: GET /telemetry/mystique/power/continuity (magneto-api 0.115.0, read-only).
+ * Called only by /api/continuity. The empty-history 503 detail maps to the cockpit waiting
+ * string. 504 stays on httpText and never sets stale. A thrown message is never shown.
+ */
+export async function fetchMystiqueContinuity(window_s?: number): Promise<ContinuityResult> {
+  let res: Response | undefined;
+  try {
+    const w = window_s === undefined ? 3600 : window_s;
+    res = await bearerFetch(`/telemetry/mystique/power/continuity?window_s=${w}`);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapContinuityHttp(503, d);
+    }
+    if (!res.ok) return mapContinuityHttp(res.status);
+    const body: unknown = await res.json();
+    return normalizeContinuity(body);
+  } catch (e) {
+    return { ok: false, error: catchContinuity(e, res !== undefined) };
+  }
+}
 
 export type EnergyDaysResult =
   | { ok: true; data: Record<string, unknown> }
