@@ -68,7 +68,7 @@ function scanFiles(files, { token, prohibited }) {
     if (token && buf.includes(needle)) tokenHits += 1;
     if (prohibited && PROHIBITED.test(buf.toString("utf8"))) prohibitedHits += 1;
   }
-  return { files: files.length, tokenHits, prohibitedHits };
+  return { files: files.length, tokenFiles: tokenHits, prohibitedFiles: prohibitedHits };
 }
 
 function gitHead(cwd) {
@@ -77,64 +77,50 @@ function gitHead(cwd) {
   return String(r.stdout || "").trim();
 }
 
-async function p5a() {
-  if (fs.existsSync(path.join(root, ".env")) || fs.existsSync(path.join(root, ".env.local"))) {
-    console.log("P5a STOP env file in candidate");
-    process.exit(1);
-  }
-  const head = gitHead(root);
-  if (!/^[0-9a-f]{40}$/.test(head)) {
-    console.log("P5a STOP head");
-    process.exit(1);
-  }
-  const staticRoot = path.join(root, ".next", "static");
-  const serverRoot = path.join(root, ".next", "server");
-  const staticFiles = walkFiles(staticRoot);
-  const serverFiles = walkFiles(serverRoot);
-  if (staticFiles.length === 0 || serverFiles.length === 0) {
-    console.log("P5a STOP empty file list");
-    process.exit(1);
-  }
-  const staticScan = scanFiles(staticFiles, { token: true, prohibited: true });
-  const serverScan = scanFiles(serverFiles, { token: true, prohibited: false });
-  console.log(`P5a static root=${staticRoot} files=${staticScan.files} head=${head} tokenHits=${staticScan.tokenHits} prohibitedHits=${staticScan.prohibitedHits}`);
-  console.log(`P5a server root=${serverRoot} files=${serverScan.files} head=${head} tokenHits=${serverScan.tokenHits}`);
-  if (staticScan.tokenHits !== 0 || serverScan.tokenHits !== 0) {
-    console.log("P5a STOP token hit");
-    process.exit(1);
-  }
+function p5aStop(msg) {
+  const err = new Error(msg);
+  err.p5aStop = true;
+  throw err;
+}
 
-  const pin = process.env.P5A_BASE || PIN;
-  const have = spawnSync("git", ["cat-file", "-e", `${pin}^{commit}`], { cwd: root });
-  if (have.status !== 0) {
-    const fetch = spawnSync("git", ["fetch", "--depth=1", "origin", pin], { cwd: root, stdio: "inherit" });
-    if (fetch.status !== 0) {
-      console.log("P5a STOP cannot fetch base");
-      process.exit(1);
-    }
-  }
-  const wt = path.join(os.tmpdir(), `magneto-v162-base-${process.pid}`);
-  fs.rmSync(wt, { recursive: true, force: true });
-  const add = spawnSync("git", ["worktree", "add", "--detach", wt, pin], { cwd: root, encoding: "utf8" });
-  if (add.status !== 0) {
-    console.log("P5a STOP worktree");
-    process.exit(1);
-  }
+async function p5a() {
+  let wt = null;
+  let added = false;
   try {
+    if (fs.existsSync(path.join(root, ".env")) || fs.existsSync(path.join(root, ".env.local"))) {
+      p5aStop("P5a STOP env file in candidate");
+    }
+    const head = gitHead(root);
+    if (!/^[0-9a-f]{40}$/.test(head)) p5aStop("P5a STOP head");
+    const staticRoot = path.join(root, ".next", "static");
+    const serverRoot = path.join(root, ".next", "server");
+    const staticFiles = walkFiles(staticRoot);
+    const serverFiles = walkFiles(serverRoot);
+    if (staticFiles.length === 0 || serverFiles.length === 0) p5aStop("P5a STOP empty file list");
+    const staticScan = scanFiles(staticFiles, { token: true, prohibited: true });
+    const serverScan = scanFiles(serverFiles, { token: true, prohibited: false });
+    console.log(`P5a static root=${staticRoot} files=${staticScan.files} head=${head} filesWithToken=${staticScan.tokenFiles} filesWithProhibited=${staticScan.prohibitedFiles}`);
+    console.log(`P5a server root=${serverRoot} files=${serverScan.files} head=${head} filesWithToken=${serverScan.tokenFiles}`);
+    if (staticScan.tokenFiles !== 0 || serverScan.tokenFiles !== 0) p5aStop("P5a STOP token file");
+
+    const pin = process.env.P5A_BASE || PIN;
+    const have = spawnSync("git", ["cat-file", "-e", `${pin}^{commit}`], { cwd: root });
+    if (have.status !== 0) {
+      const fetch = spawnSync("git", ["fetch", "--depth=1", "origin", pin], { cwd: root, stdio: "inherit" });
+      if (fetch.status !== 0) p5aStop("P5a STOP cannot fetch base");
+    }
+    wt = path.join(os.tmpdir(), `magneto-v162-base-${process.pid}`);
+    fs.rmSync(wt, { recursive: true, force: true });
+    const add = spawnSync("git", ["worktree", "add", "--detach", wt, pin], { cwd: root, encoding: "utf8" });
+    if (add.status !== 0) p5aStop("P5a STOP worktree");
+    added = true;
     if (fs.existsSync(path.join(wt, ".env")) || fs.existsSync(path.join(wt, ".env.local"))) {
-      console.log("P5a STOP env file in base worktree");
-      process.exit(1);
+      p5aStop("P5a STOP env file in base worktree");
     }
     const baseHead = gitHead(wt);
-    if (baseHead !== pin) {
-      console.log("P5a STOP base head");
-      process.exit(1);
-    }
+    if (baseHead !== pin) p5aStop("P5a STOP base head");
     const ci = spawnSync("npm", ["ci"], { cwd: wt, stdio: "inherit" });
-    if (ci.status !== 0) {
-      console.log("P5a STOP base npm ci");
-      process.exit(1);
-    }
+    if (ci.status !== 0) p5aStop("P5a STOP base npm ci");
     const build = spawnSync("npm", ["run", "build"], {
       cwd: wt,
       stdio: "inherit",
@@ -144,30 +130,24 @@ async function p5a() {
         MAGNETO_API_TOKEN: TOKEN,
       },
     });
-    if (build.status !== 0) {
-      console.log("P5a STOP base build");
-      process.exit(1);
-    }
+    if (build.status !== 0) p5aStop("P5a STOP base build");
     const baseStatic = walkFiles(path.join(wt, ".next", "static"));
-    if (baseStatic.length === 0) {
-      console.log("P5a STOP empty baseline file list");
-      process.exit(1);
-    }
+    if (baseStatic.length === 0) p5aStop("P5a STOP empty baseline file list");
     const baseScan = scanFiles(baseStatic, { token: false, prohibited: true });
-    console.log(`P5a baseline-static root=${path.join(wt, ".next", "static")} files=${baseScan.files} head=${baseHead} prohibitedHits=${baseScan.prohibitedHits}`);
-    if (staticScan.prohibitedHits > baseScan.prohibitedHits) {
-      console.log("P5a STOP new prohibited hit");
-      process.exit(1);
-    }
-    console.log(`P5a PASS staticToken=0 serverToken=0 prohibited=${staticScan.prohibitedHits} baselineProhibited=${baseScan.prohibitedHits} head=${head}`);
+    console.log(`P5a baseline-static root=${path.join(wt, ".next", "static")} files=${baseScan.files} head=${baseHead} filesWithProhibited=${baseScan.prohibitedFiles}`);
+    if (staticScan.prohibitedFiles > baseScan.prohibitedFiles) p5aStop("P5a STOP new prohibited file");
+    console.log(`P5a PASS staticTokenFiles=0 serverTokenFiles=0 prohibitedFiles=${staticScan.prohibitedFiles} baselineProhibitedFiles=${baseScan.prohibitedFiles} head=${head}`);
+    return 0;
+  } catch (e) {
+    console.log(e && e.p5aStop ? e.message : "P5a STOP");
+    return 1;
   } finally {
-    spawnSync("git", ["worktree", "remove", "--force", wt], { cwd: root });
+    if (added && wt) spawnSync("git", ["worktree", "remove", "--force", wt], { cwd: root });
   }
 }
 
 if (process.argv.includes("--p5a")) {
-  await p5a();
-  process.exit(0);
+  process.exit(await p5a());
 }
 
 const E = await import(lib("power-stats.mjs"));
@@ -259,6 +239,16 @@ const results = [];
 
 results.push(await test("N1 happy", async () => {
   const raw = fakeMod.powerStatsBody("ok", 3600);
+  const apiKeys = ["api_mqtt", "as_of", "as_of_t", "coverage", "last", "persistence", "samples", "schema_version", "source", "topic", "w", "window_s"];
+  want(J(Object.keys(raw).sort()), J(apiKeys), "body keys");
+  want(J(Object.keys(raw.coverage).sort()), J(["first_t", "largest_gap_s", "last_t", "span_s"]), "coverage keys");
+  want(J(Object.keys(raw.w).sort()), J(["max", "max_t", "mean", "median", "min", "min_t", "p95"]), "w keys");
+  want(J(Object.keys(raw.last).sort()), J(["age_s", "live", "t", "w"]), "last keys");
+  want(J(Object.keys(raw.api_mqtt).sort()), J(["down_for_s", "link"]), "api_mqtt keys");
+  want(J(Object.keys(raw.persistence).sort()), J(["restored_samples_included", "ring_persist_capable"]), "persistence keys");
+  want(raw.source, fakeMod.SOURCE, "source constant");
+  want(raw.topic, fakeMod.TOPIC, "topic constant");
+  want(raw.persistence.restored_samples_included, true, "restored is true");
   raw.unused = { nope: 1 };
   const view = E.normalizePowerStats(raw, 3600);
   ok(view.ok === true, "happy");
@@ -271,7 +261,9 @@ results.push(await test("N1 happy", async () => {
   const lines = E.powerStatsLines(view);
   ok(lines && lines.caption === E.CAPTION, "caption");
   ok(lines.topic === E.TOPIC_FRESH, "fresh topic");
-  ok(lines.footer.includes("magneto-api power_w ring"), "source footer");
+  want(view.source, fakeMod.SOURCE, "normalised source");
+  want(view.topic, fakeMod.TOPIC, "normalised topic");
+  ok(lines.footer.includes(fakeMod.SOURCE), "source footer");
   ok(!lines.link, "up link has no LINK row");
   ok(lines.coverage.includes("4 samples") && lines.coverage.includes("largest gap"), "coverage");
 }));

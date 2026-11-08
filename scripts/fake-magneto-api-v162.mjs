@@ -14,14 +14,18 @@ const HOST = "127.0.0.1";
 const PORT = 8765;
 export const DUMMY = "dummy-v162-not-a-token";
 export const MODES = ["ok", "restored-live", "restored-notlive", "single", "down", "503", "401", "422", "schema2", "bad", "extreme"];
+/** magneto-api@4933506f app/power_stats.py:23 */
+export const TOPIC = "qe/asteroid-m/mystique/power_w";
+/** magneto-api@4933506f app/power_stats.py:24 */
+export const SOURCE = "magneto-api receive of power_w (live and restored)";
 const PATHNAME = "/telemetry/mystique/power/stats";
 
 export function powerStatsBody(mode, windowS = 3600) {
   const asOfT = 1762603200;
   const base = {
     schema_version: 1,
-    source: "magneto-api power_w ring",
-    topic: "qe/mystique/power_w",
+    source: SOURCE,
+    topic: TOPIC,
     as_of: "2026-11-08T12:00:00+00:00",
     as_of_t: asOfT,
     window_s: windowS,
@@ -31,7 +35,6 @@ export function powerStatsBody(mode, windowS = 3600) {
     last: { w: 500.5, t: 1762603100, age_s: 100, live: true },
     api_mqtt: { link: "up", down_for_s: null },
     persistence: { ring_persist_capable: true, restored_samples_included: true },
-    extra_ignored: "ignored",
   };
   if (mode === "restored-live") {
     base.last.live = true;
@@ -58,7 +61,7 @@ export function powerStatsBody(mode, windowS = 3600) {
   if (mode === "schema2") {
     return {
       schema_version: 2,
-      source: base.source,
+      source: SOURCE,
       window_s: windowS,
       samples: 9,
       w: { min: 1, max: 424242.5, mean: 424242.5, median: 3, p95: 4 },

@@ -4,13 +4,29 @@ Frozen human prove for the Mystique power-stats card. Paper r7 sha256 `153081d61
 
 The main clone is `D:\JetBrains\RiderProjects\magneto-web`. The pre-merge test worktree is `D:\JetBrains\RiderProjects\magneto-web-v162-test`. The baseline worktree for the static pattern compare is `D:\JetBrains\RiderProjects\magneto-web-v162-base`.
 
-Before pasting [P2], set `$PR_HEAD` to the full head sha shown on the GitHub pull request. The paste sentinel is refused. [P1] through [P5b] are the pre-merge proof and must pass on that exact sha before merge. [L0] through [L3] are a separate post-merge authorization. Agents do not run [P5b] and do not revert.
+[P0] is the only assignment of `$PR_HEAD`. Paste it once, as 40 hex, and do not assign it again. [P2], [P5a], and [P5b] only validate that variable. [L0] is the only assignment of `$PRE_MERGE_BASE` and `$MERGED_SHA`. [L2] and Rollback only validate them. A placeholder or a value that is not 40 hex characters is STOP. [P1] through [P5b] are the pre-merge proof and must pass on that exact sha before merge. [L0] through [L3] are a separate post-merge authorization. Agents do not run [P5b] and do not revert.
+
+The checksums at the bottom are sha256 of this document's bytes. They are not a git commit id. They are not the candidate pin, and they are not claimed to equal this file's commit or any later commit.
 
 <!-- SHA256_6A_BEGIN -->
 
 ## 6A. PRE-MERGE candidate proof
 
 Required before merge. On the exact PR head, in a clean isolated worktree. Merge only after [P1] through [P5b] PASS on that sha. Afterwards Helder may delete the test worktree with `git worktree remove`. The main clone's HEAD and files stay untouched.
+
+### [P0] Set the candidate pin once
+
+This is the only block that assigns `$PR_HEAD`. The frozen candidate pin is this value: the PR head, 40 hex characters, not a checksum from this file.
+
+```powershell
+$PR_HEAD = "PASTE_PR_HEAD_FULL_SHA_HERE"
+if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') {
+  echo STOP
+} else {
+  $PR_HEAD = $PR_HEAD.ToLower()
+  Write-Host "[P0] PR_HEAD=$PR_HEAD"
+}
+```
 
 ### [P1] Main clone is clean, or STOP
 
@@ -29,9 +45,8 @@ if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($dirty)) {
 ### [P2] Fetch and add a detached LF worktree at the PR head
 
 ```powershell
-$PR_HEAD = "PASTE_PR_HEAD_FULL_SHA_HERE"
 $test = "D:\JetBrains\RiderProjects\magneto-web-v162-test"
-if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -eq "PASTE_PR_HEAD_FULL_SHA_HERE") {
+if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') {
   echo STOP
 } elseif (Test-Path $test) {
   echo STOP
@@ -49,7 +64,7 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -eq "PASTE_PR_HEAD_FULL_
       echo STOP
     } else {
       $head = git -C $test rev-parse HEAD
-      if ($head -ne $PR_HEAD) {
+      if ($head -ne $PR_HEAD.ToLower()) {
         echo STOP
       } else {
         Write-Host "[P2] OK worktree at $head, no .env"
@@ -129,20 +144,19 @@ if ($env:MAGNETO_API_BASE_URL -ne "http://127.0.0.1:8765") { echo STOP } else {
 
 Run this in the isolated worktree after [P3]'s dummy-env build. No `.env` files. Two separate scans.
 
-(a) Client exposure, `magneto-web-v162-test\.next\static` only. Patterns are the v1.59 [V8b]/[V8] set with this paper's dummy token: the literal `dummy-v162-not-a-token`, plus `process.env.MAGNETO` and `NEXT_PUBLIC`. Token hits must be 0. Prohibited hits (`process.env.MAGNETO` or `NEXT_PUBLIC`) are baseline-aware: build the frozen pre-merge base `8e495f6f7a490c9e0cf2c606ee8a14ae11b8766b` in `magneto-web-v162-base` with the same dummy env, run the same patterns on that build's `.next\static`, and PASS only when the candidate has no new prohibited hits versus that baseline.
+(a) Client exposure, `magneto-web-v162-test\.next\static` only. Patterns are the v1.59 [V8b]/[V8] set with this paper's dummy token: the literal `dummy-v162-not-a-token`, plus `process.env.MAGNETO` and `NEXT_PUBLIC`. Files containing the token must be 0. The count is files that contain the pattern (`Select-String -List`), not the number of matches inside a file. Prohibited patterns (`process.env.MAGNETO` or `NEXT_PUBLIC`) are baseline-aware: build the frozen pre-merge base `8e495f6f7a490c9e0cf2c606ee8a14ae11b8766b` in `magneto-web-v162-base` with the same dummy env, run the same patterns on that build's `.next\static`, and PASS only when the candidate has no new prohibited files versus that baseline.
 
 (b) Server, `magneto-web-v162-test\.next\server`. Dummy token literal only. `process.env` and `NEXT_PUBLIC` in server output are expected and are not counted. This scan does not claim that server output lacks `process.env`.
 
-Each output line names its scanned root, file count, and `git -C <worktree> rev-parse HEAD`, which must equal `$PR_HEAD` for the candidate and the base pin for the baseline. Each scan PASSes only with a non-empty file list and 0 token hits, and for (a) also no new prohibited hits versus the base. An empty list, a reparse point, or an access error is STOP.
+Each output line names its scanned root, file count, and `git -C <worktree> rev-parse HEAD`, which must equal `$PR_HEAD` for the candidate and the base pin for the baseline. Each scan PASSes only with a non-empty file list and 0 files containing the token, and for (a) also no new prohibited files versus the base. An empty list, a reparse point, or an access error is STOP. This block does not assign `$PR_HEAD`.
 
 ```powershell
-$PR_HEAD = "PASTE_PR_HEAD_FULL_SHA_HERE"
 $test = "D:\JetBrains\RiderProjects\magneto-web-v162-test"
 $baseWt = "D:\JetBrains\RiderProjects\magneto-web-v162-base"
 $pin = "8e495f6f7a490c9e0cf2c606ee8a14ae11b8766b"
 $token = "dummy-v162-not-a-token"
 $stop = $false
-if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -eq "PASTE_PR_HEAD_FULL_SHA_HERE") { echo STOP; $stop = $true }
+if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$' -or $pin -notmatch '^[0-9a-f]{40}$') { echo STOP; $stop = $true }
 if (-not $stop -and ((Test-Path "$test\.env") -or (Test-Path "$test\.env.local"))) { echo STOP; $stop = $true }
 function Get-ScanFiles([string]$Root) {
   $files = New-Object System.Collections.Generic.List[string]
@@ -165,7 +179,7 @@ function Get-Hits([System.Collections.Generic.List[string]]$Files, [string]$Patt
 if (-not $stop) {
   try {
     $head = git -C $test rev-parse HEAD
-    if ($head -ne $PR_HEAD) { echo STOP; $stop = $true }
+    if ($head -ne $PR_HEAD.ToLower()) { echo STOP; $stop = $true }
     $staticRoot = Join-Path $test ".next\static"
     $serverRoot = Join-Path $test ".next\server"
     if (-not $stop) {
@@ -177,8 +191,8 @@ if (-not $stop) {
       $staticToken = Get-Hits $staticFiles $token $true
       $staticProh = Get-Hits $staticFiles "process\.env\.MAGNETO|NEXT_PUBLIC" $false
       $serverToken = Get-Hits $serverFiles $token $true
-      Write-Host "[P5a] static root=$staticRoot files=$($staticFiles.Count) head=$head tokenHits=$staticToken prohibitedHits=$staticProh"
-      Write-Host "[P5a] server root=$serverRoot files=$($serverFiles.Count) head=$head tokenHits=$serverToken"
+      Write-Host "[P5a] static root=$staticRoot files=$($staticFiles.Count) head=$head filesWithToken=$staticToken filesWithProhibited=$staticProh"
+      Write-Host "[P5a] server root=$serverRoot files=$($serverFiles.Count) head=$head filesWithToken=$serverToken"
       if ($staticToken -ne 0 -or $serverToken -ne 0) { echo STOP; $stop = $true }
     }
     if (-not $stop) {
@@ -211,8 +225,8 @@ if (-not $stop) {
       if ($baseFiles.Count -eq 0) { echo STOP; $stop = $true }
       else {
         $baseProh = Get-Hits $baseFiles "process\.env\.MAGNETO|NEXT_PUBLIC" $false
-        Write-Host "[P5a] baseline-static root=$baseRoot files=$($baseFiles.Count) head=$baseHead prohibitedHits=$baseProh"
-        if ($staticProh -gt $baseProh) { echo STOP } else { Write-Host "[P5a] PASS staticToken=0 serverToken=0 prohibited=$staticProh baselineProhibited=$baseProh head=$head" }
+        Write-Host "[P5a] baseline-static root=$baseRoot files=$($baseFiles.Count) head=$baseHead filesWithProhibited=$baseProh"
+        if ($staticProh -gt $baseProh) { echo STOP } else { Write-Host "[P5a] PASS staticTokenFiles=0 serverTokenFiles=0 prohibitedFiles=$staticProh baselineProhibitedFiles=$baseProh head=$head" }
       }
     }
   } catch {
@@ -224,12 +238,15 @@ if (-not $stop) {
 
 ### [P5b] Real-token scan (Helder only)
 
-Agents do not run this block. The main clone is not checked out, switched, or modified. The script reads the token in-process from `D:\JetBrains\RiderProjects\magneto-web\.env.local` only. It never copies that file, never puts the token in argv, an environment variable, a temp file, or output, and it contacts no host. It scans exactly (i) the isolated worktree's tracked source at `$PR_HEAD` (`git ls-files`, skipping `node_modules` and `.next`) and (ii) that worktree's [P3] build output `.next\static` and `.next\server`. It prints counts only, plus the scanned roots, file counts, and `$PR_HEAD`. It STOPs on an empty file list, a reparse point, an access error, or any `.env` / `.env.*` file inside the worktree. The tracked `.env.example` is the one v1.59 allowlist exception; a literal stop on every `.env*` name would reject that tracked file and the proof could not pass. The [P3] build used the dummy token, so (ii) shows the real token is absent from those files, not that a real-token build is clean. No real-token build is made. No artifacts move between trees.
+Agents do not run this block. It does not assign `$PR_HEAD`; [P0] already did. The main clone is not checked out, switched, or modified. The script reads the token in-process from `D:\JetBrains\RiderProjects\magneto-web\.env.local` only. It never copies that file, never puts the token in argv, an environment variable, a temp file, or output, and it contacts no host. It scans exactly (i) the isolated worktree's tracked source at `$PR_HEAD` (`git ls-files`, skipping paths under `node_modules` and `.next`) and (ii) that worktree's [P3] build output `.next\static` and `.next\server`. `.env.example` is part of (i) when it is tracked. Counts are files that contain the token (`Select-String -List`), not match occurrences. It prints counts only, plus the scanned roots, file counts, and `$PR_HEAD`.
+
+It walks the worktree recursively and STOPs on a reparse point, an access error, an empty file list, or any `.env` or `.env.*` file other than a tracked `.env.example`. Directories named `.git` and `node_modules` are not entered. `.env.example` is allowed only when that path is in `git ls-files`, and that tracked file is included in the source scan. If `git ls-files` does not list `.env.example`, STOP. If any tracked file in the scan set is missing or cannot be opened, STOP. Do not skip it.
+
+The [P3] build used the dummy token, so (ii) shows the real token is absent from those files, not that a real-token build is clean. No real-token build is made. No artifacts move between trees.
 
 Limitation: each scan shows only that the token literal was not found in the named files at `$PR_HEAD`. It does not certify the build or any other file.
 
 ```powershell
-$PR_HEAD = "PASTE_PR_HEAD_FULL_SHA_HERE"
 $sourceRoot = "D:\JetBrains\RiderProjects\magneto-web"
 $envLeaf = "D:\JetBrains\RiderProjects\magneto-web\.env.local"
 $test = "D:\JetBrains\RiderProjects\magneto-web-v162-test"
@@ -237,63 +254,108 @@ $ok = $false
 $t = $null
 $line = $null
 try {
-  if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -eq "PASTE_PR_HEAD_FULL_SHA_HERE") { echo STOP }
+  if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo STOP }
   elseif (-not (Test-Path -LiteralPath $envLeaf -PathType Leaf)) { echo STOP }
   elseif (-not (Test-Path -LiteralPath $test -PathType Container)) { echo STOP }
   else {
     $head = git -C $test rev-parse HEAD
-    if ($head -ne $PR_HEAD) { echo STOP }
+    if ($LASTEXITCODE -ne 0 -or $head -ne $PR_HEAD.ToLower()) { echo STOP }
     else {
-      $envItems = @(Get-ChildItem -LiteralPath $test -Force -ErrorAction Stop | Where-Object { $_.Name -eq ".env" -or ($_.Name -like ".env.*" -and $_.Name -ne ".env.example") })
-      if ($envItems.Count -gt 0) { echo STOP }
+      $tracked = @(git -C $test ls-files)
+      if ($LASTEXITCODE -ne 0) { echo STOP }
       else {
-        $leafItem = Get-Item -LiteralPath $envLeaf -Force -ErrorAction Stop
-        if (($leafItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { echo STOP }
+        $trackedSet = @{}
+        foreach ($rel in $tracked) { $trackedSet[$rel] = $true }
+        if (-not $trackedSet.ContainsKey(".env.example")) { echo STOP }
         else {
-          $all = @(Get-Content -LiteralPath $envLeaf -ErrorAction Stop)
-          foreach ($one in $all) {
-            if (($null -eq $line) -and ($one -match '^\s*MAGNETO_API_TOKEN\s*=')) { $line = [string]$one }
-          }
-          if ([string]::IsNullOrWhiteSpace([string]$line)) { echo STOP }
-          else {
-            $t = ([string]$line -replace '^\s*MAGNETO_API_TOKEN\s*=\s*', '').Trim()
-            if ($t.Length -ge 2) {
-              $q = $t.Substring(0, 1)
-              if ((($q -eq '"') -or ($q -eq "'")) -and ($t.Substring($t.Length - 1, 1) -eq $q)) { $t = $t.Substring(1, $t.Length - 2).Trim() }
-            }
-            if ([string]::IsNullOrWhiteSpace($t)) { echo STOP }
-            else {
-              $tracked = @(git -C $test ls-files)
-              $src = New-Object System.Collections.Generic.List[string]
-              foreach ($rel in $tracked) {
-                if ($rel -like "node_modules/*" -or $rel -like ".next/*") { continue }
-                $full = Join-Path $test ($rel -replace '/', '\')
-                if (Test-Path -LiteralPath $full -PathType Leaf) { $src.Add($full) }
+          $rootFull = [System.IO.Path]::GetFullPath($test)
+          $stack = New-Object System.Collections.Generic.Stack[string]
+          $stack.Push($test)
+          $badEnv = $false
+          while (($stack.Count -gt 0) -and (-not $badEnv)) {
+            foreach ($c in @(Get-ChildItem -LiteralPath $stack.Pop() -Force -ErrorAction Stop)) {
+              if (($c.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw "reparse" }
+              if ($c.PSIsContainer) {
+                if ($c.Name -eq ".git" -or $c.Name -eq "node_modules") { continue }
+                $stack.Push($c.FullName)
+                continue
               }
-              function Get-Tree([string]$Root) {
-                $files = New-Object System.Collections.Generic.List[string]
-                if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return $files }
-                $stack = New-Object System.Collections.Generic.Stack[string]
-                $stack.Push($Root)
-                while ($stack.Count -gt 0) {
-                  foreach ($c in @(Get-ChildItem -LiteralPath $stack.Pop() -Force -ErrorAction Stop)) {
-                    if (($c.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw "reparse" }
-                    if ($c.PSIsContainer) { $stack.Push($c.FullName) } else { $files.Add($c.FullName) }
+              $isEnv = ($c.Name -eq ".env") -or ($c.Name -like ".env.*")
+              if (-not $isEnv) { continue }
+              $full = [System.IO.Path]::GetFullPath($c.FullName)
+              $rel = $full.Substring($rootFull.Length).TrimStart('\','/') -replace '\\','/'
+              if ($c.Name -ne ".env.example" -or -not $trackedSet.ContainsKey($rel)) { $badEnv = $true }
+            }
+          }
+          if ($badEnv) { echo STOP }
+          else {
+            $leafItem = Get-Item -LiteralPath $envLeaf -Force -ErrorAction Stop
+            if (($leafItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { echo STOP }
+            else {
+              $all = @(Get-Content -LiteralPath $envLeaf -ErrorAction Stop)
+              foreach ($one in $all) {
+                if (($null -eq $line) -and ($one -match '^\s*MAGNETO_API_TOKEN\s*=')) { $line = [string]$one }
+              }
+              if ([string]::IsNullOrWhiteSpace([string]$line)) { echo STOP }
+              else {
+                $t = ([string]$line -replace '^\s*MAGNETO_API_TOKEN\s*=\s*', '').Trim()
+                if ($t.Length -ge 2) {
+                  $q = $t.Substring(0, 1)
+                  if ((($q -eq '"') -or ($q -eq "'")) -and ($t.Substring($t.Length - 1, 1) -eq $q)) { $t = $t.Substring(1, $t.Length - 2).Trim() }
+                }
+                if ([string]::IsNullOrWhiteSpace($t)) { echo STOP }
+                else {
+                  $src = New-Object System.Collections.Generic.List[string]
+                  $missing = $false
+                  foreach ($rel in $tracked) {
+                    if ($rel -like "node_modules/*" -or $rel -like ".next/*") { continue }
+                    $full = Join-Path $test ($rel -replace '/','\')
+                    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { $missing = $true; break }
+                    $item = Get-Item -LiteralPath $full -Force -ErrorAction Stop
+                    if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw "reparse" }
+                    $stream = $null
+                    try {
+                      $stream = [System.IO.File]::Open($full, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+                    } catch {
+                      $missing = $true
+                      break
+                    } finally {
+                      if ($null -ne $stream) { $stream.Dispose() }
+                    }
+                    $src.Add($full)
+                  }
+                  $example = Join-Path $test ".env.example"
+                  $hasExample = $false
+                  foreach ($onePath in $src) { if ($onePath -eq $example) { $hasExample = $true } }
+                  if ($missing -or -not $hasExample) { echo STOP }
+                  else {
+                    function Get-Tree([string]$Root) {
+                      $files = New-Object System.Collections.Generic.List[string]
+                      if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return $files }
+                      $walk = New-Object System.Collections.Generic.Stack[string]
+                      $walk.Push($Root)
+                      while ($walk.Count -gt 0) {
+                        foreach ($c in @(Get-ChildItem -LiteralPath $walk.Pop() -Force -ErrorAction Stop)) {
+                          if (($c.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw "reparse" }
+                          if ($c.PSIsContainer) { $walk.Push($c.FullName) } else { $files.Add($c.FullName) }
+                        }
+                      }
+                      return $files
+                    }
+                    $staticFiles = Get-Tree (Join-Path $test ".next\static")
+                    $serverFiles = Get-Tree (Join-Path $test ".next\server")
+                    if ($src.Count -eq 0 -or $staticFiles.Count -eq 0 -or $serverFiles.Count -eq 0) { echo STOP }
+                    else {
+                      $nSrc = @(Select-String -LiteralPath ([string[]]$src.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      $nStatic = @(Select-String -LiteralPath ([string[]]$staticFiles.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      $nServer = @(Select-String -LiteralPath ([string[]]$serverFiles.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      Write-Host "[P5b] source root=$test files=$($src.Count) head=$head filesWithToken=$nSrc"
+                      Write-Host "[P5b] static root=$(Join-Path $test '.next\static') files=$($staticFiles.Count) head=$head filesWithToken=$nStatic"
+                      Write-Host "[P5b] server root=$(Join-Path $test '.next\server') files=$($serverFiles.Count) head=$head filesWithToken=$nServer"
+                      if (($nSrc -eq 0) -and ($nStatic -eq 0) -and ($nServer -eq 0)) { $ok = $true } else { echo STOP }
+                    }
                   }
                 }
-                return $files
-              }
-              $staticFiles = Get-Tree (Join-Path $test ".next\static")
-              $serverFiles = Get-Tree (Join-Path $test ".next\server")
-              if ($src.Count -eq 0 -or $staticFiles.Count -eq 0 -or $serverFiles.Count -eq 0) { echo STOP }
-              else {
-                $nSrc = @(Select-String -LiteralPath ([string[]]$src.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                $nStatic = @(Select-String -LiteralPath ([string[]]$staticFiles.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                $nServer = @(Select-String -LiteralPath ([string[]]$serverFiles.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                Write-Host "[P5b] source root=$test files=$($src.Count) head=$head hits=$nSrc"
-                Write-Host "[P5b] static root=$(Join-Path $test '.next\static') files=$($staticFiles.Count) head=$head hits=$nStatic"
-                Write-Host "[P5b] server root=$(Join-Path $test '.next\server') files=$($serverFiles.Count) head=$head hits=$nServer"
-                if (($nSrc -eq 0) -and ($nStatic -eq 0) -and ($nServer -eq 0)) { $ok = $true } else { echo STOP }
               }
             }
           }
@@ -325,17 +387,21 @@ Separate authorization. Do not start [L0] until [P1] through [P5b] have passed o
 
 ### [L0] Freeze the shas
 
+This is the only block that assigns `$PRE_MERGE_BASE` and `$MERGED_SHA`. Both must be 40 hex characters. They are git shas recorded in the shell, not checksums of this file.
+
 ```powershell
 $PRE_MERGE_BASE = "PASTE_PRE_MERGE_BASE_FULL_SHA_HERE"
 $MERGED_SHA = "PASTE_MERGED_SHA_FULL_SHA_HERE"
-if ($PRE_MERGE_BASE -eq "PASTE_PRE_MERGE_BASE_FULL_SHA_HERE" -or $MERGED_SHA -eq "PASTE_MERGED_SHA_FULL_SHA_HERE") { echo STOP }
-else { Write-Host "[L0] PRE_MERGE_BASE=$PRE_MERGE_BASE MERGED_SHA=$MERGED_SHA" }
+if ($PRE_MERGE_BASE -notmatch '^[0-9a-fA-F]{40}$' -or $MERGED_SHA -notmatch '^[0-9a-fA-F]{40}$') {
+  echo STOP
+} else {
+  $PRE_MERGE_BASE = $PRE_MERGE_BASE.ToLower()
+  $MERGED_SHA = $MERGED_SHA.ToLower()
+  Write-Host "[L0] PRE_MERGE_BASE=$PRE_MERGE_BASE MERGED_SHA=$MERGED_SHA"
+}
 ```
 
-Record both shas here before [L1]:
-
-- PRE_MERGE_BASE = `PASTE_PRE_MERGE_BASE_FULL_SHA_HERE`
-- MERGED_SHA = `PASTE_MERGED_SHA_FULL_SHA_HERE`
+The operator keeps those two values from [L0]. Do not write them over the document checksums.
 
 ### [L1] Stop the dev server, then require a clean tree
 
@@ -351,15 +417,30 @@ If porcelain is not empty, STOP and preserve everything. No stash, no reset, no 
 
 ### [L2] Fast-forward to the merged sha
 
+Validate `$MERGED_SHA` before any `git pull`. It must already be the value from [L0]: 40 hex characters, not a placeholder. The current branch must be `main`. If the tree is dirty, STOP and preserve every local file: no stash, no reset, no clean, no checkout, and no pull.
+
 ```powershell
-$MERGED_SHA = "PASTE_MERGED_SHA_FULL_SHA_HERE"
 Set-Location D:\JetBrains\RiderProjects\magneto-web
-git pull --ff-only
-if ($LASTEXITCODE -ne 0) { echo STOP } else {
-  $head = git rev-parse HEAD
-  if ($head -ne $MERGED_SHA) { echo STOP } else {
-    npm ci
-    if ($LASTEXITCODE -ne 0) { echo STOP } else { npm run dev }
+if ($MERGED_SHA -notmatch '^[0-9a-fA-F]{40}$') {
+  echo STOP
+} else {
+  $branch = git rev-parse --abbrev-ref HEAD
+  if ($LASTEXITCODE -ne 0 -or $branch -ne "main") {
+    echo STOP
+  } else {
+    $dirty = git status --porcelain
+    if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($dirty)) {
+      echo STOP
+    } else {
+      git pull --ff-only
+      if ($LASTEXITCODE -ne 0) { echo STOP } else {
+        $head = git rev-parse HEAD
+        if ($head -ne $MERGED_SHA.ToLower()) { echo STOP } else {
+          npm ci
+          if ($LASTEXITCODE -ne 0) { echo STOP } else { npm run dev }
+        }
+      }
+    }
   }
 }
 ```
@@ -373,16 +454,17 @@ Open `http://localhost:3000`. The card renders numbers. The TOPIC row may be fre
 In a designated clean checkout (the main clone after its web process is stopped, or a fresh worktree):
 
 ```powershell
-$PRE_MERGE_BASE = "PASTE_PRE_MERGE_BASE_FULL_SHA_HERE"
 Set-Location D:\JetBrains\RiderProjects\magneto-web
-$dirty = git status --porcelain
-if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($dirty)) { echo STOP }
-elseif ($PRE_MERGE_BASE -eq "PASTE_PRE_MERGE_BASE_FULL_SHA_HERE") { echo STOP }
+if ($PRE_MERGE_BASE -notmatch '^[0-9a-fA-F]{40}$') { echo STOP }
 else {
-  git checkout --detach $PRE_MERGE_BASE
-  if ($LASTEXITCODE -ne 0) { echo STOP } else {
-    npm ci
-    if ($LASTEXITCODE -ne 0) { echo STOP } else { npm run dev }
+  $dirty = git status --porcelain
+  if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($dirty)) { echo STOP }
+  else {
+    git checkout --detach $PRE_MERGE_BASE.ToLower()
+    if ($LASTEXITCODE -ne 0) { echo STOP } else {
+      npm ci
+      if ($LASTEXITCODE -ne 0) { echo STOP } else { npm run dev }
+    }
   }
 }
 ```
@@ -391,12 +473,22 @@ Dirty means STOP and preserve. Do not stash, reset, or clean. A PR revert is Hel
 
 <!-- SHA256_6B_END -->
 
+## Handoff
+
+The frozen candidate pin is `$PR_HEAD` from [P0] and nothing else. Do not assign that variable again in a later block. [L0] likewise freezes `$PRE_MERGE_BASE` and `$MERGED_SHA` once. Those three values are git commit ids the operator types. They are not the checksums below, and the checksums are not those pins.
+
 ## Checksums
 
 Paper r7 sha256 (given, not recomputed here): `153081d6155de01ee77b4b26f3a45d8b0858fddc4fdbdce325cb897ddf1b4d32`
 
-The three checksums below are sha256 over UTF-8 bytes of this file. `6A` is the bytes between `<!-- SHA256_6A_BEGIN -->` and `<!-- SHA256_6A_END -->`, not including those marker lines. `6B` is the same for `SHA256_6B`. `FILE` is every byte from the start of the file up to but not including the line `## Checksums`.
+These are sha256 digests of this document's UTF-8 bytes. They are not git commit ids. Embedding one of them does not make it equal a future commit, and none of them is the candidate pin.
 
-SHA256_6A: 911031741756c8cfd42a1347104141cdc5a4852742f0f7b9bb6fbbb6fcb2a9e4
-SHA256_6B: b017343789eb9bd0bc1846d95ea474c47d263749289d0ed31035de5658600e3c
-SHA256_FILE: 2fe71929bd741d1eeb5454f65305f6469a4b98d8299cf760f6f97d04f452b4c9
+- `SHA256_6A` is the bytes between `<!-- SHA256_6A_BEGIN -->` and `<!-- SHA256_6A_END -->`, not including those marker lines.
+- `SHA256_6B` is the bytes between `<!-- SHA256_6B_BEGIN -->` and `<!-- SHA256_6B_END -->`, not including those marker lines.
+- `SHA256_FILE` is every byte from the start of the file up to but not including the line `## Checksums`. It is a partial document checksum, not the whole file.
+
+The whole-file sha256 is a fourth value. It is computed over the finished file, including this section. It is not written on a line here, because storing it would change the bytes it describes. Report it separately from `SHA256_6A`, `SHA256_6B`, and `SHA256_FILE`.
+
+SHA256_6A: 2a75f4c2914f4fe57139b89bd2b82944e8341d94905c4c4439782f5f6d663adb
+SHA256_6B: 381fac77e572cae1fb753d0474af9efa774b9956b82b25d34647e6c62f172d89
+SHA256_FILE: e25f1ab4ef218dbdd50c7e9d125b7a168ff240062912e80759f317d528a29c03
