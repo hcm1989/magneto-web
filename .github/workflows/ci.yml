@@ -55,5 +55,14 @@ jobs:
       - run: node scripts/check-friendly-errors.mjs
       - run: node scripts/check-energy-cost.mjs
       - run: node scripts/check-continuity-card.mjs
+      - run: node scripts/check-power-stats.mjs
       - run: npm run typecheck
       - run: npm run build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v162-not-a-token
+      - run: node scripts/check-power-stats.mjs --p5a
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v162-not-a-token
+          P5A_BASE: 8e495f6f7a490c9e0cf2c606ee8a14ae11b8766b

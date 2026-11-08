@@ -34,7 +34,7 @@ assert(
   "silent saturate + bill exemption still present",
 );
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.12.0", "package stays 0.12.0");
+assert(pkg.version === "0.13.0", "package stays 0.12.0");
 const hoursPath = path.join(root, "lib/hours.mjs");
 assert(fs.existsSync(hoursPath), "lib/hours.mjs present");
 const stripPath = path.join(root, "app/energy-hours-strip.tsx");

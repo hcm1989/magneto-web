@@ -108,7 +108,7 @@ for (const f of ["app/energy-hours-strip.tsx", "app/energy-days-strip.tsx"]) {
 }
 const page = read("app/page.tsx");
 assert(page.includes('title: "Magneto — v1.59"') && page.includes("web v1.59)"), "T4 page titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.12.0", "T4 package version stays 0.12.0");
+eq(JSON.parse(read("package.json")).version, "0.13.0", "T4 package version stays 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-bar-sr: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`check-bar-sr: ${n} asserts OK`);

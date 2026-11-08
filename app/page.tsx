@@ -32,6 +32,7 @@ import LeavesAgeCard from "./leaves-age-card";
 import SabretoothDhtStatsCard from "./sabretooth-dht-stats-card";
 import BillCheckCard from "./bill-check-card";
 import MystiqueContinuityCard from "./mystique-continuity-card";
+import MystiquePowerStatsCard from "./mystique-power-stats-card";
 import { cardErrColor, isWaiting } from "@/lib/waiting.mjs";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
@@ -755,6 +756,7 @@ export default async function HomePage() {
 
       {/* v1.59: read-only receive-continuity card — own 30 s chain; after the power trend */}
       <MystiqueContinuityCard />
+      <MystiquePowerStatsCard />
 
       <section style={card}>
         <h2 style={label}>Mystique voltage</h2>
