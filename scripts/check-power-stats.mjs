@@ -681,6 +681,24 @@ results.push(await test("F1 fake API and server fetch", async () => {
   const Card = CardMod.default;
 
   const modes = ["ok", "restored-live", "restored-notlive", "single", "down", "503", "401", "422", "schema2", "bad", "extreme"];
+  // Failure text only. Categories are fixed labels; res.error itself is never printed.
+  function f1ErrorCategory(error) {
+    if (error === E.E_TIMEOUT) return "timeout";
+    if (error === E.E_BAD) return "bad-payload";
+    if (error === E.E_UNREACH) return "unreachable";
+    if (error === E.E_SCHEMA) return "schema";
+    if (error === TOKEN_UNSET) return "token-unset";
+    if (error === UNAUTH) return "unauth";
+    if (error === WAITING) return "waiting-503";
+    if (typeof error === "string") {
+      const m = /^power stats unavailable \(HTTP ([1-5][0-9]{2})\)$/.exec(error);
+      if (m) {
+        const n = Number(m[1]);
+        if (Number.isInteger(n) && n >= 100 && n <= 599 && String(n) === m[1]) return "http-" + String(n);
+      }
+    }
+    return "unknown";
+  }
   for (const mode of modes) {
     const srv = await fakeMod.listenFake(mode);
     try {
@@ -699,7 +717,7 @@ results.push(await test("F1 fake API and server fetch", async () => {
       } else if (mode === "bad") {
         want(res.error, E.E_BAD, "bad");
       } else {
-        ok(res.ok === true, `${mode} ok`);
+        ok(res.ok === true, `${mode} ok ${f1ErrorCategory(res && res.error)}`);
         if (mode === "restored-live") want(res.last.live, true, "live");
         if (mode === "restored-notlive") want(res.last.live, false, "not live");
         if (mode === "single") want(res.coverage.largest_gap_s, null, "single gap");
