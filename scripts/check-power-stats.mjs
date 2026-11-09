@@ -651,9 +651,10 @@ results.push(await test("F1 fake API and server fetch", async () => {
   want(unknown.status, 2, "unknown mode exits 2");
   ok(!/Bearer /.test(unknown.stdout || ""), "unknown mode does not print a token");
 
-  const server = await fakeMod.listenFake("ok");
+  let owned = null;
   try {
-    const addr = server.address();
+  owned = await fakeMod.listenFake("ok");
+    const addr = owned.address();
     want(addr.address, "127.0.0.1", "loopback");
     want(addr.port, 8765, "port");
     const headers = { Authorization: `Bearer ${TOKEN}` };
@@ -664,9 +665,6 @@ results.push(await test("F1 fake API and server fetch", async () => {
     want(E.normalizePowerStats(body, 900).ok, true, "ok body normalises");
     const anon = await fetch("http://127.0.0.1:8765/telemetry/mystique/power/stats");
     want(anon.status, 401, "missing token is 401");
-  } finally {
-    await new Promise((resolve) => server.close(resolve));
-  }
 
   const reg = register("./continuity-ts-hook.mjs", { parentURL: import.meta.url });
   if (reg && typeof reg.then === "function") await reg;
@@ -700,8 +698,8 @@ results.push(await test("F1 fake API and server fetch", async () => {
     return "unknown";
   }
   for (const mode of modes) {
-    const srv = await fakeMod.listenFake(mode);
-    try {
+    owned.setMode(mode);
+    {
       const res = await fetchMystiquePowerStats(3600);
       if (mode === "503") {
         want(res.ok, false, "503");
@@ -737,9 +735,10 @@ results.push(await test("F1 fake API and server fetch", async () => {
         ok(html.includes(res.error), `${mode} error text`);
         if (mode === "503") ok(html.includes('class="waiting"') && html.includes("#6b7280"), "503 grey");
       }
-    } finally {
-      await new Promise((resolve) => srv.close(resolve));
     }
+  }
+  } finally {
+    if (owned) await new Promise((resolve) => owned.close(resolve));
   }
 }));
 

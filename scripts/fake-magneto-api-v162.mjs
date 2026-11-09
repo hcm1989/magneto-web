@@ -111,20 +111,30 @@ export function createFake(mode) {
     err.code = "BAD_MODE";
     throw err;
   }
+  let current = mode;
   const server = http.createServer((req, res) => {
+    const requestMode = current;
     const raw = req.url || "/";
     const p = raw.split("?")[0];
-    console.log(`mode=${mode} ${req.method} ${p}`);
+    console.log(`mode=${requestMode} ${req.method} ${p}`);
     if (req.method !== "GET" || p !== PATHNAME) return send(res, 404, '{"detail":"Not Found"}');
-    if (req.headers.authorization !== "Bearer " + DUMMY || mode === "401") return send(res, 401, '{"detail":"unauthorized"}');
-    if (mode === "422") return send(res, 422, '{"detail":"window_s out of range"}');
-    if (mode === "503") return send(res, 503, '{"detail":"no power_w history yet"}');
-    if (mode === "bad") return send(res, 200, '{"schema_version":1,"samples":"nope"}');
+    if (req.headers.authorization !== "Bearer " + DUMMY || requestMode === "401") return send(res, 401, '{"detail":"unauthorized"}');
+    if (requestMode === "422") return send(res, 422, '{"detail":"window_s out of range"}');
+    if (requestMode === "503") return send(res, 503, '{"detail":"no power_w history yet"}');
+    if (requestMode === "bad") return send(res, 200, '{"schema_version":1,"samples":"nope"}');
     const windowS = windowOf(raw);
     if (windowS == null) return send(res, 422, '{"detail":"window_s out of range"}');
-    const name = mode === "schema2" ? "schema2" : mode;
+    const name = requestMode === "schema2" ? "schema2" : requestMode;
     return send(res, 200, JSON.stringify(powerStatsBody(name, windowS)));
   });
+  server.setMode = (next) => {
+    if (!MODES.includes(next)) {
+      const err = new Error("unknown FAKE_MODE");
+      err.code = "BAD_MODE";
+      throw err;
+    }
+    current = next;
+  };
   return server;
 }
 
