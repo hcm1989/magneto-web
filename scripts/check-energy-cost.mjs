@@ -165,7 +165,7 @@ results.push(await test("T5", async () => {
 results.push(await test("T6", async () => {
   const page = read("app/page.tsx");
   ok(page.includes('title: "Magneto — v1.59"') && /<h1[\s\S]*?Magneto — v1\.59/.test(page) && page.includes("web v1.59)"), "title still not v1.55");
-  ok(JSON.parse(read("package.json") || "{}").version === "0.13.0", "package version stays 0.12.0");
+  ok(JSON.parse(read("package.json") || "{}").version === "0.14.0", "package version stays 0.12.0");
   const files = ["lib/magneto.ts", "lib/energy-cost.mjs", "app/energy-cost-card.tsx", "app/api/energy-cost/route.ts"];
   for (const f of files) {
     const s = read(f);

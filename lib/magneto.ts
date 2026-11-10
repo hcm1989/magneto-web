@@ -36,6 +36,12 @@ import {
   mapPowerStatsHttp,
   type PowerStatsResult,
 } from "@/lib/power-stats.mjs";
+import {
+  catchEnergyMonths,
+  normalizeEnergyMonths,
+  mapEnergyMonthsHttp,
+  type EnergyMonthsResult,
+} from "@/lib/energy-months.mjs";
 
 export type HealthResult =
   | {
@@ -688,6 +694,28 @@ export async function fetchMystiquePowerStats(window_s?: number): Promise<PowerS
     return normalizePowerStats(body, w);
   } catch (e) {
     return { ok: false, error: catchPowerStats(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.65: GET /telemetry/mystique/energy/months (magneto-api 0.117.0, read-only).
+ * Called only by /api/energy-months. The empty-snapshot 503 detail maps to the cockpit waiting
+ * string. There is no 504 and this result never sets stale. A thrown message is never shown.
+ */
+export async function fetchMystiqueEnergyMonths(n: number): Promise<EnergyMonthsResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch("/telemetry/mystique/energy/months?months=" + n);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapEnergyMonthsHttp(503, d);
+    }
+    if (!res.ok) return mapEnergyMonthsHttp(res.status);
+    const body: unknown = await res.json();
+    return normalizeEnergyMonths(body, n);
+  } catch (e) {
+    return { ok: false, error: catchEnergyMonths(e, res !== undefined) };
   }
 }
 

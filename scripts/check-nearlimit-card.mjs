@@ -123,7 +123,7 @@ assert(!read("app/auto-refresh.tsx").toLowerCase().includes("near"), "12 s AutoR
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-nearlimit-card.mjs"), "CI runs check-nearlimit-card");
 assert(page.includes('title: "Magneto — v1.59"') && page.includes("web v1.59)"), "titles v1.55");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.13.0" && Object.keys(pkg.dependencies || {}).length === 3, "package 0.12.0, no new deps");
+assert(pkg.version === "0.14.0" && Object.keys(pkg.dependencies || {}).length === 3, "package 0.12.0, no new deps");
 
 if (fails.length) { console.error(`check-nearlimit-card: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`OK check-nearlimit-card.mjs (${n} asserts)`);

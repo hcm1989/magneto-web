@@ -45,7 +45,7 @@ assert(line.includes("amberTok"), "amberTok style");
 
 assert(fs.existsSync(path.join(root, "app/api/ingest/route.ts")), "api/ingest route");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.13.0", "package stays 0.12.0");
+assert(pkg.version === "0.14.0", "package stays 0.12.0");
 
 const nextEnv = fs.readFileSync(path.join(root, "next-env.d.ts"), "utf8");
 assert(

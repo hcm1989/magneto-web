@@ -199,7 +199,7 @@ results.push(await test("B6", async () => {
   const mag = read("lib/magneto.ts");
   const src = read("lib/continuity.mjs");
   ok(page.includes('title: "Magneto — v1.59"') && /<h1[\s\S]*?Magneto — v1\.59/.test(page) && page.includes("web v1.59)"), "title v1.59");
-  ok(JSON.parse(read("package.json") || "{}").version === "0.13.0", "package version stays 0.12.0");
+  ok(JSON.parse(read("package.json") || "{}").version === "0.14.0", "package version stays 0.12.0");
   for (const [name, text] of [["card", card], ["route", route], ["lib", src]]) {
     ok(text.length > 0, `${name} missing`);
     ok(!/innerHTML|dangerouslySetInnerHTML/.test(text), `${name} has an HTML sink`);
