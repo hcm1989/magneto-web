@@ -163,6 +163,14 @@ function gitHead(cwd) {
   return String(r.stdout || "").trim();
 }
 
+/** A depth-1 CI checkout has the PR head only. The byte compare still needs the baseline blob. */
+function ensureCommit(sha) {
+  const have = spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: root });
+  if (have.status === 0) return;
+  const fetch = spawnSync("git", ["fetch", "--depth=1", "origin", sha], { cwd: root, encoding: "utf8" });
+  if (fetch.status !== 0) throw new Error(`cannot fetch ${sha}`);
+}
+
 function p5aStop(msg) {
   const err = new Error(msg);
   err.p5aStop = true;
@@ -947,8 +955,10 @@ results.push(await test("W1 wiring", async () => {
   ok(ci.includes("MAGNETO_API_TOKEN: dummy-v162-not-a-token"), "v1.62 build token unchanged");
   ok(ci.includes(`P5A_BASE: ${BASE}`), "p5a base");
   ok(read("README.md").includes("/telemetry/mystique/energy/months"), "README row");
+  ensureCommit(BASE);
   const shown = spawnSync("git", ["show", `${BASE}:next.config.ts`], { cwd: root });
-  ok(shown.status === 0 && Buffer.compare(shown.stdout, fs.readFileSync(path.join(root, "next.config.ts"))) === 0, "next.config.ts byte-equal to fce392b");
+  const localCfg = fs.readFileSync(path.join(root, "next.config.ts"));
+  ok(shown.status === 0 && Buffer.compare(shown.stdout, localCfg) === 0, "next.config.ts byte-equal to fce392b");
 }));
 
 results.push(await test("W2 no kWh sum and no euro", async () => {
