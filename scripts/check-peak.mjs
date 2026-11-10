@@ -54,7 +54,7 @@ assert(/res\.status === 503[\s\S]{0,80}no peak yet/.test(magneto), "503 → 'no 
 assert(/res\.status === 401[\s\S]{0,80}peak unavailable/.test(magneto), "401 → 'peak unavailable'");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-peak.mjs"), "CI runs check-peak");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.12.0", "package stays 0.12.0");
+assert(pkg.version === "0.13.0", "package stays 0.12.0");
 
 // --- Model + cadence (real code) ---
 let peak = null;

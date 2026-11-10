@@ -12,6 +12,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Health | `GET /health` |
 | Events (timeline) | `GET /events` (display-only group last) |
 | Mystique watts | `GET /telemetry/mystique/power` |
+| Mystique power stats | `GET /telemetry/mystique/power/stats` (api 0.116.0; own 30 s chain via `/api/power-stats`; 15 min or 1 h; read-only; package 0.13.0) |
 | Mystique voltage | `GET /telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V |
 | Mystique current | `GET /telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A |
 | Mystique frequency | `GET /telemetry/mystique/frequency` → `frequency_hz`, shown `toFixed(2)` Hz |
@@ -943,3 +944,7 @@ Two read-only cards for the magneto-api 0.112.0 routes (schema_version 1), each 
 - The lock moves `next` 15.5.27 → 15.5.28 (`package.json` keeps `^15.0.0`), and `"overrides": { "next": { "postcss": "^8.5.23" } }` moves next's postcss 8.4.31 → 8.5.32. Lock written with npm 10.8.2 (Node 20, as CI). `npm audit` → 0.
 - Why the override: next 15.5.x pins `postcss` to exactly 8.4.31, so `npm audit fix` cannot move it (its `--force` suggestion is next 16, a major). Drop the override when moving to a next that ships postcss >= 8.5.23.
 - Never run `npm audit fix` in a working tree (it rewrites `package-lock.json`); `npm audit` alone is read-only. No code, title or package version change: titles stay v1.45, package stays 0.12.0.
+
+## v1.62 — Mystique power stats
+
+Read-only card in the Mystique group, immediately after the v1.59 continuity card. It reads `GET /telemetry/mystique/power/stats` (magneto-api 0.116.0, schema 1) through the GET-only proxy `/api/power-stats` (`force-dynamic`, `Cache-Control: no-store`; the token stays server-side). Own 30 s chain. Window toggle 15 min | 1 h (900 | 3600), default 1 h, state only. Sample stats of received `power_w` in watts, not energy and not time-weighted. Package 0.13.0. Titles stay v1.59. No API, desktop, MQTT, or firmware change. Human prove: `docs/v162-prove-steps.md`.

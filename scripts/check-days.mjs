@@ -61,7 +61,7 @@ assert(!strip.includes("AUTO_REFRESH") && !strip.includes("12_000") && !strip.in
 assert(strip.includes("data-partial-marker") || strip.includes("marker"), "partial marker");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.12.0", "package stays 0.12.0");
+assert(pkg.version === "0.13.0", "package stays 0.12.0");
 
 const daysPath = path.join(root, "lib/days.mjs");
 assert(fs.existsSync(daysPath), "lib/days.mjs present");

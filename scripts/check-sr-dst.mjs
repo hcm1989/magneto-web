@@ -84,7 +84,7 @@ try {
 }
 const page = read("app/page.tsx");
 assert(page.includes('title: "Magneto — v1.59"') && page.includes("Magneto — v1.59") && page.includes("web v1.59)"), "titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.12.0", "package unchanged");
+eq(JSON.parse(read("package.json")).version, "0.13.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("lib/hours.mjs"))), "no timers in hours lib");
 
 if (fails.length) {

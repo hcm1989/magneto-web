@@ -82,7 +82,7 @@ if (typeof M.bannerHostProps === "function") {
 }
 
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.12.0", "package stays 0.12.0");
+assert(pkg.version === "0.13.0", "package stays 0.12.0");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-banner-top.mjs"), "CI runs check-banner-top");
 
 if (fails.length) {

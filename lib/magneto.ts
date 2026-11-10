@@ -30,6 +30,12 @@ import {
   mapContinuityHttp,
   type ContinuityResult,
 } from "@/lib/continuity.mjs";
+import {
+  catchPowerStats,
+  normalizePowerStats,
+  mapPowerStatsHttp,
+  type PowerStatsResult,
+} from "@/lib/power-stats.mjs";
 
 export type HealthResult =
   | {
@@ -659,6 +665,29 @@ export async function fetchMystiqueContinuity(window_s?: number): Promise<Contin
     return normalizeContinuity(body);
   } catch (e) {
     return { ok: false, error: catchContinuity(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.62: GET /telemetry/mystique/power/stats (magneto-api 0.116.0, read-only).
+ * Called only by /api/power-stats. The empty-history 503 detail maps to the cockpit waiting
+ * string. There is no 504 and this result never sets stale. A thrown message is never shown.
+ */
+export async function fetchMystiquePowerStats(window_s?: number): Promise<PowerStatsResult> {
+  let res: Response | undefined;
+  try {
+    const w = window_s === undefined ? 3600 : window_s;
+    res = await bearerFetch(`/telemetry/mystique/power/stats?window_s=${w}`);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapPowerStatsHttp(503, d);
+    }
+    if (!res.ok) return mapPowerStatsHttp(res.status);
+    const body: unknown = await res.json();
+    return normalizePowerStats(body, w);
+  } catch (e) {
+    return { ok: false, error: catchPowerStats(e, res !== undefined) };
   }
 }
 

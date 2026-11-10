@@ -46,7 +46,7 @@ assert(magneto.includes("export async function fetchOfflineStatus"), "fetchOffli
 assert(fo.includes('"/telemetry/mystique/ingest"') && fo.includes('"/telemetry/sabretooth/status"'), "existing routes only");
 assert(/status === 401\) return \{ ok: false, error: "status unavailable"/.test(fo), "401 → status unavailable");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.12.0", "package stays 0.12.0");
+assert(pkg.version === "0.13.0", "package stays 0.12.0");
 assert(JSON.stringify(pkg.dependencies) === JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "no new deps");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-offline.mjs"), "CI runs check-offline");
 
