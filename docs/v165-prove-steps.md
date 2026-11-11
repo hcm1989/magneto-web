@@ -1,8 +1,8 @@
 # v1.65 prove steps (Windows, PowerShell)
 
-Frozen human prove for the Mystique monthly energy card. Paper r2 sha256 `916cd04bda4318da3804c841082516a9247004ee68d62a1f5d13d5af8cabdfed`. Paper r3.2 sha256 `8edd0776d41ae5781f8168c36e106daba69a05a318a53cf1677e18e42da07b61`. One block per paste. On a failure the block prints STOP and does not continue. Do not put a real token in these blocks. The fake API listens on 127.0.0.1:8765 only and accepts only `dummy-v165-not-a-token`. Blocks [P0] through [P5b] never write `.env` or `.env.local`, never print a token, and never contact 192.168.68.109. Output in these blocks is `echo` only. Agents do not run [P5b], and they do not run [L0] through [L3].
+Frozen human prove for the Mystique monthly energy card. Paper r2 sha256 `916cd04bda4318da3804c841082516a9247004ee68d62a1f5d13d5af8cabdfed`. Paper r3.2 sha256 `8edd0776d41ae5781f8168c36e106daba69a05a318a53cf1677e18e42da07b61`. Paper r3.3 sha256 `ffc0d9ff73c10bfec852c945aeaa4b2e583320841a0348e9e49978950a52b9e9` (the r3.4 delta pins this document by blob, so its own sha is not repeated here). One block per paste. On a failure the block prints STOP and does not continue. Do not put a real token in these blocks. The fake API listens on 127.0.0.1:8765 only and accepts only `dummy-v165-not-a-token`. Blocks [P0] through [P5b] never write `.env` or `.env.local`, never print a token, and never contact 192.168.68.109. Output in these blocks is `echo` only. Agents do not run [P5b], and they do not run [L0] through [L3].
 
-The main clone is `D:\JetBrains\RiderProjects\magneto-web`. The pre-merge test worktree is `D:\JetBrains\RiderProjects\magneto-web-v165r3-test`. The older `magneto-web-v165-test` worktree (bc976f77) stays where it is: not removed, not pruned, no cleanup without Helder's own OK.
+The main clone is `D:\JetBrains\RiderProjects\magneto-web`. The pre-merge test worktree is `D:\JetBrains\RiderProjects\magneto-web-v165r33-test`. The older `magneto-web-v165-test` (bc976f77) and `magneto-web-v165r3-test` (401edc22) worktrees stay where they are: not removed, not pruned, not reused, no cleanup without Helder's own OK.
 
 [P0] is the only assignment of `$PR_HEAD`. Paste it once, as 40 hex, and do not assign it again. [L0] is the only assignment of `$PRE_MERGE_BASE` and `$MERGED_SHA`. A placeholder or a value that is not 40 hex characters is STOP. [P1] through [P5b] are the pre-merge proof and must pass on that exact sha before merge. [L0] through [L3] are a separate post-merge authorization, and [L0b] must pass before [L1].
 
@@ -39,7 +39,7 @@ if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($dirty)) { echo STOP } 
 ### [P2] Fetch and add a detached worktree at the PR head
 
 ```powershell
-$test = "D:\JetBrains\RiderProjects\magneto-web-v165r3-test"
+$test = "D:\JetBrains\RiderProjects\magneto-web-v165r33-test"
 if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo STOP } elseif (Test-Path $test) { echo STOP } else {
   git -C D:\JetBrains\RiderProjects\magneto-web fetch
   if ($LASTEXITCODE -ne 0) { echo STOP } else {
@@ -52,12 +52,24 @@ if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo STOP } elseif (Test-Path $tes
 }
 ```
 
+### [P2g] Carry-forward gate (r3.4 exception; read-only)
+
+Paste alone, only after `[P2] OK`, in the same window. It checks that the new head is exactly one commit on top of `401edc22858f325e2ff62d08b3123b108b9115a6`, that it changes exactly `docs/v165-prove-steps.md` and `scripts/check-energy-months.mjs`, and that the checker is the reviewed blob. It writes nothing.
+
+```powershell
+. { $g2Eap = $ErrorActionPreference; $g2Test = 'D:\JetBrains\RiderProjects\magneto-web-v165r33-test'; $g2Src = '401edc22858f325e2ff62d08b3123b108b9115a6'; $g2Blob = 'e54bc736c9dd53e8506c227dc362e3c0d1e8411b'; $g2Want = 'docs/v165-prove-steps.md,scripts/check-energy-months.mjs'; $g2Head = @(); $g2Par = @(); $g2Names = @(); $g2B = @(); $g2C = @(1, 1, 1, 1); try { $ErrorActionPreference = 'Continue'; $g2Head = @(git -C $g2Test rev-parse HEAD 2>&1); $g2C[0] = $LASTEXITCODE; $g2Par = @(git -C $g2Test rev-parse 'HEAD^' 2>&1); $g2C[1] = $LASTEXITCODE; $g2Names = @(git -C $g2Test diff --no-renames --name-only $g2Src HEAD 2>&1); $g2C[2] = $LASTEXITCODE; $g2B = @(git -C $g2Test rev-parse 'HEAD:scripts/check-energy-months.mjs' 2>&1); $g2C[3] = $LASTEXITCODE } finally { $ErrorActionPreference = $g2Eap }; $g2Files = (@($g2Names | ForEach-Object { [string]$_ } | Sort-Object) -join ','); if ($PR_HEAD -notmatch '^[0-9a-f]{40}$') { echo 'STOP [P2g] PR_HEAD' } elseif (@($g2C | Where-Object { $_ -ne 0 }).Count -ne 0) { echo ('STOP [P2g] git exit ' + ($g2C -join ',')) } elseif ($g2Head.Count -ne 1 -or [string]$g2Head[0] -cne $PR_HEAD) { echo 'STOP [P2g] head is not PR_HEAD' } elseif ($g2Par.Count -ne 1 -or [string]$g2Par[0] -cne $g2Src) { echo ('STOP [P2g] parent ' + ($g2Par -join ' ')) } elseif ($g2Files -cne $g2Want) { echo ('STOP [P2g] files ' + $g2Files) } elseif ($g2B.Count -ne 1 -or [string]$g2B[0] -cne $g2Blob) { echo ('STOP [P2g] checker blob ' + ($g2B -join ' ')) } else { echo ('[P2g] OK head=' + $PR_HEAD + ' parent=' + $g2Src + ' files=2 checkerBlob=' + $g2Blob) } }
+```
+
+`[P2g] OK` plus Helder's own-words acceptance of the r3.4 exception means [P4] and [P4w] are not rerun: their 401edc22 evidence stands. Any `STOP [P2g] ...` voids the exception: report it, and [P4] and [P4w] then run in full at this head (19 modes, unreachable, proxy, 10 runs, 2 screenshots).
+
+Before [P3], Helder stops his own Window A and Window B if they still run from `magneto-web-v165r3-test` (Ctrl+C in those windows only). Nothing is deleted.
+
 ### [P3] Install, typecheck, behaviour check, dummy-env build
 
 The dummy token is set in this process only. The base URL is loopback only.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r33-test
 npm ci
 if ($LASTEXITCODE -ne 0) { echo STOP } else {
   npm run typecheck
@@ -82,7 +94,7 @@ if ($LASTEXITCODE -ne 0) { echo STOP } else {
 Window A. Restart it for each mode: `ok`, `partial`, `missing`, `decreased`, `pending`, `cur-missing`, `young`, `first-after-snap`, `whole-kwh`, `today-missing`, `503`, `503tz`, `500`, `401`, `422`, `404`, `schema2`, `bad`, `slow`.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r33-test
 $env:FAKE_MODE = "ok"
 node scripts/fake-magneto-api-v165.mjs
 ```
@@ -90,7 +102,7 @@ node scripts/fake-magneto-api-v165.mjs
 Window B.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r33-test
 $env:MAGNETO_API_BASE_URL = "http://127.0.0.1:8765"
 $env:MAGNETO_API_TOKEN = "dummy-v165-not-a-token"
 if ($env:MAGNETO_API_BASE_URL -ne "http://127.0.0.1:8765") { echo STOP } elseif ($env:MAGNETO_API_TOKEN -ne "dummy-v165-not-a-token") { echo STOP } else { npm run dev -- -p 3001 }
@@ -103,7 +115,7 @@ Open `http://127.0.0.1:3001`. Each mode must show its text, on the card or in th
 - `missing`: May and Jun `unknown · missing snapshot`
 - `decreased`: Feb `unknown · counter decreased`
 - `pending`: Oct and Nov `pending · waiting for the 1 Nov reading`
-- `cur-missing`: current month `unknown · missing snapshot`
+- `cur-missing`: Oct and Nov `unknown · missing snapshot` (10 ok · 2 unknown)
 - `young`: 11 empty slots and `history starts 15 Oct 2026`
 - `first-after-snap`: `0.0 kWh so far · 0 of 30 days`
 - `whole-kwh`: October `253.0`
@@ -166,7 +178,7 @@ if ($r.StatusCode -ne 200) { echo STOP } elseif ($r.Content -match "dummy-v165")
 Option B. The script builds temp worktrees under `%TEMP%`. It does not read `.env` or `.env.local`. This block does not assign `$PR_HEAD`.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r33-test
 $env:P5A_BASE = "fce392b91a2354cc4cc65bb3ea207f5d4d55542d"
 if ($env:P5A_BASE -ne "fce392b91a2354cc4cc65bb3ea207f5d4d55542d") { echo STOP } else {
   node scripts/check-energy-months.mjs --p5a
@@ -181,7 +193,7 @@ Agents do not run this block. It does not assign `$PR_HEAD`. The script reads th
 ```powershell
 $sourceRoot = "D:\JetBrains\RiderProjects\magneto-web"
 $envLeaf = "D:\JetBrains\RiderProjects\magneto-web\.env.local"
-$test = "D:\JetBrains\RiderProjects\magneto-web-v165r3-test"
+$test = "D:\JetBrains\RiderProjects\magneto-web-v165r33-test"
 $ok = $false
 $t = $null
 $line = $null
@@ -422,12 +434,14 @@ Paper r2 sha256 (given, not recomputed here): `916cd04bda4318da3804c841082516a92
 
 Paper r3.2 sha256 (given, not recomputed here): `8edd0776d41ae5781f8168c36e106daba69a05a318a53cf1677e18e42da07b61`
 
+Paper r3.3 sha256 (given, not recomputed here): `ffc0d9ff73c10bfec852c945aeaa4b2e583320841a0348e9e49978950a52b9e9`
+
 These are sha256 digests of this document's UTF-8 bytes. They are not git commit ids.
 
 - `SHA256_6A` is the bytes between `<!-- SHA256_6A_BEGIN -->` and `<!-- SHA256_6A_END -->`, not including those marker lines.
 - `SHA256_6B` is the bytes between `<!-- SHA256_6B_BEGIN -->` and `<!-- SHA256_6B_END -->`, not including those marker lines.
 - `SHA256_FILE` is every byte from the start of the file up to but not including the line `## Checksums`.
 
-SHA256_6A: 7648a95148cb8ed58c9b8d0f31570ad64081fd077219da940253a0dba8b7c530
+SHA256_6A: 44d73acab6d007a031321da00fcfe4f9181ee1f1fb40bfc19f5bfea256bd2209
 SHA256_6B: 3b2ebd13cd890f5b7006df22532ce3b10c40bd705c39864d4414bb777e94a9aa
-SHA256_FILE: 5a22407fd651d88e1032798ef725938115fa048ea6aa2557ee697ea68af12f14
+SHA256_FILE: f88c580bda0aafbb0827f95d6b976d2d4793d54a945d6fcd45ebbd18e9a43894

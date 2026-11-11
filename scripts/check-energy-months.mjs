@@ -159,7 +159,7 @@ function scanFiles(files, { token, prohibited }) {
 
 function gitHead(cwd) {
   const r = spawnSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" });
-  if (r.status !== 0) throw new Error("git rev-parse failed");
+  if (r.status !== 0) throw new Error(`git rev-parse failed ${spawnWhy(r)}`);
   return String(r.stdout || "").trim();
 }
 
@@ -177,10 +177,11 @@ function p5aStop(msg) {
   throw err;
 }
 
-function buildWorktree(dir, rev) {
+function buildWorktree(dir, rev, onAdded) {
   fs.rmSync(dir, { recursive: true, force: true });
   const add = spawnSync("git", ["worktree", "add", "--detach", dir, rev], { cwd: root, encoding: "utf8" });
   if (add.status !== 0) p5aStop(`P5a STOP worktree ${rev}`);
+  onAdded();
   if (fs.existsSync(path.join(dir, ".env")) || fs.existsSync(path.join(dir, ".env.local"))) {
     p5aStop("P5a STOP env file");
   }
@@ -188,19 +189,33 @@ function buildWorktree(dir, rev) {
   return head;
 }
 
+/**
+ * Windows: npm is npm.cmd. A bare "npm" without a shell is ENOENT on every Node version (an
+ * explicit .cmd is EINVAL since CVE-2024-27980). win32 runs a fixed command string through
+ * cmd.exe: no args array (no DEP0190), nothing interpolated. Other platforms keep the plain spawn.
+ */
+const NPM_WIN = { ci: "npm ci", build: "npm run build" };
+function runNpm(step, dir, env) {
+  if (process.platform === "win32") {
+    if (fs.readdirSync(dir).some((n) => /^npm(\.|$)/i.test(n))) p5aStop("P5a STOP npm shim in worktree");
+    return spawnSync(NPM_WIN[step], { cwd: dir, stdio: "inherit", env, shell: true });
+  }
+  return spawnSync("npm", step === "ci" ? ["ci"] : ["run", "build"], { cwd: dir, stdio: "inherit", env });
+}
+
+function spawnWhy(r) {
+  return `error=${(r.error && r.error.code) || "none"} status=${r.status} signal=${r.signal}`;
+}
+
 function npmCiAndBuild(dir) {
-  const ci = spawnSync("npm", ["ci"], { cwd: dir, stdio: "inherit" });
-  if (ci.status !== 0) p5aStop("P5a STOP npm ci");
-  const build = spawnSync("npm", ["run", "build"], {
-    cwd: dir,
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      MAGNETO_API_BASE_URL: "http://127.0.0.1:8765",
-      MAGNETO_API_TOKEN: TOKEN,
-    },
+  const ci = runNpm("ci", dir, process.env);
+  if (ci.status !== 0) p5aStop(`P5a STOP npm ci ${spawnWhy(ci)}`);
+  const build = runNpm("build", dir, {
+    ...process.env,
+    MAGNETO_API_BASE_URL: "http://127.0.0.1:8765",
+    MAGNETO_API_TOKEN: TOKEN,
   });
-  if (build.status !== 0) p5aStop("P5a STOP build");
+  if (build.status !== 0) p5aStop(`P5a STOP build ${spawnWhy(build)}`);
 }
 
 async function p5a() {
@@ -212,8 +227,7 @@ async function p5a() {
     const head = gitHead(root);
     if (!/^[0-9a-f]{40}$/.test(head)) p5aStop("P5a STOP head");
     cand = path.join(os.tmpdir(), `magneto-v165-cand-${process.pid}`);
-    const candHead = buildWorktree(cand, head);
-    candAdded = true;
+    const candHead = buildWorktree(cand, head, () => { candAdded = true; });
     if (candHead !== head) p5aStop("P5a STOP worktree head");
     npmCiAndBuild(cand);
     const staticFiles = walkFiles(path.join(cand, ".next", "static"));
@@ -233,8 +247,7 @@ async function p5a() {
       if (fetch.status !== 0) p5aStop("P5a STOP cannot fetch base");
     }
     base = path.join(os.tmpdir(), `magneto-v165-base-${process.pid}`);
-    const baseHead = buildWorktree(base, pin);
-    baseAdded = true;
+    const baseHead = buildWorktree(base, pin, () => { baseAdded = true; });
     if (baseHead !== pin) p5aStop("P5a STOP base head");
     npmCiAndBuild(base);
     const baseStatic = walkFiles(path.join(base, ".next", "static"));
@@ -245,7 +258,7 @@ async function p5a() {
     console.log(`P5a PASS staticTokenFiles=0 serverTokenFiles=0 prohibitedFiles=${staticScan.prohibitedFiles} baselineProhibitedFiles=${baseScan.prohibitedFiles} head=${head} worktreeHead=${candHead}`);
     return 0;
   } catch (e) {
-    console.log(e && e.p5aStop ? e.message : "P5a STOP");
+    console.log(e && e.p5aStop ? e.message : `P5a STOP unexpected ${(e && (e.code || e.name)) || "error"}: ${String(e && e.message).split(TOKEN).join("<dummy>")}`);
     return 1;
   } finally {
     if (candAdded && cand) spawnSync("git", ["worktree", "remove", "--force", cand], { cwd: root });
@@ -954,6 +967,19 @@ results.push(await test("W1 wiring", async () => {
   ok(ci.includes("node scripts/check-energy-months.mjs --p5a"), "CI runs --p5a");
   ok(ci.includes("MAGNETO_API_TOKEN: dummy-v162-not-a-token"), "v1.62 build token unchanged");
   ok(ci.includes(`P5A_BASE: ${BASE}`), "p5a base");
+  const self = read("scripts/check-energy-months.mjs");
+  const bareNpm = "spawnSync(" + '"npm"';
+  want(self.split(bareNpm).length - 1, 1, "one plain npm spawn");
+  const iRun = self.indexOf("function runNpm(");
+  const iWin = self.indexOf('if (process.platform === "win32") {', iRun);
+  const iBare = self.indexOf(bareNpm, iRun);
+  ok(iRun > 0 && iWin > iRun && iBare > iWin, "plain npm spawn only after the win32 branch in runNpm");
+  const selfLines = self.split(/\r?\n/);
+  const lineIs = (s, what) => ok(selfLines.includes(s), what);
+  lineIs('const NPM_WIN = { ci: "npm ci", build: "npm run build" };', "NPM_WIN literals exact");
+  lineIs('    if (fs.readdirSync(dir).some((n) => /^npm(\\.|$)/i.test(n))) p5aStop("P5a STOP npm shim in worktree");', "npm shim guard exact");
+  lineIs('    return spawnSync(NPM_WIN[step], { cwd: dir, stdio: "inherit", env, shell: true });', "win32 npm is a fixed string with shell, no args array");
+  lineIs("  return " + bareNpm + ', step === "ci" ? ["ci"] : ["run", "build"], { cwd: dir, stdio: "inherit", env });', "plain npm spawn exact, no shell");
   ok(read("README.md").includes("/telemetry/mystique/energy/months"), "README row");
   ensureCommit(BASE);
   const shown = spawnSync("git", ["show", `${BASE}:next.config.ts`], { cwd: root });
