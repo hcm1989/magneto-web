@@ -131,8 +131,8 @@ assert((cc.match(/fetch\(/g) || []).length === 1 && (cc.match(/"\/api\/relays"/g
 assert(!/setInterval|magneto-refresh|AutoRefresh|router\.refresh/.test(cc), "B7 no tick / magneto-refresh / setInterval");
 assert(/opacity: box\.stale \? OPACITY_STALE : 1/.test(strip) && /\{box\.staleText\}/.test(strip), "B7 stale dims and shows staleText");
 // B8 titles + package (pinned)
-assert(page.includes('title: "Magneto — v1.59"') && /<h1[\s\S]*?Magneto — v1\.59/.test(page) && page.includes("web v1.59)"), "B8 titles v1.55");
-assert(JSON.parse(read("package.json") || "{}").version === "0.14.0" && JSON.stringify(JSON.parse(read("package.json")).dependencies) === '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "B8 package 0.12.0, same deps");
+assert(page.includes('title: "Magneto — v0.15.0"') && /<h1[\s\S]*?Magneto — v0\.15\.0/.test(page) && page.includes("web v0.15.0)"), "B8 titles v1.55");
+assert(JSON.parse(read("package.json") || "{}").version === "0.15.0" && JSON.stringify(JSON.parse(read("package.json")).dependencies) === '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "B8 package 0.12.0, same deps");
 // T8 static: nothing clickable, no command path, no tick hook
 const comp = read("app/relay-state-card.tsx"); const route = read("app/api/relays/route.ts");
 const mag = read("lib/magneto.ts");
@@ -145,6 +145,6 @@ const fr = mag.slice(mag.indexOf("export async function fetchSabretoothRelays"),
 assert(mag.includes('const RELAYS_PATH = "/telemetry/sabretooth/relays";') && fr.includes("bearerFetch(RELAYS_PATH)"), "T8 server fetch uses the read route only");
 assert(lib.length > 0 && !/relay\/|\/set\b|publish\(|ENABLE_RELAYS|method:\s*["'](POST|PUT|PATCH|DELETE)/i.test(code(comp + lib + route) + fr), "T8 no command path / topic / write");
 // T9 package unchanged
-assert(JSON.parse(read("package.json") || "{}").version === "0.14.0" && sha("package-lock.json") === "e51ca5f48c24664985360a5ce8846496b52292fc51ce78aba6b8868cb1838ecf", "T9 web 0.12.0, no new deps");
+assert(JSON.parse(read("package.json") || "{}").version === "0.15.0" && sha("package-lock.json") === "90ba3b344f629c515244ed1c4d4058da9836395cc9cb06abae4ef07e53f58b7b", "T9 web 0.12.0, no new deps");
 console.log(`check-relays: ${n - fails.length}/${n} passed`);
 process.exit(fails.length ? 1 : 0);

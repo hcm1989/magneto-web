@@ -245,8 +245,8 @@ assert(mag.includes('const LINK_HEALTH_PATH = "/telemetry/sabretooth/link-health
   !/e\.message|String\(e\)|detail/.test(code(fls)), "L9 server fetch: read route only, fixed error texts (no thrown message / API detail)");
 
 // ---- V1 titles ----
-assert(page.includes('title: "Magneto — v1.59"') && /<h1[\s\S]*?Magneto — v1\.59/.test(page) && page.includes("web v1.59)") &&
-  JSON.parse(read("package.json") || "{}").version === "0.14.0", "V1 titles v1.55 ×3, package 0.12.0");
+assert(page.includes('title: "Magneto — v0.15.0"') && /<h1[\s\S]*?Magneto — v0\.15\.0/.test(page) && page.includes("web v0.15.0)") &&
+  JSON.parse(read("package.json") || "{}").version === "0.15.0", "V1 titles v1.55 ×3, package 0.12.0");
 
 console.log(`check-link-health: ${n - fails.length}/${n} passed`);
 process.exit(fails.length ? 1 : 0);

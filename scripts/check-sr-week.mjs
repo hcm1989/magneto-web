@@ -121,8 +121,8 @@ assert(/data-text-alt-sr="1">Top days: Mon 12 Oct 12\.4 kWh; Wed 14 Oct 10\.4 kW
 assert(!/aria-describedby|energy-days-desc/.test(html.W4 || "x"), "T5 W4 error: no describedby");
 // T6 pins
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v1.59"') && (page.match(/v1\.59/g) || []).length >= 3, "T6 titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.14.0", "T6 package 0.12.0");
+assert(page.includes('title: "Magneto — v0.15.0"') && (page.match(/v0\.15\.0/g) || []).length >= 3, "T6 titles v1.55");
+eq(JSON.parse(read("package.json")).version, "0.15.0", "T6 package 0.12.0");
 eq(D.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 const stripSrc = read("app/energy-days-strip.tsx") + read("lib/days.mjs");
 assert(!/setInterval|magneto-refresh|dangerouslySetInnerHTML|innerHTML/.test(stripSrc), "T6 no timers/refresh/innerHTML");
