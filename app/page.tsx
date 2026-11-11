@@ -33,6 +33,7 @@ import SabretoothDhtStatsCard from "./sabretooth-dht-stats-card";
 import BillCheckCard from "./bill-check-card";
 import MystiqueContinuityCard from "./mystique-continuity-card";
 import MystiquePowerStatsCard from "./mystique-power-stats-card";
+import MystiqueEnergyMonthsCard from "./mystique-energy-months-card";
 import { cardErrColor, isWaiting } from "@/lib/waiting.mjs";
 import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone } from "./strip-nav";
 
@@ -852,6 +853,7 @@ export default async function HomePage() {
       <EnergyCostCard />
 
       <BillCheckCard />
+      <MystiqueEnergyMonthsCard />
 
       </div>
       </MgGroup>

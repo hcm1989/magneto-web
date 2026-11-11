@@ -948,3 +948,7 @@ Two read-only cards for the magneto-api 0.112.0 routes (schema_version 1), each 
 ## v1.62 — Mystique power stats
 
 Read-only card in the Mystique group, immediately after the v1.59 continuity card. It reads `GET /telemetry/mystique/power/stats` (magneto-api 0.116.0, schema 1) through the GET-only proxy `/api/power-stats` (`force-dynamic`, `Cache-Control: no-store`; the token stays server-side). Own 30 s chain. Window toggle 15 min | 1 h (900 | 3600), default 1 h, state only. Sample stats of received `power_w` in watts, not energy and not time-weighted. Package 0.13.0. Titles stay v1.59. No API, desktop, MQTT, or firmware change. Human prove: `docs/v162-prove-steps.md`.
+
+## v1.65 — Mystique energy by month
+
+Read-only card in the Mystique group, on the line after the bill-check card. It reads `GET /telemetry/mystique/energy/months` (magneto-api 0.117.0, schema 1) through the GET-only proxy `/api/energy-months` (`force-dynamic`, `Cache-Control: no-store`; the token stays server-side). The proxy keeps the frozen months rule `^(?:[1-9]|1[0-3])$` and the card always asks for 12. Own 300 s chain. Twelve calendar-month bars, oldest first, from the API's Lisbon-midnight energy_wh snapshots. The current month runs to the last midnight, not live. No summed kWh and no euros. A missing route is the plain text `energy months unavailable (HTTP 404)`. Package 0.14.0. Titles stay v1.59. No API, desktop, MQTT, or firmware change. Human prove: `docs/v165-prove-steps.md`.

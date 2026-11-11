@@ -122,7 +122,7 @@ assert(!/aria-describedby|energy-days-desc/.test(html.W4 || "x"), "T5 W4 error: 
 // T6 pins
 const page = read("app/page.tsx");
 assert(page.includes('title: "Magneto — v1.59"') && (page.match(/v1\.59/g) || []).length >= 3, "T6 titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.13.0", "T6 package 0.12.0");
+eq(JSON.parse(read("package.json")).version, "0.14.0", "T6 package 0.12.0");
 eq(D.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 const stripSrc = read("app/energy-days-strip.tsx") + read("lib/days.mjs");
 assert(!/setInterval|magneto-refresh|dangerouslySetInnerHTML|innerHTML/.test(stripSrc), "T6 no timers/refresh/innerHTML");
