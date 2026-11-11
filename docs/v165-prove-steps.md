@@ -191,21 +191,27 @@ if ($env:P5A_BASE -ne "fce392b91a2354cc4cc65bb3ea207f5d4d55542d") { echo STOP } 
 Agents do not run this block. It does not assign `$PR_HEAD`. The script reads the token in-process from `D:\JetBrains\RiderProjects\magneto-web\.env.local` only. It never copies that file, never puts the token in argv, an environment variable, a temp file, or output, and it contacts no host. It scans the isolated worktree's tracked source at `$PR_HEAD` and that worktree's [P3] build output `.next\static` and `.next\server`. It prints counts only.
 
 ```powershell
+& {
 $sourceRoot = "D:\JetBrains\RiderProjects\magneto-web"
 $envLeaf = "D:\JetBrains\RiderProjects\magneto-web\.env.local"
 $test = "D:\JetBrains\RiderProjects\magneto-web-v165r33-test"
 $ok = $false
 $t = $null
 $line = $null
+$all = $null
+$stage = "start"
 try {
-  if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo STOP } elseif (-not (Test-Path -LiteralPath $envLeaf -PathType Leaf)) { echo STOP } elseif (-not (Test-Path -LiteralPath $test -PathType Container)) { echo STOP } else {
+  if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo "STOP [P5b] pr-head" } elseif (-not (Test-Path -LiteralPath $envLeaf -PathType Leaf)) { echo "STOP [P5b] env-leaf-missing" } elseif (-not (Test-Path -LiteralPath $test -PathType Container)) { echo "STOP [P5b] test-missing" } else {
+    $stage = "rev-parse"
     $head = git -C $test rev-parse HEAD
-    if ($LASTEXITCODE -ne 0 -or $head -ne $PR_HEAD.ToLower()) { echo STOP } else {
+    if ($LASTEXITCODE -ne 0 -or $head -ne $PR_HEAD.ToLower()) { echo "STOP [P5b] head-mismatch" } else {
+      $stage = "ls-files"
       $tracked = @(git -C $test ls-files)
-      if ($LASTEXITCODE -ne 0) { echo STOP } else {
+      if ($LASTEXITCODE -ne 0) { echo "STOP [P5b] ls-files" } else {
         $trackedSet = @{}
         foreach ($rel in $tracked) { $trackedSet[$rel] = $true }
-        if (-not $trackedSet.ContainsKey(".env.example")) { echo STOP } else {
+        if (-not $trackedSet.ContainsKey(".env.example")) { echo "STOP [P5b] env-example-untracked" } else {
+          $stage = "env-walk"
           $rootFull = [System.IO.Path]::GetFullPath($test)
           $stack = New-Object System.Collections.Generic.Stack[string]
           $stack.Push($test)
@@ -225,20 +231,23 @@ try {
               if ($c.Name -ne ".env.example" -or -not $trackedSet.ContainsKey($rel)) { $badEnv = $true }
             }
           }
-          if ($badEnv) { echo STOP } else {
+          if ($badEnv) { echo "STOP [P5b] bad-env-file" } else {
+            $stage = "env-leaf"
             $leafItem = Get-Item -LiteralPath $envLeaf -Force -ErrorAction Stop
-            if (($leafItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { echo STOP } else {
+            if (($leafItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { echo "STOP [P5b] env-leaf-reparse" } else {
+              $stage = "token-read"
               $all = @(Get-Content -LiteralPath $envLeaf -ErrorAction Stop)
               foreach ($one in $all) {
                 if (($null -eq $line) -and ($one -match '^\s*MAGNETO_API_TOKEN\s*=')) { $line = [string]$one }
               }
-              if ([string]::IsNullOrWhiteSpace([string]$line)) { echo STOP } else {
+              if ([string]::IsNullOrWhiteSpace([string]$line)) { echo "STOP [P5b] no-token-line" } else {
                 $t = ([string]$line -replace '^\s*MAGNETO_API_TOKEN\s*=\s*', '').Trim()
                 if ($t.Length -ge 2) {
                   $q = $t.Substring(0, 1)
                   if ((($q -eq '"') -or ($q -eq "'")) -and ($t.Substring($t.Length - 1, 1) -eq $q)) { $t = $t.Substring(1, $t.Length - 2).Trim() }
                 }
-                if ([string]::IsNullOrWhiteSpace($t)) { echo STOP } else {
+                if ([string]::IsNullOrWhiteSpace($t)) { echo "STOP [P5b] empty-token" } else {
+                  $stage = "source-list"
                   $src = New-Object System.Collections.Generic.List[string]
                   $missing = $false
                   foreach ($rel in $tracked) {
@@ -261,7 +270,7 @@ try {
                   $example = Join-Path $test ".env.example"
                   $hasExample = $false
                   foreach ($onePath in $src) { if ($onePath -eq $example) { $hasExample = $true } }
-                  if ($missing -or -not $hasExample) { echo STOP } else {
+                  if ($missing) { echo "STOP [P5b] source-missing-or-unreadable" } elseif (-not $hasExample) { echo "STOP [P5b] env-example-not-in-source" } else {
                     function Get-Tree([string]$Root) {
                       $files = New-Object System.Collections.Generic.List[string]
                       if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return $files }
@@ -275,16 +284,22 @@ try {
                       }
                       return $files
                     }
-                    $staticFiles = Get-Tree (Join-Path $test ".next\static")
-                    $serverFiles = Get-Tree (Join-Path $test ".next\server")
-                    if ($src.Count -eq 0 -or $staticFiles.Count -eq 0 -or $serverFiles.Count -eq 0) { echo STOP } else {
-                      $nSrc = @(Select-String -LiteralPath ([string[]]$src.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                      $nStatic = @(Select-String -LiteralPath ([string[]]$staticFiles.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                      $nServer = @(Select-String -LiteralPath ([string[]]$serverFiles.ToArray()) -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
-                      echo "[P5b] source files=$($src.Count) head=$head filesWithToken=$nSrc"
-                      echo "[P5b] static files=$($staticFiles.Count) head=$head filesWithToken=$nStatic"
-                      echo "[P5b] server files=$($serverFiles.Count) head=$head filesWithToken=$nServer"
-                      if (($nSrc -eq 0) -and ($nStatic -eq 0) -and ($nServer -eq 0)) { $ok = $true } else { echo STOP }
+                    $stage = "build-trees"
+                    $srcFiles = [string[]]$src.ToArray()
+                    $staticFiles = [string[]]@(Get-Tree (Join-Path $test ".next\static"))
+                    $serverFiles = [string[]]@(Get-Tree (Join-Path $test ".next\server"))
+                    if ($srcFiles.Length -eq 0) { echo "STOP [P5b] empty-source" } elseif ($staticFiles.Length -eq 0) { echo "STOP [P5b] empty-static" } elseif ($serverFiles.Length -eq 0) { echo "STOP [P5b] empty-server" } else {
+                      $stage = "scan-source"
+                      $nSrc = @(Select-String -LiteralPath $srcFiles -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      $stage = "scan-static"
+                      $nStatic = @(Select-String -LiteralPath $staticFiles -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      $stage = "scan-server"
+                      $nServer = @(Select-String -LiteralPath $serverFiles -SimpleMatch -Pattern $t -List -ErrorAction Stop).Count
+                      $stage = "report"
+                      echo "[P5b] source files=$($srcFiles.Length) head=$head filesWithToken=$nSrc"
+                      echo "[P5b] static files=$($staticFiles.Length) head=$head filesWithToken=$nStatic"
+                      echo "[P5b] server files=$($serverFiles.Length) head=$head filesWithToken=$nServer"
+                      if (($nSrc -eq 0) -and ($nStatic -eq 0) -and ($nServer -eq 0)) { $ok = $true } else { echo "STOP [P5b] token-found" }
                     }
                   }
                 }
@@ -296,7 +311,7 @@ try {
     }
   }
 } catch {
-  echo STOP
+  echo ("STOP [P5b] catch stage=" + $stage + " type=" + $_.Exception.GetType().FullName + " line=" + $_.InvocationInfo.ScriptLineNumber)
 } finally {
   $t = $null
   $line = $null
@@ -304,9 +319,10 @@ try {
   Remove-Variable -Name t, line, all -ErrorAction SilentlyContinue
 }
 if ($ok) { echo "[P5b] PASS source=0 static=0 server=0 head=$PR_HEAD" }
+}
 ```
 
-[P5b] must print `[P5b] PASS source=0 static=0 server=0`.
+[P5b] must print `[P5b] PASS source=0 static=0 server=0`. Every other outcome prints one `STOP [P5b] <label>` line; the catch prints only `stage=`, the exception type and the line number, never the exception text.
 
 <!-- SHA256_6A_END -->
 
@@ -442,6 +458,6 @@ These are sha256 digests of this document's UTF-8 bytes. They are not git commit
 - `SHA256_6B` is the bytes between `<!-- SHA256_6B_BEGIN -->` and `<!-- SHA256_6B_END -->`, not including those marker lines.
 - `SHA256_FILE` is every byte from the start of the file up to but not including the line `## Checksums`.
 
-SHA256_6A: 44d73acab6d007a031321da00fcfe4f9181ee1f1fb40bfc19f5bfea256bd2209
+SHA256_6A: 566aeb254eb49e464177f76149c49dc6ecea5a7b3a39f3f0fd9ad50346e6a92c
 SHA256_6B: 3b2ebd13cd890f5b7006df22532ce3b10c40bd705c39864d4414bb777e94a9aa
-SHA256_FILE: f88c580bda0aafbb0827f95d6b976d2d4793d54a945d6fcd45ebbd18e9a43894
+SHA256_FILE: 12ffe10c0bdd8e33e812a4e8e769f68fa55b903e26f7a637b4fb201849c6e2f5
