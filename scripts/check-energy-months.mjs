@@ -968,7 +968,7 @@ results.push(await test("W2 no kWh sum and no euro", async () => {
   const froms = (src) => [...src.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
   want(J(froms(libSrc)), J(["./errtext.mjs"]), "lib imports");
   const cardFroms = froms(cardSrc).sort();
-  want(J(cardFroms), J(["@/lib/energy-months.mjs", "@/lib/waiting.mjs", "react"]), "card imports");
+  want(J(cardFroms), J(["@/lib/energy-months-labels.mjs", "@/lib/energy-months.mjs", "@/lib/waiting.mjs", "react"]), "card imports");
   for (const spec of [...froms(libSrc), ...froms(cardSrc)]) {
     ok(!/eurh|energy-cost|billcard|magneto/.test(spec), `import ${spec}`);
   }
@@ -1033,6 +1033,267 @@ results.push(await test("W3 version", async () => {
   ok(relays.includes(`sha("package-lock.json") === "${digest}"`), "relays pin");
   ok(recent.includes(`eq(sha(read("package-lock.json")), "${digest}"`), "nearlimit pin");
 }));
+
+results.push(await test("L1 module", async () => {
+  const mod = await import(pathToFileURL(path.join(root, "lib/energy-months-labels.mjs")).href);
+  const src = read("lib/energy-months-labels.mjs");
+  ok(src.length > 0 && !/\bimport\b/.test(src), "labels module imports");
+  for (const name of ["GAP_PX", "SLOTS", "CLEAR_PX", "VALUE_FONT_PX", "TICK_FONT_PX", "TICK_TRACK_EM", "STAGGER_OFFSET_EM", "labelPx", "slotPx", "labelPlan"]) {
+    ok(Object.prototype.hasOwnProperty.call(mod, name), `export ${name}`);
+  }
+  const lexed = await lex(src, { jsx: false });
+  ok(!lexed.error, lexed.error || "lex");
+  for (const tok of lexed.tokens) {
+    if (tok.t === "id" && (tok.v === "sum" || tok.v === "total" || tok.v === "Date" || tok.v === "document" || tok.v === "window")) {
+      throw new Error(`identifier ${tok.v}`);
+    }
+  }
+}));
+
+results.push(await test("L2 slot", async () => {
+  const L = await import(pathToFileURL(path.join(root, "lib/energy-months-labels.mjs")).href);
+  const close = (got, exp, what) => { if (!(typeof got === "number" && Math.abs(got - exp) <= 1e-4)) throw new Error(`${what}: got ${got} want ${exp}`); };
+  close(L.slotPx(231.4), 15.6167, "231.4");
+  close(L.slotPx(332.1), 24.0083, "332.1");
+  want(L.slotPx(44), null, "44");
+  want(L.slotPx(NaN), null, "NaN");
+  want(L.slotPx(null), null, "null");
+}));
+
+results.push(await test("L3 estimator", async () => {
+  const L = await import(pathToFileURL(path.join(root, "lib/energy-months-labels.mjs")).href);
+  const close = (got, exp, what) => { if (Math.abs(got - exp) > 1e-9) throw new Error(`${what}: got ${got} want ${exp}`); };
+  close(L.labelPx("242.1", 9.92, 0), 26.784, "242.1");
+  close(L.labelPx("Jan 26", 9.6, 0.04), 39.744, "Jan 26");
+  close(L.labelPx("Dec", 9.6, 0.04), 24.192, "Dec");
+}));
+
+results.push(await test("L4 thresholds", async () => {
+  const L = await import(pathToFileURL(path.join(root, "lib/energy-months-labels.mjs")).href);
+  const libE = needLib();
+  const view = libE.normalizeEnergyMonths(bodyJson("ok"), 12);
+  const lines = libE.energyMonthsLines(view);
+  const marks = lines.bars.map((b) => b.mark);
+  const months = lines.bars.map((b) => b.month);
+  const flips = [
+    [341.408, "values", "stagger", "row"],
+    [168.704, "values", "hidden", "stagger"],
+    [403.616, "ticks", "odd", "all"],
+    [199.808, "ticks", "quarter", "odd"],
+    [131.872, "ticks", "hidden", "quarter"],
+  ];
+  for (const [edge, field, below, above] of flips) {
+    want(L.labelPlan(edge - 0.01, marks, months)[field], below, `${field} below ${edge}`);
+    want(L.labelPlan(edge + 0.01, marks, months)[field], above, `${field} above ${edge}`);
+  }
+}));
+
+results.push(await test("L5 widths", async () => {
+  const L = await import(pathToFileURL(path.join(root, "lib/energy-months-labels.mjs")).href);
+  const libE = needLib();
+  function colsFor(v) {
+    if (v >= 1920) return 6;
+    if (v >= 1440) return 4;
+    if (v >= 1024) return 3;
+    if (v >= 640) return 2;
+    return 1;
+  }
+  function listWidth(v, scrollbar) {
+    const c = Math.min(v - scrollbar - 40, 1760);
+    const g = c - 30.8;
+    const n = colsFor(v);
+    return (g - 16 * (n - 1)) / n - 45.2;
+  }
+  function shownIndexes(flags) {
+    const indexes = [];
+    for (let i = 0; i < flags.length; i++) if (flags[i]) indexes.push(i);
+    return indexes;
+  }
+  function pairsFit(widths, indexes, pitch) {
+    for (let k = 1; k < indexes.length; k++) {
+      const i = indexes[k - 1];
+      const j = indexes[k];
+      const need = (widths[i] + widths[j]) / 2 + L.CLEAR_PX;
+      if (need > (j - i) * pitch + 1e-6) return false;
+    }
+    return true;
+  }
+  const matrix = [
+    ["ok", 639, 0, "row/all", 523],
+    ["ok", 639, 17, "row/all", 506],
+    ["ok", 640, 0, "stagger/odd", 231.4],
+    ["ok", 640, 17, "stagger/odd", 222.9],
+    ["ok", 1366, 0, "row/odd", 375.87],
+    ["ok", 1366, 17, "row/odd", 370.2],
+    ["ok", 1628, 0, "stagger/odd", 332.1],
+    ["ok", 1628, 17, "stagger/odd", 327.85],
+    ["ok", 1666, 0, "row/odd", 341.6],
+    ["ok", 1666, 17, "stagger/odd", 337.35],
+    ["ok", 1920, 0, "stagger/odd", 229.67],
+    ["ok", 1920, 17, "stagger/odd", 229.67],
+    ["young", 640, 0, "row/odd", 231.4],
+    ["young", 640, 17, "row/odd", 222.9],
+    ["young", 1628, 0, "row/odd", 332.1],
+    ["young", 1628, 17, "row/odd", 327.85],
+    ["whole-kwh", 640, 0, "stagger/odd", 231.4],
+    ["whole-kwh", 640, 17, "stagger/odd", 222.9],
+    ["whole-kwh", 1628, 0, "stagger/odd", 332.1],
+    ["whole-kwh", 1628, 17, "stagger/odd", 327.85],
+  ];
+  function bodyPlan(name) {
+    const view = libE.normalizeEnergyMonths(bodyJson(name), 12);
+    const lines = libE.energyMonthsLines(view);
+    return { marks: lines.bars.map((b) => b.mark), months: lines.bars.map((b) => b.month) };
+  }
+  for (const [name, viewport, scrollbar, key, listed] of matrix) {
+    const width = listWidth(viewport, scrollbar);
+    if (Math.abs(width - listed) > 0.011) throw new Error(`${name} ${viewport} S${scrollbar} list ${width} want ${listed}`);
+    const body = bodyPlan(name);
+    const plan = L.labelPlan(width, body.marks, body.months);
+    want(plan.key, key, `${name} ${viewport} S${scrollbar}`);
+  }
+  const widths = [639, 640, 1366, 1628, 1666, 1920];
+  for (const name of Object.keys(PINS)) {
+    if (name === "len13") continue;
+    const body = bodyPlan(name);
+    const jan = body.months.findIndex((m) => m.endsWith("-01"));
+    for (const viewport of widths) {
+      for (const scrollbar of [0, 17]) {
+        const width = listWidth(viewport, scrollbar);
+        const plan = L.labelPlan(width, body.marks, body.months);
+        ok(/^(row|stagger|hidden)\/(all|odd|quarter|hidden)$/.test(plan.key), plan.key);
+        const pitch = plan.slot + L.GAP_PX;
+        const valueWidths = body.marks.map((mark) => L.labelPx(mark, L.VALUE_FONT_PX, 0));
+        const tickWidths = body.months.map((month) => L.labelPx(month.endsWith("-01") ? `Jan ${month.slice(2, 4)}` : ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(month.slice(5, 7))], L.TICK_FONT_PX, L.TICK_TRACK_EM));
+        if (plan.values === "row") ok(pairsFit(valueWidths, valueWidths.map((_, i) => i), pitch), `${name} row ${viewport}`);
+        if (plan.values === "stagger") {
+          ok(pairsFit(valueWidths, shownIndexes(plan.valueRow.map((row) => row === 0)), pitch), `${name} stagger 0`);
+          ok(pairsFit(valueWidths, shownIndexes(plan.valueRow.map((row) => row === 1)), pitch), `${name} stagger 1`);
+        }
+        if (plan.ticks !== "hidden") {
+          ok(plan.tickShown[jan] === true, `${name} january ${viewport} S${scrollbar}`);
+          ok(pairsFit(tickWidths, shownIndexes(plan.tickShown), pitch), `${name} ticks ${viewport}`);
+        }
+      }
+    }
+  }
+}));
+
+results.push(await test("L6 markup unchanged", async () => {
+  needLib();
+  await ensureHook();
+  const ReactMod = await import("react");
+  const React = ReactMod.default || ReactMod;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const CardMod = await import(pathToFileURL(path.join(root, "app/mystique-energy-months-card.tsx")).href);
+  const Card = CardMod.default;
+  const cardSrc = read("app/mystique-energy-months-card.tsx");
+  ok(!/innerHTML|dangerouslySetInnerHTML/.test(cardSrc), "card html sink");
+  for (const name of Object.keys(PINS)) {
+    const view = E.normalizeEnergyMonths(bodyJson(name), 12);
+    const html = renderToStaticMarkup(React.createElement(Card, {
+      initialView: view.ok
+        ? { kind: "data", data: view, dim: false, staleNote: null }
+        : { kind: "error", error: view.error },
+    }));
+    if (!view.ok) {
+      ok(!html.includes('role="listitem"'), `${name} error has no bars`);
+      continue;
+    }
+    const lines = E.energyMonthsLines(view);
+    want((html.match(/role="listitem"/g) || []).length, 12, `${name} listitems`);
+    ok(html.includes(lines.footer), `${name} footer`);
+    if (name === "ok") ok(html.includes("11 ok \u00b7 1 in progress \u00b7 as of 12:00"), "ok footer");
+    for (const bar of lines.bars) {
+      ok(html.includes(bar.title), `${name} title ${bar.month}`);
+      ok(html.includes(bar.aria), `${name} aria ${bar.month}`);
+      const h = bar.heightPct == null ? 0 : Math.max(0, Math.min(100, bar.heightPct));
+      const token = bar.slot === "unknown" || bar.slot === "pending" ? "height:28px" : `height:${h}%`;
+      ok(html.includes(token), `${name} ${bar.month} ${token}`);
+    }
+    if (name === "ok") {
+      const nov = lines.bars[11];
+      want(nov.title, "Nov 2026 \u00b7 62.2 kWh so far \u00b7 8 of 30 days", "ok nov title");
+      want(nov.aria, "Nov 2026, 62.2 kWh, in progress", "ok nov aria");
+    }
+  }
+}));
+
+results.push(await test("L7 card wiring", async () => {
+  const L = await import(pathToFileURL(path.join(root, "lib/energy-months-labels.mjs")).href);
+  const cardSrc = read("app/mystique-energy-months-card.tsx");
+  const hits = [];
+  for (let from = 0; (from = cardSrc.indexOf("ResizeObserver", from)) >= 0; from += 1) hits.push(from);
+  want(hits.length, 2, "ResizeObserver mentions");
+  const effectStart = cardSrc.lastIndexOf("useEffect", hits[0]);
+  const effectEnd = cardSrc.indexOf("disconnect()", hits[0]);
+  ok(effectStart >= 0 && effectEnd > hits[1], "observer effect");
+  ok(hits.every((i) => i > effectStart && i < effectEnd), "ResizeObserver only inside useEffect");
+  ok(cardSrc.includes('typeof ResizeObserver === "undefined"'), "observer guard");
+  ok(cardSrc.includes('whiteSpace: "nowrap"'), "nowrap");
+  const numAt = cardSrc.indexOf("const numS");
+  const tickAt = cardSrc.indexOf("const tickS");
+  const numBlock = cardSrc.slice(numAt, tickAt);
+  const tickBlock = cardSrc.slice(tickAt, cardSrc.indexOf("const footS"));
+  ok(numBlock.includes('whiteSpace: "nowrap"') && numBlock.includes('fontSize: "0.62rem"') && numBlock.includes("lineHeight: 1.2"), "numS");
+  ok(tickBlock.includes('whiteSpace: "nowrap"') && tickBlock.includes('fontSize: "0.6rem"'), "tickS");
+  ok(cardSrc.includes("gap: 4") && cardSrc.includes("height: 148"), "list geometry");
+  ok(cardSrc.includes('paddingTop: "1.5em"') && cardSrc.includes('height: "2.7em"') && cardSrc.includes("calc(148px + 0.93rem)"), "stagger literals");
+  ok(!cardSrc.includes("0.744rem") && !cardSrc.includes('"2.4em"') && !cardSrc.includes('paddingTop: "1.2em"'), "old stagger literals absent");
+  want(L.STAGGER_OFFSET_EM, 1.5, "offset");
+  want((cardSrc.match(/title=\{bar\.title\}/g) || []).length, 1, "title once");
+  want((cardSrc.match(/aria-label=\{bar\.aria\}/g) || []).length, 1, "aria once");
+}));
+
+results.push(await test("L8 frozen blobs", async () => {
+  function blob(rel) {
+    const r = spawnSync("git", ["hash-object", rel], { cwd: root, encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`hash-object ${rel}`);
+    return String(r.stdout || "").trim();
+  }
+  want(blob("lib/energy-months.mjs"), "3613130692e33c50c8064c71e2b07908304a18a5", "energy-months blob");
+  want(blob("energy-months-modules.d.ts"), "669db0ec34ec34249bd7480ec5204b9ad3e39868", "d.ts blob");
+  want(blob("scripts/fake-magneto-api-v165.mjs"), "8097f87422215a64899e184793e2ac4f03948482", "fake blob");
+  want(blob("scripts/fixtures/energy-months-bodies/PROVENANCE.tsv"), "c60fc04d48c147e8d5bff71d6b623359cdb6aea1", "provenance blob");
+}));
+
+results.push(await test("L9 data-plan", async () => {
+  const cardSrc = read("app/mystique-energy-months-card.tsx");
+  want((cardSrc.match(/data-plan=\{plan\.key\}/g) || []).length, 1, "data-plan source");
+  ok(/data-energy-months-bars="1"[^>]*data-plan=\{plan\.key\}/.test(cardSrc), "data-plan on the bars list");
+  ok(!cardSrc.includes("data-energy-months-labels"), "old attribute absent from source");
+  needLib();
+  await ensureHook();
+  const ReactMod = await import("react");
+  const React = ReactMod.default || ReactMod;
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const CardMod = await import(pathToFileURL(path.join(root, "app/mystique-energy-months-card.tsx")).href);
+  const Card = CardMod.default;
+  for (const name of Object.keys(PINS)) {
+    const view = E.normalizeEnergyMonths(bodyJson(name), 12);
+    const html = renderToStaticMarkup(React.createElement(Card, {
+      initialView: view.ok
+        ? { kind: "data", data: view, dim: false, staleNote: null }
+        : { kind: "error", error: view.error },
+    }));
+    ok(!html.includes("data-energy-months-labels"), `${name} old attribute`);
+    if (!view.ok) {
+      ok(!html.includes("data-plan="), `${name} error has no data-plan`);
+      continue;
+    }
+    want((html.match(/data-plan="stagger\/odd"/g) || []).length, 1, `${name} ssr plan`);
+    ok(/data-energy-months-bars="1"[^>]*data-plan="stagger\/odd"/.test(html), `${name} plan on the list`);
+    want((html.match(/data-energy-months-value="1"/g) || []).length, 12, `${name} values`);
+    want((html.match(/data-energy-months-tick="1"/g) || []).length, 12, `${name} ticks`);
+    const plan = (html.match(/data-plan="([^"]*)"/) || [])[1];
+    ok(/^(row|stagger|hidden)\/(all|odd|quarter|hidden)$/.test(plan || ""), `${name} key ${plan}`);
+  }
+}));
+
+if (results.length !== 28) {
+  console.log("check-energy-months: expected 28 rows, got " + results.length);
+  process.exit(1);
+}
 
 const failed = results.filter((r) => !r).length;
 console.log(`check-energy-months: ${results.length - failed}/${results.length} PASS`);

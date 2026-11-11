@@ -13,6 +13,7 @@ import {
   type EnergyMonthsScheduler,
   type EnergyMonthsView,
 } from "@/lib/energy-months.mjs";
+import { labelPlan } from "@/lib/energy-months-labels.mjs";
 
 /**
  * v1.65: read-only Mystique monthly energy card.
@@ -92,6 +93,7 @@ const numS: CSSProperties = {
   color: "#e5e7eb",
   fontVariantNumeric: "tabular-nums",
   textAlign: "center",
+  whiteSpace: "nowrap",
 };
 
 const tickS: CSSProperties = {
@@ -101,6 +103,7 @@ const tickS: CSSProperties = {
   textTransform: "uppercase",
   color: C_GREY,
   textAlign: "center",
+  whiteSpace: "nowrap",
 };
 
 const footS: CSSProperties = {
@@ -163,9 +166,23 @@ function barStyle(bar: EnergyMonthBar): CSSProperties {
 }
 
 function Bars({ bars }: { bars: EnergyMonthBar[] }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [w, setW] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((es) => {
+      const r = es[0];
+      if (r) setW(Math.round(r.contentRect.width * 100) / 100);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const plan = labelPlan(w, bars.map((b) => b.mark), bars.map((b) => b.month));
+  const listStyle = plan.values === "stagger" ? { ...listS, height: "calc(148px + 0.93rem)" } : listS;
   return (
-    <div role="list" style={listS} data-energy-months-bars="1">
-      {bars.map((bar) => (
+    <div ref={ref} role="list" style={listStyle} data-energy-months-bars="1" data-plan={plan.key}>
+      {bars.map((bar, i) => (
         <div
           key={bar.month}
           role="listitem"
@@ -178,10 +195,30 @@ function Bars({ bars }: { bars: EnergyMonthBar[] }) {
           <div style={plotS}>
             <div style={barStyle(bar)} aria-hidden="true" />
           </div>
-          <span style={{ ...numS, color: bar.kwhText == null ? C_GREY : "#e5e7eb" }} aria-hidden="true">
+          <span
+            style={{
+              ...numS,
+              color: bar.kwhText == null ? C_GREY : "#e5e7eb",
+              ...(plan.values === "stagger"
+                ? plan.valueRow[i] === 1
+                  ? { display: "block", height: "2.7em", boxSizing: "border-box", paddingTop: "1.5em" }
+                  : { display: "block", height: "2.7em", boxSizing: "border-box" }
+                : null),
+              visibility: plan.values === "hidden" ? "hidden" : "visible",
+            }}
+            data-energy-months-value="1"
+            data-label-row={plan.valueRow[i]}
+            aria-hidden="true"
+          >
             {bar.mark}
           </span>
-          <span style={tickS} aria-hidden="true">{bar.tick}</span>
+          <span
+            style={{ ...tickS, visibility: plan.tickShown[i] ? "visible" : "hidden" }}
+            data-energy-months-tick="1"
+            aria-hidden="true"
+          >
+            {bar.tick}
+          </span>
         </div>
       ))}
     </div>

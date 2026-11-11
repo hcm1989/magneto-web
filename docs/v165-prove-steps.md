@@ -1,8 +1,8 @@
 # v1.65 prove steps (Windows, PowerShell)
 
-Frozen human prove for the Mystique monthly energy card. Paper r2 sha256 `916cd04bda4318da3804c841082516a9247004ee68d62a1f5d13d5af8cabdfed`. One block per paste. On a failure the block prints STOP and does not continue. Do not put a real token in these blocks. The fake API listens on 127.0.0.1:8765 only and accepts only `dummy-v165-not-a-token`. Blocks [P0] through [P5b] never write `.env` or `.env.local`, never print a token, and never contact 192.168.68.109. Output in these blocks is `echo` only. Agents do not run [P5b], and they do not run [L0] through [L3].
+Frozen human prove for the Mystique monthly energy card. Paper r2 sha256 `916cd04bda4318da3804c841082516a9247004ee68d62a1f5d13d5af8cabdfed`. Paper r3.2 sha256 `8edd0776d41ae5781f8168c36e106daba69a05a318a53cf1677e18e42da07b61`. One block per paste. On a failure the block prints STOP and does not continue. Do not put a real token in these blocks. The fake API listens on 127.0.0.1:8765 only and accepts only `dummy-v165-not-a-token`. Blocks [P0] through [P5b] never write `.env` or `.env.local`, never print a token, and never contact 192.168.68.109. Output in these blocks is `echo` only. Agents do not run [P5b], and they do not run [L0] through [L3].
 
-The main clone is `D:\JetBrains\RiderProjects\magneto-web`. The pre-merge test worktree is `D:\JetBrains\RiderProjects\magneto-web-v165-test`.
+The main clone is `D:\JetBrains\RiderProjects\magneto-web`. The pre-merge test worktree is `D:\JetBrains\RiderProjects\magneto-web-v165r3-test`. The older `magneto-web-v165-test` worktree (bc976f77) stays where it is: not removed, not pruned, no cleanup without Helder's own OK.
 
 [P0] is the only assignment of `$PR_HEAD`. Paste it once, as 40 hex, and do not assign it again. [L0] is the only assignment of `$PRE_MERGE_BASE` and `$MERGED_SHA`. A placeholder or a value that is not 40 hex characters is STOP. [P1] through [P5b] are the pre-merge proof and must pass on that exact sha before merge. [L0] through [L3] are a separate post-merge authorization, and [L0b] must pass before [L1].
 
@@ -39,7 +39,7 @@ if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($dirty)) { echo STOP } 
 ### [P2] Fetch and add a detached worktree at the PR head
 
 ```powershell
-$test = "D:\JetBrains\RiderProjects\magneto-web-v165-test"
+$test = "D:\JetBrains\RiderProjects\magneto-web-v165r3-test"
 if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo STOP } elseif (Test-Path $test) { echo STOP } else {
   git -C D:\JetBrains\RiderProjects\magneto-web fetch
   if ($LASTEXITCODE -ne 0) { echo STOP } else {
@@ -57,7 +57,7 @@ if ($PR_HEAD -notmatch '^[0-9a-fA-F]{40}$') { echo STOP } elseif (Test-Path $tes
 The dummy token is set in this process only. The base URL is loopback only.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
 npm ci
 if ($LASTEXITCODE -ne 0) { echo STOP } else {
   npm run typecheck
@@ -75,14 +75,14 @@ if ($LASTEXITCODE -ne 0) { echo STOP } else {
 }
 ```
 
-[P3] must print `check-energy-months: 19/19 PASS` before the build, then `[P3] OK`.
+[P3] must print `check-energy-months: 28/28 PASS` before the build, then `[P3] OK`.
 
 ### [P4] Fake API on 127.0.0.1:8765, then the dev server
 
 Window A. Restart it for each mode: `ok`, `partial`, `missing`, `decreased`, `pending`, `cur-missing`, `young`, `first-after-snap`, `whole-kwh`, `today-missing`, `503`, `503tz`, `500`, `401`, `422`, `404`, `schema2`, `bad`, `slow`.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
 $env:FAKE_MODE = "ok"
 node scripts/fake-magneto-api-v165.mjs
 ```
@@ -90,13 +90,13 @@ node scripts/fake-magneto-api-v165.mjs
 Window B.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
 $env:MAGNETO_API_BASE_URL = "http://127.0.0.1:8765"
 $env:MAGNETO_API_TOKEN = "dummy-v165-not-a-token"
 if ($env:MAGNETO_API_BASE_URL -ne "http://127.0.0.1:8765") { echo STOP } elseif ($env:MAGNETO_API_TOKEN -ne "dummy-v165-not-a-token") { echo STOP } else { npm run dev -- -p 3001 }
 ```
 
-Open `http://127.0.0.1:3001`. Each mode must show its text:
+Open `http://127.0.0.1:3001`. Each mode must show its text, on the card or in the bar's hover tooltip:
 
 - `ok`: current month `62.2 kWh so far · 8 of 30 days`
 - `partial`: Sep and Oct `partial (late snapshot)`
@@ -120,6 +120,39 @@ Open `http://127.0.0.1:3001`. Each mode must show its text:
 
 Stop Window A and reload. The card shows `energy months unreachable`.
 
+
+### [P4w] Label widths (browser DevTools console, not PowerShell)
+
+Run during [P4] (Window A fake with the given `FAKE_MODE`, Window B dev on 3001, both from the new worktree). Read-only. It only reads the page: no token, no network.
+
+1. In Chrome or Edge, open `http://127.0.0.1:3001`. **Set zoom 100% (Ctrl+0) before device mode.** Open the Mystique group.
+2. Open DevTools (F12) and the device toolbar (Ctrl+Shift+M). Pick Responsive and type the width.
+3. Paste the block below into the **Console** tab. The first paste may need typing `allow pasting`.
+
+The probe waits for `document.fonts.ready` and two animation frames before measuring. If it is pasted into PowerShell by mistake, `(() =>` is a parse error and nothing runs.
+
+```js
+(() => { const P = '[P4w] '; let late = false; const timer = setTimeout(() => { late = true; console.log(P + 'STOP timeout: no fonts/frames in 5 s (tab hidden?)'); }, 5000); (async () => { await document.fonts.ready; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); if (late) return; clearTimeout(timer); const lists = document.querySelectorAll('[data-energy-months-bars]'); if (lists.length !== 1) { console.log(P + 'STOP lists=' + lists.length); return; } const list = lists[0]; const plan = list.getAttribute('data-plan') || ''; const m = /^(row|stagger|hidden)\/(all|odd|quarter|hidden)$/.exec(plan); if (!m) { console.log(P + 'STOP data-plan=[' + plan + ']'); return; } if (m[1] === 'hidden' || m[2] === 'hidden') { console.log(P + 'STOP tier-hidden plan=' + plan); return; } const expected = 12 + { all: 12, odd: 6, quarter: 4 }[m[2]]; const els = [...list.querySelectorAll('[data-energy-months-value],[data-energy-months-tick]')].filter((e) => getComputedStyle(e).visibility !== 'hidden'); const b = els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }); const info = 'vw=' + innerWidth + ' dpr=' + devicePixelRatio + ' fonts=' + document.fonts.status + ' listW=' + list.getBoundingClientRect().width.toFixed(2) + ' plan=' + plan + ' visible=' + els.length + '/' + expected; if (els.length !== expected) { console.log(P + 'STOP count ' + info); return; } const z = b.findIndex((r) => !(r.width > 0 && r.height > 0)); if (z >= 0) { console.log(P + 'STOP zero-size #' + z + ' ' + info); return; } const pairs = []; for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const x = Math.min(b[i].right, b[j].right) - Math.max(b[i].left, b[j].left); const y = Math.min(b[i].bottom, b[j].bottom) - Math.max(b[i].top, b[j].top); if (x > 0.5 && y > 0.5) pairs.push(i + ':' + els[i].textContent + '/' + j + ':' + els[j].textContent + ' x=' + x.toFixed(2) + ' y=' + y.toFixed(2)); } if (pairs.length > 0) { console.log(P + 'STOP overlaps=' + pairs.length + ' ' + info); for (const p of pairs) console.log(P + 'pair ' + p); return; } console.log(P + 'PASS ' + info + ' overlaps=0'); })(); })()
+```
+
+A run passes only if its result line is `[P4w] PASS ...`, and its `plan=` equals the table below. Recompute `labelPlan(listW, marks, months)` from the printed `listW` with the shipped `lib/energy-months-labels.mjs` at the new head. Any `[P4w] STOP ...` line is STOP, including `STOP tier-hidden`. Run 5 may be either tier: it passes when `plan=` equals `labelPlan` of the printed `listW` (`>= 341.408` gives row/odd) and overlaps=0.
+
+| # | FAKE_MODE | width | predicted plan, S = 0 (list) | S = 17 (list) | expected visible |
+|---|---|---|---|---|---|
+| 1 | ok | 639 | row/all (523.00) | row/all (506.00) | 24 |
+| 2 | ok | 640 | stagger/odd (231.40) | stagger/odd (222.90) | 18 |
+| 3 | ok | 1366 | row/odd (375.87) | row/odd (370.20) | 18 |
+| 4 | ok | 1628 | stagger/odd (332.10) | stagger/odd (327.85) | 18 |
+| 5 | ok | 1666 | row/odd (341.60; only 0.19 px above the 341.408 switch) | stagger/odd (337.35) | 18 |
+| 6 | ok | 1920 | stagger/odd (229.67) | stagger/odd (229.67) | 18 |
+| 7 | young | 640 | row/odd (231.40) | row/odd (222.90) | 18 |
+| 8 | young | 1628 | row/odd (332.10) | row/odd (327.85) | 18 |
+| 9 | whole-kwh | 640 | stagger/odd (231.40) | stagger/odd (222.90) | 18 |
+| 10 | whole-kwh | 1628 | stagger/odd (332.10) | stagger/odd (327.85) | 18 |
+
+Screenshots: ok at 640 and ok at 1628 only. Each shows the card and its `[P4w] PASS` line.
+
+
 Probe, Window C. `$r = $null` first, so a thrown non-2xx cannot keep an older response.
 
 ```powershell
@@ -133,7 +166,7 @@ if ($r.StatusCode -ne 200) { echo STOP } elseif ($r.Content -match "dummy-v165")
 Option B. The script builds temp worktrees under `%TEMP%`. It does not read `.env` or `.env.local`. This block does not assign `$PR_HEAD`.
 
 ```powershell
-Set-Location D:\JetBrains\RiderProjects\magneto-web-v165-test
+Set-Location D:\JetBrains\RiderProjects\magneto-web-v165r3-test
 $env:P5A_BASE = "fce392b91a2354cc4cc65bb3ea207f5d4d55542d"
 if ($env:P5A_BASE -ne "fce392b91a2354cc4cc65bb3ea207f5d4d55542d") { echo STOP } else {
   node scripts/check-energy-months.mjs --p5a
@@ -148,7 +181,7 @@ Agents do not run this block. It does not assign `$PR_HEAD`. The script reads th
 ```powershell
 $sourceRoot = "D:\JetBrains\RiderProjects\magneto-web"
 $envLeaf = "D:\JetBrains\RiderProjects\magneto-web\.env.local"
-$test = "D:\JetBrains\RiderProjects\magneto-web-v165-test"
+$test = "D:\JetBrains\RiderProjects\magneto-web-v165r3-test"
 $ok = $false
 $t = $null
 $line = $null
@@ -387,12 +420,14 @@ The frozen candidate pin is `$PR_HEAD` from [P0] and nothing else. [L0] likewise
 
 Paper r2 sha256 (given, not recomputed here): `916cd04bda4318da3804c841082516a9247004ee68d62a1f5d13d5af8cabdfed`
 
+Paper r3.2 sha256 (given, not recomputed here): `8edd0776d41ae5781f8168c36e106daba69a05a318a53cf1677e18e42da07b61`
+
 These are sha256 digests of this document's UTF-8 bytes. They are not git commit ids.
 
 - `SHA256_6A` is the bytes between `<!-- SHA256_6A_BEGIN -->` and `<!-- SHA256_6A_END -->`, not including those marker lines.
 - `SHA256_6B` is the bytes between `<!-- SHA256_6B_BEGIN -->` and `<!-- SHA256_6B_END -->`, not including those marker lines.
 - `SHA256_FILE` is every byte from the start of the file up to but not including the line `## Checksums`.
 
-SHA256_6A: 45b288c95d28c5069310cabddb72ebce711f3dd1e97c7ad45c58883f5a9bfee9
+SHA256_6A: 7648a95148cb8ed58c9b8d0f31570ad64081fd077219da940253a0dba8b7c530
 SHA256_6B: 3b2ebd13cd890f5b7006df22532ce3b10c40bd705c39864d4414bb777e94a9aa
-SHA256_FILE: 31913bbb9fc1ab6bf7008d19d1cb6bc56366c2ca46654d236570a69e73d2e79f
+SHA256_FILE: 5a22407fd651d88e1032798ef725938115fa048ea6aa2557ee697ea68af12f14
