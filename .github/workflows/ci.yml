@@ -57,6 +57,7 @@ jobs:
       - run: node scripts/check-continuity-card.mjs
       - run: node scripts/check-power-stats.mjs
       - run: node scripts/check-energy-months.mjs
+      - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
         env:

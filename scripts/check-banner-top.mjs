@@ -34,7 +34,7 @@ assert(iBanner > iTicker && iTicker > 0, "banner after the fault ticker");
 assert(iBanner >= 0 && iBanner < iCards, "banner before #cockpit-cards (outside the dim + silent filters)");
 assert(iBanner < iGroup, "banner outside every device group");
 assert(/<EnergyDaysStrip\s*\/>\s*<IngestHealthLine\s*\/>/.test(page), "old in-card spot removed: ingest line alone");
-assert(/Magneto — v1\.59/.test(page) && page.includes("web v1.59"), "title v1.55");
+assert(/Magneto — v0\.15\.0/.test(page) && page.includes("web v0.15.0"), "title v1.55");
 
 // --- Silent / dim: no rule targets the banner; filters stay scoped to .mission / #cockpit-cards ---
 const css = (page.match(/const GRID_CSS = \[[\s\S]*?\];/) || [""])[0];
@@ -82,7 +82,7 @@ if (typeof M.bannerHostProps === "function") {
 }
 
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.14.0", "package stays 0.12.0");
+assert(pkg.version === "0.15.0", "package stays 0.12.0");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-banner-top.mjs"), "CI runs check-banner-top");
 
 if (fails.length) {
