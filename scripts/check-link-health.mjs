@@ -322,6 +322,9 @@ t("B8a", () => errOf(mut("online-complete", (b) => { b.windows["24h"].sessions.l
 t("B8b", () => card(mut("online-complete", (b) => { b.windows["24h"].sessions.max_s = 315360000; b.windows["24h"].sessions.last_s = 315360000; }))?.sessions ===
   "3 complete · min 9m · median 14m · max 87600h 0m · last 87600h 0m");
 t("B9", () => errOf(mut("online-complete", (b) => { delete b.windows["24h"].sessions.median_s; })) === E_BAD); // required since v1.45: unchanged
+t("B10", () => errOf(mut("online-complete", (b) => { b.windows["1h"].window_s = 7200; })) === E_BAD &&
+  errOf(mut("online-complete", (b) => { b.windows["24h"].window_s = 3600; })) === E_BAD &&
+  okOf(B["online-complete"])); // MF-1(a): pin 1h to 3600 and 24h to 86400; any other window_s is E_BAD
 t("P1", () => Object.keys(FIX).every((k) => { const p = tryRun(() => M.pickLinkHealth(B[k])); if (!p) return false;
   return ["1h", "24h"].every((w) => ["online_s", "offline_s", "unknown_s", "api_link_down_s"].every((f) => p.windows[w][f] === B[k].windows[w][f])) &&
     ["last_s", "min_s", "median_s", "max_s"].every((f) => p.windows["24h"].sessions[f] === B[k].windows["24h"].sessions[f]); }) &&
@@ -343,7 +346,7 @@ assert(page.includes('title: "Magneto — v0.16.0"') && /<h1[\s\S]*?Magneto — 
 
 // ---- v1.68 fail-on-main record (MF-8): `node scripts/check-link-health.mjs --fail-on-main` with lib/ from a10b4532 ----
 const EXPECT_FAIL = ["D1", "D2", "R1", "R2", "R3", "Y1", "A1", "A2", "SM2", "SM3a", "SM3b", "SM4a", "SM4b", "SM4c", "P1", "Y3",
-  "B1", "B2a", "B2b", "B3", "B4a", "B4b", "B5a", "B5b", "B5c", "B6a", "B6b", "B6c", "B6d", "B7a", "B7b", "B8a", "B8b", "V1", "W5"];
+  "B1", "B2a", "B2b", "B3", "B4a", "B4b", "B5a", "B5b", "B5c", "B6a", "B6b", "B6c", "B6d", "B7a", "B7b", "B8a", "B8b", "B10", "V1", "W5"];
 const EXPECT_PASS = ["T0", "F0", "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9",
   "W1", "W2", "W3", "W4", "W6", "C1", "C2", "C3", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "K1", "K2", "K3", "K4", "X1",
   "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "D3", "SM1", "Y2", "B9"];

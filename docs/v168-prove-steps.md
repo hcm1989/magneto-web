@@ -10,7 +10,7 @@ The section below is paper r2 §7. Three nits from Teca's r2 delta are folded in
 
 - **N-G2.** `next-env.d.ts` is tracked, unchanged by this PR, and next build and next dev rewrite it locally. Paper §3 said it is not committed. That wording was wrong. The V6 paragraph below uses the corrected wording.
 - **N-G3.** The V6 block says `STOP [V6] V0 never OK in this window (or wrong window)`. Paper §7 said `STOP [V6] run V6 in window W0 (V0_MAIN_HEAD not set here)`, which is misleading in W0 after a V0 STOP. The window-map sentence quotes the new line.
-- **N-G4.** Windows A, B and C must be the same non-elevated user as W0, because `%TEMP%` belongs to one user. The optional clean-status check is not in the gate. Adding it would put a git status read, another exit code and a `next-env.d.ts` filter into the three fail-closed V5 blocks.
+- **N-G4.** Windows A, B and C must be the same Windows account as W0, not elevated, not run as another user, because `%TEMP%` belongs to one account. The optional clean-status check is not in the gate. Adding it would put a git status read, another exit code and a `next-env.d.ts` filter into the three fail-closed V5 blocks.
 
 ## 7. Windows prove steps (Helder; PowerShell 5.1; ONE STAGE PER MESSAGE)
 
@@ -38,7 +38,7 @@ Rules for every block:
 
 - V6 fails closed when `$V0_MAIN_HEAD` is not set. That is a window other than W0, and it is also W0 after a V0 STOP (N-G3). V6 prints `STOP [V6] V0 never OK in this window (or wrong window)`.
 - **Cross-window gate:** MF-1 asks V5B to require `$V4Ok`, but MF-5 puts V5B in a new window, where W0's variables do not exist. So V4, only on OK, writes `$env:TEMP\magneto-v168-gate.txt` containing `V4OK <PR_HEAD>`, outside the worktree and the main clone. V0 and V4 delete it first thing, and V6 deletes it. V5A, V5B and V5C-1 require the file to read exactly `V4OK <40 hex>` and the worktree HEAD to equal that SHA. A missing or wrong file is a STOP.
-- **Same user (N-G4):** windows A, B and C must be opened as the same non-elevated user as W0. The gate file is in `%TEMP%`, which belongs to one user, and an elevated window does not see it. The optional clean-status check (worktree clean apart from `next-env.d.ts`) is not part of this gate.
+- **Same user (N-G4, N-I1):** windows A, B and C must be the same Windows account as W0, not elevated, not run as another user. The gate file is in `%TEMP%`, which belongs to one account. The optional clean-status check (worktree clean apart from `next-env.d.ts`) is not part of this gate.
 - **V3 must run before V4:** measured on the box, `next build` rewrites next-env.d.ts (it adds `/// <reference path="./.next/types/routes.d.ts" />`), and check-ingest then fails with `next-env.d.ts must not include build rewrite routes.d.ts`. CI also runs the checks before the build (ci.yml:51–62). Do not re-run V3 after V4.
 
 The worktree is `D:\JetBrains\RiderProjects\magneto-web-v168-test`. The older test worktrees stay untouched (docs/v165-prove-steps.md:5).
@@ -91,7 +91,7 @@ A V0 STOP leaves `$V0Ok = $false`, so V1 refuses to run even though `$PR_HEAD` i
       if ($v3Bad.Count -ne 0) { echo ('STOP [V3] ' + ($v3Bad -join ',')) } else { $V3Ok = $true; echo '[V3] OK 39 checks + typecheck' }
   } } }
 ```
-Expected: `check-link-health: 99/99 passed` (99 measured on the candidate; if the implementation differs, the PR body states the new N), then `check-title-version: 10/10 PASS` and `[V3] OK 39 checks + typecheck`.
+Expected: `check-link-health: 100/100 passed` (99 measured on the candidate; B10 adds one run, so N is 100), then `check-title-version: 10/10 PASS` and `[V3] OK 39 checks + typecheck`.
 
 **[V4] Dummy-env build (W0; env set in this process only; writes the gate only on OK):**
 ```powershell
