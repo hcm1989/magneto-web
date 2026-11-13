@@ -165,14 +165,14 @@ The synthetic modes are built in the fake from online-complete with one fixed ed
 | `boot` | recorded boot-never-seen-down | UNKNOWN / no status seen since API start 23:40 | online 0m · offline 0m · unknown 1h 0m · API link down under 1m | online 0m · offline 0m · unknown 24h 0m · API link down under 1m | building notes, since 23:40 | none complete yet |
 | `truncated` | recorded truncated | ONLINE / seen since 23:10 · start not known | online 57m · offline 1m · unknown 2m · API link down 1m | online 1h 3m · offline 22h 55m · unknown 2m · API link down 1m | `24 h` … · at least (memory cap reached) | 11 complete · min 3m · median 3m · max 3m · last 3m |
 | `absent` | synthetic: online-complete minus the 6 keys | as `ok` | online — · offline — · unknown — · API link down — | the same | as `ok` | 3 complete · min — · median 14m · max 12h 44m · last — |
-| `negative` | synthetic: 1h offline_s −1 | — | — | — | — | whole card `link health unavailable (bad payload)` |
+| `negative` | synthetic: 1h offline_s −1 | — | — | — | — | whole card `link health unavailable (bad payload)` after a fresh load (Ctrl+F5) or after more than 3 failed polls (about 90 s). Until then the last good card stays dimmed, with the error and · last update HH:MM as its footer (KEEP_FAILS, lib :10, :232-236) |
 | `sum` | synthetic: 1h online_s 3481 | as `ok` | online 58m · offline 2m · unknown 0m · API link down 0m · sum check: online + offline + unknown differs from the window | as `ok` | as `ok` | as `ok` |
-| `401` | fixed | — | — | — | — | `unauthorized (check MAGNETO_API_TOKEN)` |
-| `404` | fixed | — | — | — | — | `link health needs magneto-api 0.111.0` |
+| `401` | fixed | — | — | — | — | `unauthorized (check MAGNETO_API_TOKEN)` after a fresh load (Ctrl+F5) or after more than 3 failed polls (about 90 s). Until then the last good card stays dimmed, with the error and · last update HH:MM as its footer (KEEP_FAILS, lib :10, :232-236) |
+| `404` | fixed | — | — | — | — | `link health needs magneto-api 0.111.0` after a fresh load (Ctrl+F5) or after more than 3 failed polls (about 90 s). Until then the last good card stays dimmed, with the error and · last update HH:MM as its footer (KEEP_FAILS, lib :10, :232-236) |
 
 The `sum` mode shows `58m` for 3481 s because of the floor; the note is the visible proof. Other cards show their 404 or error texts, as expected (the fake serves only link-health).
 
-**Screenshots** of the whole card: `ok` at full width, `ok` at 640 px (DevTools device mode, zoom 100%, docs/v165-prove-steps.md:140–141), `building`, `boot`, `truncated`, `absent`, `negative` and `sum`. Each must show the two Time rows above the `1 h` / `24 h` rows. Then stop Window A and reload; the card must show `link health unreachable`.
+**Screenshots** of the whole card: `ok` at full width, `ok` at 640 px (DevTools device mode, zoom 100%, docs/v165-prove-steps.md:140–141), `building`, `boot`, `truncated`, `absent`, `negative` and `sum`. Each data mode (ok, building, boot, truncated, absent, sum) must show the two Time rows above the `1 h` / `24 h` rows. negative, 401 and 404 are shot after Ctrl+F5. The fake-stopped card is checked after Ctrl+F5. restart A, V5C-1, Ctrl+F5, then shoot. Then stop Window A and reload; the card must show `link health unreachable`.
 
 **[V6] Cleanup (W0 only).** First Ctrl+C in Window B, then in Window A (the only processes started here), and close windows A, B and C (their env vars go with them). Then, in W0:
 ```powershell
