@@ -210,8 +210,8 @@ assert(!/setInterval|setTimeout|magneto-refresh|addEventListener/.test(read("lib
 assert(!/mystique/i.test(read("app/auto-refresh.tsx")), "T4 auto-refresh untouched");
 eq(sha(read("lib/eurh.mjs")), "ae1651f7fb0f9fcab9e3db7d9c26cd0189885b10fe9479289cef8d674e9c269b", "T4 locked prices lib/eurh.mjs byte-identical to main 016b672");
 assert(read("app/api/near-limit/route.ts").includes("fetchNearLimitInput") && !/MystiqueSnapshot/.test(read("app/api/near-limit/route.ts")), "T4 /api/near-limit unchanged (Q2)");
-assert(page.includes('title: "Magneto — v0.15.0"') && page.includes("Magneto — v0.15.0") && page.includes("web v0.15.0)"), "T4 titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.15.0", "T4 package 0.12.0");
+assert(page.includes('title: "Magneto — v0.16.0"') && page.includes("Magneto — v0.16.0") && page.includes("web v0.16.0)"), "T4 titles v1.55");
+eq(JSON.parse(read("package.json")).version, "0.16.0", "T4 package 0.12.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-mystique-snapshot: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`check-mystique-snapshot: ${n} asserts OK`);

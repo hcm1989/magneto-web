@@ -12,7 +12,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0; const fails = [];
-function assert(c, m) { n++; if (!c) { fails.push(m); console.error("FAIL:", m); } }
+const R = new Map(); // v1.68: id -> pass (an id that runs more than once, e.g. F0, passes only if every run passes)
+const rec = (id, ok) => R.set(id, (R.has(id) ? R.get(id) : true) && ok);
+function assert(c, m) { n++; rec(m.split(" ")[0], !!c); if (!c) { fails.push(m); console.error("FAIL:", m); } }
+// v1.68 (MF-8): a new assert runs inside t(), so a throw records "FAIL <ID> threw" and the run goes on
+function t(id, f) { n++; let ok = false, threw = false; try { ok = f() === true; } catch { threw = true; } rec(id, ok);
+  if (!ok) { const m = threw ? id + " threw" : id; fails.push(m); console.error("FAIL:", m); } }
 const read = (p) => (fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.join(root, p), "utf8") : "");
 const lf = (s) => s.replace(/\r\n/g, "\n");
 const sha = (s) => crypto.createHash("sha256").update(lf(s)).digest("hex");
@@ -112,21 +117,23 @@ c = card(B["boot-never-seen-down"]);
 assert(c && c.word === "UNKNOWN" && c.sub === "no status seen since API start 23:40" && c.apiDown && c.api.startsWith("down 40 s") && !/STALE/.test(text(c)), "S9 boot never_seen + link down 40 s → UNKNOWN, never STALE");
 
 // ---- W1-W6 windows ----
+// v1.68 (Q4 = B): the count rows are found by label, not index, because the time rows now come first; the order is pinned by R1
+const L1 = (x) => x.rows.find((r) => r.label === "1 h"), L24 = (x) => x.rows.find((r) => r.label === "24 h");
 c = card(B["online-complete"]);
-assert(c && c.rows[0].text === "on→off 1 · off→on 1" && c.rows[0].note === null && c.rows[1].text === "on→off 4 · off→on 4" && c.rows[1].note === null, "W1 complete windows: counts, no note");
+assert(c && L1(c).text === "on→off 1 · off→on 1" && L1(c).note === null && L24(c).text === "on→off 4 · off→on 4" && L24(c).note === null, "W1 complete windows: counts, no note");
 c = card(B["online-building"]);
-assert(c && c.rows[1].label === "24 h" && c.rows[1].text === "on→off 3 · off→on 3" && c.rows[1].note === "since 23:00, building 24 h", "W2 24 h building since HH:MM (counter.start)");
+assert(c && L24(c).label === "24 h" && L24(c).text === "on→off 3 · off→on 3" && L24(c).note === "since 23:00, building 24 h", "W2 24 h building since HH:MM (counter.start)");
 c = card(B["truncated"]);
-assert(c && c.rows[1].note === "at least (memory cap reached)" && c.rows[0].note === null, "W3 truncated → at least (memory cap reached)");
+assert(c && L24(c).note === "at least (memory cap reached)" && L1(c).note === null, "W3 truncated → at least (memory cap reached)");
 c = card(B["online-building"]);
-assert(c && c.rows[0].label === "1 h" && c.rows[0].note === "since 23:00, building 1 h", "W4 1 h building");
+assert(c && L1(c).label === "1 h" && L1(c).note === "since 23:00, building 1 h", "W4 1 h building");
 c = card(B["online-complete"]); const cb = card(B["online-building"]); const cn = card(B["offline"]);
-assert(c && c.sessions === "3 complete · median 14 min · max 12 h 44 min" && cb.sessions === "2 complete · median 10 min · max 12 min" &&
-  cn.sessions === "none complete yet", "W5 sessions none / N complete · median · max");
+assert(c && c.sessions === "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m" && cb.sessions === "2 complete · min 8m · median 10m · max 12m · last 12m" &&
+  cn.sessions === "none complete yet", "W5 sessions none / N complete · min · median · max · last (v1.68, Q1 = A, Helder 18:08 WET)");
 c = card(B["truncated-building"]);
 const tb = B["truncated-building"];
 assert(tb.windows && tb.windows["24h"].covered_s < tb.windows["24h"].window_s && tb.ring.truncated_24h === true && c &&
-  c.rows[1].note === "at least (memory cap reached)" && !/building 24 h/.test(text(c)), "W6 truncated AND younger than 24 h → at least, never building");
+  L24(c).note === "at least (memory cap reached)" && !/building 24 h/.test(text(c)), "W6 truncated AND younger than 24 h → at least, never building");
 
 // ---- C1-C3 caveats ----
 c = card(B["truncated"]);
@@ -244,9 +251,116 @@ const fl = mag.indexOf("export async function fetchSabretoothLinkHealth"); const
 assert(mag.includes('const LINK_HEALTH_PATH = "/telemetry/sabretooth/link-health";') && fls.includes("bearerFetch(LINK_HEALTH_PATH)") &&
   !/e\.message|String\(e\)|detail/.test(code(fls)), "L9 server fetch: read route only, fixed error texts (no thrown message / API detail)");
 
+// ---- v1.68 time rows, sessions, sum note (MF-6/7/8; one id per sub-case; each caught by t()) ----
+const E_BAD = "link health unavailable (bad payload)";
+const mut = (k, f) => { const b = clone(B[k]); f(b); return b; };
+const errOf = (b) => (has ? tryRun(() => M.normalizeLinkHealth(b))?.error : "no lib");
+const okOf = (b) => (has ? tryRun(() => M.normalizeLinkHealth(b))?.ok === true : false);
+const SPAN = [[null, "—"], [undefined, "—"], ["60", "—"], [Infinity, "—"], [NaN, "—"], [-0.1, "—"], [-1, "—"], [0, "0m"], [-0, "0m"],
+  [0.1, "under 1m"], [40, "under 1m"], [59.9, "under 1m"], [60, "1m"], [119.9, "1m"], [3599.9, "59m"], [3600, "1h 0m"], [3660, "1h 1m"],
+  [45840, "12h 44m"], [86399.9, "23h 59m"], [86400, "24h 0m"], [100000, "27h 46m"]];
+t("D1", () => typeof M.fmtSpan === "function" && SPAN.every(([x, w]) => M.fmtSpan(x) === w));
+const SPOK = [[null, "no data"], [-1, "no data"], [0, "0 minutes"], [40, "less than 1 minute"], [60, "1 minute"], [120, "2 minutes"],
+  [3600, "1 hour 0 minutes"], [3660, "1 hour 1 minute"], [45840, "12 hours 44 minutes"]];
+t("D2", () => typeof M.fmtSpanSpoken === "function" && SPOK.every(([x, w]) => M.fmtSpanSpoken(x) === w));
+t("D3", () => M.fmtDur(40) === "40 s" && M.fmtDur(840) === "14 min" && M.fmtDur(45840) === "12 h 44 min" && M.fmtDur(7530) === "2 h 06 min" &&
+  M.fmtDur(-1) === "—" && M.fmtDur(null) === "—"); // shared by leaves-age.mjs and dht-stats.mjs: unchanged
+const ROWS = {
+  "online-complete": ["online 58m · offline 2m · unknown 0m · API link down 0m", "online 23h 55m · offline 5m · unknown 0m · API link down 0m"],
+  "online-building": ["online 37m · offline 3m · unknown 19m · API link down under 1m", "online 37m · offline 3m · unknown 23h 19m · API link down under 1m"],
+  "boot-never-seen-down": ["online 0m · offline 0m · unknown 1h 0m · API link down under 1m", "online 0m · offline 0m · unknown 24h 0m · API link down under 1m"],
+  "truncated": ["online 57m · offline 1m · unknown 2m · API link down 1m", "online 1h 3m · offline 22h 55m · unknown 2m · API link down 1m"],
+};
+t("R1", () => Object.entries(ROWS).every(([k, [a, b]]) => { const x = card(B[k]); return !!x && x.rows.length === 4 &&
+  x.rows.map((r) => r.label).join("|") === "Time 1 h|Time 24 h|1 h|24 h" &&
+  x.rows[0].label === "Time 1 h" && x.rows[0].text === a && x.rows[0].note === null &&
+  x.rows[1].label === "Time 24 h" && x.rows[1].text === b && x.rows[1].note === null; }));
+t("R2", () => card(B["boot-never-seen-down"])?.sessions === "none complete yet" &&
+  card(B["truncated"])?.sessions === "11 complete · min 3m · median 3m · max 3m · last 3m");
+const ROWRE = /^online (0m|under 1m|\d+m|\d+h \d+m) · offline (0m|under 1m|\d+m|\d+h \d+m) · unknown (0m|under 1m|\d+m|\d+h \d+m) · API link down (0m|under 1m|\d+m|\d+h \d+m)$/;
+t("R3", () => Object.keys(FIX).every((k) => { const x = card(B[k]); return !!x && x.rows.length === 4 &&
+  ROWRE.test(x.rows[0].text) && ROWRE.test(x.rows[1].text) && x.rows[0].note === null && x.rows[1].note === null; }));
+const cont = read("lib/continuity.mjs");
+t("SM1", () => Object.keys(FIX).every((k) => ["1h", "24h"].every((w) => { const x = B[k].windows[w];
+  return Math.abs(x.online_s + x.offline_s + x.unknown_s - x.window_s) <= 1e-6; }))); // data check: holds for the fixtures on any lib
+t("SM2", () => M.LH_SUM_TOL_S === 0.1 && M.LH_SUM_EPS === 1e-9 && /SUM_TOLERANCE_S = 0\.1\b/.test(cont) && /SUM_EPS = 1e-9\b/.test(cont));
+const note1 = (b) => { const x = card(b); return x && x.rows.length === 4 ? x.rows[0].note : "no row"; };
+t("SM3a", () => note1(mut("online-complete", (b) => { b.windows["1h"].online_s = 3481; })) === M.SUM_NOTE_T && typeof M.SUM_NOTE_T === "string");
+t("SM3b", () => note1(mut("online-complete", (b) => { b.windows["1h"].api_link_down_s = 500; })) === null); // outside the sum
+t("SM4a", () => note1(mut("online-complete", (b) => { b.windows["1h"].online_s = 3480.1; })) === null); // diff 0.0999999999999091
+t("SM4b", () => note1(mut("online-complete", (b) => { b.windows["1h"].online_s = 3480.2; })) === M.SUM_NOTE_T && typeof M.SUM_NOTE_T === "string");
+t("SM4c", () => note1(mut("online-complete", (b) => { b.windows["1h"].online_s = 3480 + 1.46e-11; })) === null); // box-audit float noise
+const oc = card(B["online-complete"]);
+const KEYS4 = ["online_s", "offline_s", "unknown_s", "api_link_down_s"];
+t("A1", () => { const x = card(mut("online-complete", (b) => { for (const w of ["1h", "24h"]) for (const k of KEYS4) delete b.windows[w][k];
+  delete b.windows["24h"].sessions.last_s; delete b.windows["24h"].sessions.min_s; }));
+  const dash = "online — · offline — · unknown — · API link down —";
+  return !!x && x.rows.length === 4 && x.rows[0].text === dash && x.rows[1].text === dash && x.rows[0].note === null && x.rows[1].note === null &&
+    x.sessions === "3 complete · min — · median 14m · max 12h 44m · last —"; });
+t("A2", () => { const x = card(mut("online-complete", (b) => { delete b.windows["1h"].unknown_s; }));
+  return !!x && x.rows.length === 4 && x.rows[0].text === "online 58m · offline 2m · unknown — · API link down 0m" && x.rows[0].note === null &&
+    x.rows[1].text === ROWS["online-complete"][1]; });
+t("B1", () => errOf(mut("online-complete", (b) => { b.windows["1h"].unknown_s = null; })) === E_BAD);
+t("B2a", () => errOf(mut("online-complete", (b) => { b.windows["1h"].online_s = "3480"; })) === E_BAD);
+t("B2b", () => errOf(mut("online-complete", (b) => { b.windows["24h"].offline_s = true; })) === E_BAD);
+t("B3", () => errOf(mut("online-complete", (b) => { b.windows["24h"].unknown_s = "Infinity"; })) === E_BAD);
+t("B4a", () => errOf(mut("online-complete", (b) => { b.windows["1h"].offline_s = -0.1; })) === E_BAD);
+t("B4b", () => { const x = card(mut("online-complete", (b) => { b.windows["1h"].unknown_s = -0; })); return !!x && x.rows.length === 4 && x.rows[0].text.includes("unknown 0m"); });
+t("B5a", () => errOf(mut("online-complete", (b) => { b.windows["24h"].sessions.last_s = -1; })) === E_BAD);
+t("B5b", () => errOf(mut("online-complete", (b) => { b.windows["24h"].sessions.min_s = "540"; })) === E_BAD);
+t("B5c", () => card(mut("online-complete", (b) => { b.windows["24h"].sessions.last_s = null; delete b.windows["24h"].sessions.min_s; }))?.sessions ===
+  "3 complete · min — · median 14m · max 12h 44m · last —");
+t("B6a", () => errOf(mut("online-complete", (b) => { b.windows["1h"].online_s = 3600.2; b.windows["1h"].offline_s = 0; })) === E_BAD); // > window + tol + eps
+t("B6b", () => { const x = card(mut("online-complete", (b) => { Object.assign(b.windows["1h"], { online_s: 3600, offline_s: 0, unknown_s: 0 }); }));
+  return !!x && x.rows.length === 4 && x.rows[0].text === "online 1h 0m · offline 0m · unknown 0m · API link down 0m"; }); // == window → ok
+t("B6c", () => errOf(mut("online-complete", (b) => { b.windows["24h"].api_link_down_s = 86400.2; })) === E_BAD);
+t("B6d", () => okOf(mut("online-complete", (b) => { Object.assign(b.windows["1h"], { online_s: 3600.1, offline_s: 0, unknown_s: 0 }); })) &&
+  M.LH_SUM_TOL_S === 0.1); // == window + tol → ok (boundary inclusive)
+t("B7a", () => errOf(mut("online-complete", (b) => { b.windows["24h"].sessions.median_s = -1; })) === E_BAD);
+t("B7b", () => errOf(mut("online-complete", (b) => { b.windows["24h"].sessions.max_s = -0.5; })) === E_BAD);
+t("B8a", () => errOf(mut("online-complete", (b) => { b.windows["24h"].sessions.last_s = 1e300; })) === E_BAD); // N8: never exponent text
+t("B8b", () => card(mut("online-complete", (b) => { b.windows["24h"].sessions.max_s = 315360000; b.windows["24h"].sessions.last_s = 315360000; }))?.sessions ===
+  "3 complete · min 9m · median 14m · max 87600h 0m · last 87600h 0m");
+t("B9", () => errOf(mut("online-complete", (b) => { delete b.windows["24h"].sessions.median_s; })) === E_BAD); // required since v1.45: unchanged
+t("B10", () => errOf(mut("online-complete", (b) => { b.windows["1h"].window_s = 7200; })) === E_BAD &&
+  errOf(mut("online-complete", (b) => { b.windows["24h"].window_s = 3600; })) === E_BAD &&
+  okOf(B["online-complete"])); // MF-1(a): pin 1h to 3600 and 24h to 86400; any other window_s is E_BAD
+t("P1", () => Object.keys(FIX).every((k) => { const p = tryRun(() => M.pickLinkHealth(B[k])); if (!p) return false;
+  return ["1h", "24h"].every((w) => ["online_s", "offline_s", "unknown_s", "api_link_down_s"].every((f) => p.windows[w][f] === B[k].windows[w][f])) &&
+    ["last_s", "min_s", "median_s", "max_s"].every((f) => p.windows["24h"].sessions[f] === B[k].windows["24h"].sessions[f]); }) &&
+  (() => { const b = clone(B["online-complete"]); delete b.windows["1h"].online_s; delete b.windows["24h"].sessions.last_s;
+    const p = tryRun(() => M.pickLinkHealth(b)); return !!p && !("online_s" in p.windows["1h"]) && !("last_s" in p.windows["24h"].sessions); })());
+const tsx = read("app/sabretooth-link-health-card.tsx");
+const blob = (s) => crypto.createHash("sha1").update("blob " + Buffer.byteLength(s) + "\0" + s).digest("hex");
+const libCode = code(lib), libHex = [...new Set(libCode.match(/#[0-9a-fA-F]{6}\b/g) || [])].sort().join(",");
+t("Y1", () => !!oc && oc.aria.includes("time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes") &&
+  oc.aria.includes("time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes") &&
+  oc.aria.includes("sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes"));
+t("Y3", () => !!oc && oc.tooltip.includes("Time rows: online + offline + unknown = the window, each rounded down to the minute") &&
+  oc.tooltip.includes("API link down usually overlaps unknown and is not added."));
+t("Y2", () => blob(lf(tsx)) === "b5a781ed0c9833cbda34283e16fec9f54e724de6" && libHex === "#6b7280,#6ee7a8,#7dd3fc,#9ca3af,#e5e7eb,#f0a8a8"); // card component unchanged; no new colour
+
 // ---- V1 titles ----
-assert(page.includes('title: "Magneto — v0.15.0"') && /<h1[\s\S]*?Magneto — v0\.15\.0/.test(page) && page.includes("web v0.15.0)") &&
-  JSON.parse(read("package.json") || "{}").version === "0.15.0", "V1 titles v1.55 ×3, package 0.12.0");
+assert(page.includes('title: "Magneto — v0.16.0"') && /<h1[\s\S]*?Magneto — v0\.16\.0/.test(page) && page.includes("web v0.16.0)") &&
+  JSON.parse(read("package.json") || "{}").version === "0.16.0", "V1 titles v1.68 ×3, package 0.16.0");
+
+// ---- v1.68 fail-on-main record (MF-8): `node scripts/check-link-health.mjs --fail-on-main` with lib/ from a10b4532 ----
+const EXPECT_FAIL = ["D1", "D2", "R1", "R2", "R3", "Y1", "A1", "A2", "SM2", "SM3a", "SM3b", "SM4a", "SM4b", "SM4c", "P1", "Y3",
+  "B1", "B2a", "B2b", "B3", "B4a", "B4b", "B5a", "B5b", "B5c", "B6a", "B6b", "B6c", "B6d", "B7a", "B7b", "B8a", "B8b", "B10", "V1", "W5"];
+const EXPECT_PASS = ["T0", "F0", "N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9",
+  "W1", "W2", "W3", "W4", "W6", "C1", "C2", "C3", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "K1", "K2", "K3", "K4", "X1",
+  "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "D3", "SM1", "Y2", "B9"];
+if (process.argv.includes("--fail-on-main")) {
+  const got = [...R.entries()], gF = got.filter(([, v]) => !v).map(([k]) => k), gP = got.filter(([, v]) => v).map(([k]) => k);
+  const xF = gF.filter((k) => !EXPECT_FAIL.includes(k)), xP = gP.filter((k) => !EXPECT_PASS.includes(k));
+  const miss = [...EXPECT_FAIL, ...EXPECT_PASS].filter((k) => !R.has(k));
+  console.log(`fail-on-main FAIL (${gF.length}): ${gF.join(" ")}`);
+  console.log(`fail-on-main PASS (${gP.length}): ${gP.join(" ")}`);
+  console.log(`fail-on-main extraFail=[${xF.join(" ")}] extraPass=[${xP.join(" ")}] missing=[${miss.join(" ")}] runs=${n}`);
+  const okS = !xF.length && !xP.length && !miss.length;
+  console.log(okS ? "fail-on-main OK: sets equal" : "fail-on-main STOP: sets differ");
+  process.exit(okS ? 0 : 1);
+}
 
 console.log(`check-link-health: ${n - fails.length}/${n} passed`);
 process.exit(fails.length ? 1 : 0);

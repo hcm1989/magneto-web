@@ -21,7 +21,7 @@ assert(
   /EnergyHoursStrip[\s\S]*?<IngestHealthLine\s*\/>/.test(page),
   "ingest line under EnergyHoursStrip",
 );
-assert(/Magneto — v0\.15\.0/.test(page), "title v1.55");
+assert(/Magneto — v0\.16\.0/.test(page), "title v1.55");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(magneto.includes("/telemetry/mystique/ingest"), "magneto.ts hits /ingest");
@@ -45,7 +45,7 @@ assert(line.includes("amberTok"), "amberTok style");
 
 assert(fs.existsSync(path.join(root, "app/api/ingest/route.ts")), "api/ingest route");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.15.0", "package stays 0.12.0");
+assert(pkg.version === "0.16.0", "package stays 0.12.0");
 
 const nextEnv = fs.readFileSync(path.join(root, "next-env.d.ts"), "utf8");
 assert(

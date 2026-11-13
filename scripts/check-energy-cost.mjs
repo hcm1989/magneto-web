@@ -164,8 +164,8 @@ results.push(await test("T5", async () => {
 // T6 — static scan. Title pins v1.55. No raw message, no HTML sink, no eurh import, no tariff literal.
 results.push(await test("T6", async () => {
   const page = read("app/page.tsx");
-  ok(page.includes('title: "Magneto — v0.15.0"') && /<h1[\s\S]*?Magneto — v0\.15\.0/.test(page) && page.includes("web v0.15.0)"), "title still not v1.55");
-  ok(JSON.parse(read("package.json") || "{}").version === "0.15.0", "package version stays 0.12.0");
+  ok(page.includes('title: "Magneto — v0.16.0"') && /<h1[\s\S]*?Magneto — v0\.16\.0/.test(page) && page.includes("web v0.16.0)"), "title still not v1.55");
+  ok(JSON.parse(read("package.json") || "{}").version === "0.16.0", "package version stays 0.12.0");
   const files = ["lib/magneto.ts", "lib/energy-cost.mjs", "app/energy-cost-card.tsx", "app/api/energy-cost/route.ts"];
   for (const f of files) {
     const s = read(f);

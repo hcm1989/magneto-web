@@ -301,8 +301,10 @@ declare module "@/lib/link-health.mjs" {
   export const E_TIMEOUT: string;
   export const E_UNREACH: string;
   export const TOOLTIP: string;
-  export type LinkWindow = { windowS: number; coveredS: number; complete: boolean; o2f: number; f2o: number;
-    sessions?: { complete: number; medianS: number | null; maxS: number | null } };
+  /** v1.68: null = field absent (shown "—"); sumNote set when online + offline + unknown misses window_s by > LH_SUM_TOL_S + LH_SUM_EPS. */
+  export type LinkTime = { onS: number | null; offS: number | null; unkS: number | null; downS: number | null; sumNote: string | null };
+  export type LinkWindow = { windowS: number; coveredS: number; complete: boolean; o2f: number; f2o: number; time: LinkTime;
+    sessions?: { complete: number; medianS: number | null; maxS: number | null; lastS: number | null; minS: number | null } };
   export type LinkHealthData = {
     ok: true;
     state: "online" | "offline" | "stale" | "unknown" | "other";
@@ -339,6 +341,12 @@ declare module "@/lib/link-health.mjs" {
   export function parseIso(s: unknown): { date: string; day: string; hm: string; off: string | null } | null;
   export function fmtTime(s: unknown, asOf: unknown): string;
   export function fmtDur(s: unknown): string;
+  export function fmtSpan(s: unknown): string;
+  export function fmtSpanSpoken(s: unknown): string;
+  export const LH_SUM_TOL_S: number;
+  export const LH_SUM_EPS: number;
+  export const SUM_NOTE_T: string;
+  export const SES_MAX_S: number;
   export function normalizeLinkHealth(body: unknown): LinkHealthNorm;
   export function pickLinkHealth(body: unknown): Record<string, unknown>;
   /** v1.54: server catch → timeout | bad payload (responded) | TOKEN_UNSET | unreachable. */
