@@ -4,15 +4,21 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { E_UNREACH } from "@/lib/errtext.mjs";
 import {
   BILL_CHECK_MS,
+  BILLS_INVALID_ERROR,
+  BILLS_INVALID_HINT,
   colorForTone,
-  formatEur,
+  dueLine,
   formatKwh,
-  formatSignedEur,
   formatSignedKwh,
+  routeDeltaEurLine,
+  routeEurLine,
+  routeFooter,
   selectBills,
+  shownCountLine,
   statusCopy,
   toneForBillCheck,
   toneForVerdict,
+  verdictText,
 } from "@/lib/billcard.mjs";
 
 type BillRow = Record<string, unknown>;
@@ -103,6 +109,7 @@ export default function BillCheckCard() {
     billsForAlert.some(
       (b) => toneForVerdict(typeof b.verdict === "string" ? b.verdict : null) === "amber",
     );
+  const countLine = result && result.ok ? shownCountLine(result.bills.length) : null;
 
   return (
     <section
@@ -115,12 +122,17 @@ export default function BillCheckCard() {
       {result == null ? (
         <p style={lineStyle({ opacity: 0.65 })}>loading…</p>
       ) : !result.ok ? (
-        <p
-          className={shellTone === "grey" ? "waiting" : undefined}
-          style={lineStyle({ color: shellColor })}
-        >
-          {result.error}
-        </p>
+        <>
+          <p
+            className={shellTone === "grey" ? "waiting" : undefined}
+            style={lineStyle({ color: shellColor })}
+          >
+            {result.error}
+          </p>
+          {result.error === BILLS_INVALID_ERROR ? (
+            <p style={lineStyle({ opacity: 0.5, fontSize: "0.8rem" })}>{BILLS_INVALID_HINT}</p>
+          ) : null}
+        </>
       ) : result.bills.length === 0 ? (
         <p className="waiting" style={lineStyle({ color: colorForTone("grey") })}>
           no bills in file
@@ -153,7 +165,7 @@ export default function BillCheckCard() {
                 <p style={lineStyle({ opacity: 0.75 })}>{statusCopy(b)}</p>
                 {verdict ? (
                   <p style={lineStyle({ color: vColor, opacity: vColor ? 1 : 0.75 })}>
-                    {verdict}
+                    {verdictText(verdict)}
                   </p>
                 ) : null}
                 {typeof b.our_kwh === "number" && typeof b.billed_kwh === "number" ? (
@@ -167,11 +179,11 @@ export default function BillCheckCard() {
                 ) : null}
                 {typeof b.our_eur === "number" && typeof b.billed_eur === "number" ? (
                   <p style={lineStyle({ opacity: 0.75 })}>
-                    ours {formatEur(b.our_eur)} · billed {formatEur(b.billed_eur)}
+                    {routeEurLine(b.our_eur, b.billed_eur)}
                   </p>
                 ) : typeof b.billed_eur === "number" ? (
                   <p style={lineStyle({ opacity: 0.75 })}>
-                    billed {formatEur(b.billed_eur)}
+                    {routeEurLine(null, b.billed_eur)}
                   </p>
                 ) : null}
                 {typeof b.delta_kwh === "number" ? (
@@ -181,15 +193,15 @@ export default function BillCheckCard() {
                 ) : null}
                 {typeof b.delta_eur === "number" ? (
                   <p style={lineStyle({ opacity: 0.75 })}>
-                    Δ {formatSignedEur(b.delta_eur)} (ours − billed)
+                    {routeDeltaEurLine(b.delta_eur)}
                   </p>
                 ) : null}
                 {typeof b.amount_due_eur === "number" ? (
                   <p style={lineStyle({ opacity: 0.7 })}>
-                    due {formatEur(b.amount_due_eur)}
-                    {typeof b.other_charges_eur === "number"
-                      ? ` · other ${formatEur(b.other_charges_eur)}`
-                      : ""}
+                    {dueLine(
+                      b.amount_due_eur,
+                      typeof b.other_charges_eur === "number" ? b.other_charges_eur : null,
+                    )}
                   </p>
                 ) : null}
                 {typeof b.other_charges_label === "string" ? (
@@ -200,8 +212,13 @@ export default function BillCheckCard() {
               </div>
             );
           })}
+          {countLine ? (
+            <p style={lineStyle({ opacity: 0.5, fontSize: "0.8rem", marginTop: "0.65rem" })}>
+              {countLine}
+            </p>
+          ) : null}
           <p style={lineStyle({ opacity: 0.5, fontSize: "0.8rem", marginTop: "0.65rem" })}>
-            {result.prices.energy_eur_per_kwh} €/kWh · {result.prices.power_eur_per_day} €/day
+            {routeFooter(result.prices)}
           </p>
         </>
       )}
