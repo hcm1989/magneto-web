@@ -564,10 +564,8 @@ export async function fetchMystiqueBillCheck(): Promise<BillCheckResult> {
   try {
     res = await bearerFetch("/telemetry/mystique/energy/bill-check");
     if (res.status === 503) {
-      const detail = (await res.json().catch(() => ({}))) as { detail?: string };
-      const d =
-        typeof detail.detail === "string" ? detail.detail : "no bills yet";
-      return { ok: false, error: `${d} (FastAPI 503)` };
+      const { billCheck503Error } = await import("@/lib/billcard.mjs");
+      return { ok: false, error: billCheck503Error(await res.json().catch(() => null)) };
     }
     if (res.status === 401) {
       return { ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" };

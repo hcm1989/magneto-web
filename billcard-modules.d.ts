@@ -19,4 +19,15 @@ declare module "@/lib/billcard.mjs" {
   export function toneForBillCheck(result: { ok?: boolean; error?: string } | null): string | null;
   export function toneForVerdict(verdict: string | null | undefined): string | null;
   export function colorForTone(tone: string | null | undefined): string | undefined;
+  export const ROUTE_TOLERANCE_KWH: number;
+  export const BILLS_INVALID_ERROR: string;
+  export const BILLS_INVALID_HINT: string;
+  export function verdictText(verdict: string): string;
+  export function routeEurLine(our_eur: number | null, billed_eur: number | null): string | null;
+  export function routeDeltaEurLine(delta_eur: number | null): string | null;
+  export function routeFooter(prices: { energy_eur_per_kwh: number; power_eur_per_day: number }): string;
+  /** null when n ≤ MAX_BILLS. */
+  export function shownCountLine(total: number): string | null;
+  export function billCheck503Error(body: unknown): string;
+  export function dueLine(amount_due_eur: number | null, other_charges_eur: number | null): string | null;
 }

@@ -1,0 +1,98 @@
+{
+  "prices": {
+    "energy_eur_per_kwh": 0.1638,
+    "power_eur_per_day": 0.2833
+  },
+  "bills": [
+    {
+      "start": "2026-10-11",
+      "end": "2026-11-10",
+      "label": "EDP 2026-11",
+      "days": 31,
+      "billed_kwh": 347,
+      "amount_due_eur": 77.55,
+      "billed_eur": 65.62,
+      "other_charges_eur": 11.93,
+      "other_charges_label": "taxes/fees/other, not checked",
+      "snap_start": {
+        "wh": 1000000,
+        "t": "2026-10-11T00:00:00+00:00",
+        "late": false,
+        "date": "2026-10-11"
+      },
+      "snap_end_plus_1": {
+        "wh": 1347000,
+        "t": "2026-11-11T00:00:00+00:00",
+        "late": false,
+        "date": "2026-11-11"
+      },
+      "our_kwh": 347,
+      "our_eur": 65.62,
+      "delta_kwh": 0,
+      "delta_eur": 0.0,
+      "verdict": "within tolerance",
+      "reason": null,
+      "status": "ok"
+    },
+    {
+      "start": "2026-09-11",
+      "end": "2026-10-10",
+      "label": "EDP 2026-10",
+      "days": 30,
+      "billed_kwh": 200,
+      "amount_due_eur": 40.0,
+      "billed_eur": 41.26,
+      "other_charges_eur": -1.26,
+      "other_charges_label": "taxes/fees/other, not checked",
+      "snap_start": {
+        "wh": 790000,
+        "t": "2026-09-11T00:00:00+00:00",
+        "late": false,
+        "date": "2026-09-11"
+      },
+      "snap_end_plus_1": {
+        "wh": 1000000,
+        "t": "2026-10-11T00:00:00+00:00",
+        "late": false,
+        "date": "2026-10-11"
+      },
+      "our_kwh": 210,
+      "our_eur": 42.9,
+      "delta_kwh": 10,
+      "delta_eur": 1.64,
+      "verdict": "check",
+      "reason": null,
+      "status": "ok"
+    },
+    {
+      "start": "2026-08-11",
+      "end": "2026-09-10",
+      "label": "EDP 2026-09",
+      "days": 31,
+      "billed_kwh": 180,
+      "amount_due_eur": 30.0,
+      "billed_eur": 38.26,
+      "other_charges_eur": -8.26,
+      "other_charges_label": "taxes/fees/other, not checked",
+      "snap_start": {
+        "wh": 610000,
+        "t": "2026-08-11T00:00:00+00:00",
+        "late": true,
+        "date": "2026-08-11"
+      },
+      "snap_end_plus_1": {
+        "wh": 790000,
+        "t": "2026-09-11T00:00:00+00:00",
+        "late": false,
+        "date": "2026-09-11"
+      },
+      "our_kwh": 180,
+      "our_eur": 38.26,
+      "delta_kwh": 0,
+      "delta_eur": 0.0,
+      "verdict": "within tolerance",
+      "reason": null,
+      "status": "partial"
+    }
+  ]
+}

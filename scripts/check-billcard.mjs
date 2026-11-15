@@ -3,7 +3,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
+
+const B = await import("../lib/billcard.mjs");
+const {
   MINUS,
   addOneDayYmd,
   formatDayShort,
@@ -18,16 +20,33 @@ import {
   toneForVerdict,
   BILL_CHECK_MS,
   C_RED,
-} from "../lib/billcard.mjs";
+} = B;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
+const MISSING = Symbol("missing");
+function got(fn, ...args) {
+  if (typeof fn !== "function") return MISSING;
+  try {
+    return fn(...args);
+  } catch {
+    return MISSING;
+  }
+}
 let n = 0;
+const newFails = [];
 function assert(cond, msg) {
   n++;
   if (!cond) {
     console.error("FAIL:", msg);
     process.exit(1);
+  }
+}
+function assertNew(cond, msg) {
+  n++;
+  if (!cond) {
+    console.error("FAIL:", msg);
+    newFails.push(msg);
   }
 }
 
@@ -171,10 +190,110 @@ assert(formatKwh(0.1) === "0.1", "formatKwh(0.1) === '0.1'");
 assert(formatSignedKwh(0.1) === "+0.1", "bill delta +0.1 one decimal");
 assert(formatSignedKwh(-0.2) === `${MINUS}0.2`, "bill delta −0.2 one decimal");
 assert(formatKwh(1) === "1", "1 kWh int");
+
+// v1.71 named export asserts. Namespace import so a missing export fails by name.
+// magneto-api app/bill_check.py:33 @ 4c8303bc
+assertNew(B.ROUTE_TOLERANCE_KWH === 2, "ROUTE_TOLERANCE_KWH");
+assertNew(B.BILLS_INVALID_ERROR === "bills invalid (FastAPI 503)", "BILLS_INVALID_ERROR");
+assertNew(
+  B.BILLS_INVALID_HINT ===
+    "bills.json must be {\"bills\":[\u2026]}, UTF-8 without BOM, at most 256 KiB, a readable file",
+  "BILLS_INVALID_HINT",
+);
+assertNew(
+  got(B.verdictText, "within tolerance") === "within tolerance (route \u00b12 kWh)",
+  "verdictText within tolerance",
+);
+assertNew(got(B.verdictText, "check") === "check (route \u00b12 kWh)", "verdictText check");
+assertNew(got(B.verdictText, "other") === "other", "verdictText other");
+assertNew(
+  got(B.routeEurLine, 1, 2) === "route est. ours \u20ac1.00 \u00b7 billed \u20ac2.00",
+  "routeEurLine both",
+);
+assertNew(
+  got(B.routeEurLine, null, 2) === "route est. billed \u20ac2.00",
+  "routeEurLine billed only",
+);
+assertNew(
+  got(B.routeDeltaEurLine, 0.49) === `route est. \u0394 +\u20ac0.49 (ours ${MINUS} billed)`,
+  "routeDeltaEurLine",
+);
+assertNew(
+  got(B.routeFooter, { energy_eur_per_kwh: 1.25, power_eur_per_day: 2.5 }) ===
+    "route estimate at 1.25 \u20ac/kWh \u00b7 2.5 \u20ac/day (not the v1.70 bill pack)",
+  "routeFooter",
+);
+assertNew(got(B.shownCountLine, 5) === "showing 3 of 5 bills (newest first)", "shownCountLine 5");
+assertNew(got(B.shownCountLine, 4) === "showing 3 of 4 bills (newest first)", "shownCountLine 4");
+assertNew(got(B.shownCountLine, 3) === null, "shownCountLine 3");
+assertNew(got(B.shownCountLine, 0) === null, "shownCountLine 0");
+assertNew(
+  B.BILLS_INVALID_ERROR === "bills invalid (FastAPI 503)" &&
+    got(B.billCheck503Error, { detail: "bills invalid" }) === B.BILLS_INVALID_ERROR,
+  "billCheck503Error bills invalid",
+);
+assertNew(
+  got(B.billCheck503Error, { detail: "no bills yet" }) === "no bills yet (FastAPI 503)",
+  "billCheck503Error no bills yet",
+);
+assertNew(
+  got(B.billCheck503Error, null) === "bill-check unavailable (HTTP 503)",
+  "billCheck503Error null",
+);
+assertNew(
+  got(B.billCheck503Error, { detail: "Service Unavailable" }) === "bill-check unavailable (HTTP 503)",
+  "billCheck503Error other detail",
+);
+assertNew(
+  got(B.dueLine, 77.55, 11.93) === "due \u20ac77.55 \u00b7 route est. other \u20ac11.93",
+  "dueLine with other",
+);
+assertNew(got(B.dueLine, 77.55, null) === "due \u20ac77.55", "dueLine null other");
+assertNew(
+  cardSrc.includes("routeEurLine(") &&
+    cardSrc.includes("routeDeltaEurLine(") &&
+    cardSrc.includes("routeFooter(") &&
+    cardSrc.includes("dueLine(") &&
+    cardSrc.includes("verdictText(") &&
+    cardSrc.includes("shownCountLine("),
+  "card calls route helpers",
+);
+assertNew(
+  cardSrc.includes("toneForVerdict(verdict)") &&
+    !cardSrc.includes("toneForVerdict(verdictText") &&
+    cardSrc.includes("verdictText(verdict)"),
+  "card toneForVerdict raw verdict",
+);
+assertNew(
+  cardSrc.includes("result.error === BILLS_INVALID_ERROR") && cardSrc.includes("{BILLS_INVALID_HINT}"),
+  "card bills invalid hint",
+);
+assertNew(
+  cardSrc.includes("shownCountLine(result.bills.length)") && !cardSrc.includes("showing 3 of"),
+  "card count line",
+);
+const magSrc = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
+const fnStart = magSrc.indexOf("export async function fetchMystiqueBillCheck");
+const fnEnd = magSrc.indexOf("export async function fetchMystiqueEnergyCost");
+const billFn = fnStart >= 0 && fnEnd > fnStart ? magSrc.slice(fnStart, fnEnd) : "";
+assertNew(
+  fnStart >= 0 && billFn.includes("billCheck503Error(await res.json().catch(() => null))"),
+  "fetchMystiqueBillCheck billCheck503Error",
+);
+assertNew(
+  fnStart >= 0 && !billFn.includes("(FastAPI 503)"),
+  "fetchMystiqueBillCheck no copied 503 string",
+);
+assertNew(
+  /from\s+["']\.\/errtext\.mjs["']/.test(billSrc) && !/HTTP \$\{/.test(billSrc),
+  "billcard errtext import",
+);
+
 // title after display asserts
-assert(pageSrc.includes('title: "Magneto — v0.16.0"'), "page title v1.55");
+assert(pageSrc.includes('title: "Magneto — v0.17.0"'), "page title v1.71");
 assert(!pageSrc.includes('title: "Magneto — v0.79"'), "no v0.79 title");
 assert(!pageSrc.includes('title: "Magneto — v0.76"'), "no v0.76 title");
+if (newFails.length) process.exit(1);
 
 console.log(`check-billcard: ok (${n} asserts)`);
 

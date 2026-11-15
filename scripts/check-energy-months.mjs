@@ -1049,10 +1049,10 @@ results.push(await test("W2 no kWh sum and no euro", async () => {
 
 results.push(await test("W3 version", async () => {
   const pkg = JSON.parse(read("package.json") || "{}");
-  want(pkg.version, "0.16.0", "package.json");
+  want(pkg.version, "0.17.0", "package.json");
   const lock = JSON.parse(read("package-lock.json") || "{}");
-  want(lock.version, "0.16.0", "lock root");
-  want(lock.packages && lock.packages[""] && lock.packages[""].version, "0.16.0", "lock packages");
+  want(lock.version, "0.17.0", "lock root");
+  want(lock.packages && lock.packages[""] && lock.packages[""].version, "0.17.0", "lock packages");
   const digest = sha256(fs.readFileSync(path.join(root, "package-lock.json")));
   const relays = read("scripts/check-relays.mjs");
   const recent = read("scripts/check-nearlimit-recent.mjs");
