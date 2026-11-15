@@ -341,8 +341,8 @@ t("Y3", () => !!oc && oc.tooltip.includes("Time rows: online + offline + unknown
 t("Y2", () => blob(lf(tsx)) === "b5a781ed0c9833cbda34283e16fec9f54e724de6" && libHex === "#6b7280,#6ee7a8,#7dd3fc,#9ca3af,#e5e7eb,#f0a8a8"); // card component unchanged; no new colour
 
 // ---- V1 titles ----
-assert(page.includes('title: "Magneto — v0.17.0"') && /<h1[\s\S]*?Magneto — v0\.17\.0/.test(page) && page.includes("web v0.17.0)") &&
-  JSON.parse(read("package.json") || "{}").version === "0.17.0", "V1 titles v1.68 ×3, package 0.17.0");
+assert(page.includes('title: "Magneto — v0.18.0"') && /<h1[\s\S]*?Magneto — v0\.18\.0/.test(page) && page.includes("web v0.18.0)") &&
+  JSON.parse(read("package.json") || "{}").version === "0.18.0", "V1 titles v1.68 ×3, package 0.18.0");
 
 // ---- v1.68 fail-on-main record (MF-8): `node scripts/check-link-health.mjs --fail-on-main` with lib/ from a10b4532 ----
 const EXPECT_FAIL = ["D1", "D2", "R1", "R2", "R3", "Y1", "A1", "A2", "SM2", "SM3a", "SM3b", "SM4a", "SM4b", "SM4c", "P1", "Y3",

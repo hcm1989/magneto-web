@@ -18,6 +18,7 @@ import { normalizeLinkHealth, pickLinkHealth, catchLinkHealth, E_OLD_API, E_BAD,
 import { normalizeLeavesAge, pickLeavesAge, catchLeavesAge, E_OLD_API as LA_E_OLD_API, E_BAD as LA_E_BAD, type LeavesAgeResult } from "@/lib/leaves-age.mjs";
 import { normalizeDhtStats, pickDhtStats, catchDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
 import { failText, httpText } from "@/lib/errtext.mjs";
+import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
   normalizeEnergyCost,
@@ -627,25 +628,30 @@ export async function fetchMystiqueEnergyCost(days: 7 | 31): Promise<EnergyCostR
 
 export type IngestHealthResult =
   | { ok: true; data: Record<string, unknown> }
-  | { ok: false; error: string; status?: number };
+  | { ok: false; error: string; status?: number; reason?: IngestFailReason };
 
-/** v0.83: GET /telemetry/mystique/ingest — display-only health line. */
+/** v0.83: GET /telemetry/mystique/ingest — display-only health line.
+ * v1.72: additive `reason` on ok:false only (Q-2 B). ok, error and status are unchanged. */
 export async function fetchMystiqueIngest(): Promise<IngestHealthResult> {
+  let res: Response | undefined;
   try {
-    const res = await bearerFetch("/telemetry/mystique/ingest");
+    res = await bearerFetch("/telemetry/mystique/ingest");
     if (res.status === 401) {
-      return { ok: false, error: "health unavailable", status: 401 };
+      return ingestFailure("unauthorized", 401);
+    }
+    if (res.status === 404) {
+      return ingestFailure("not_found", 404);
     }
     if (!res.ok) {
-      return { ok: false, error: "health unavailable", status: res.status };
+      return ingestFailure("http_error", res.status);
     }
     const data = (await res.json()) as Record<string, unknown>;
     if (!data || typeof data !== "object" || typeof data.uptime_s !== "number") {
-      return { ok: false, error: "health unavailable" };
+      return ingestFailure("bad_payload");
     }
     return { ok: true, data };
-  } catch {
-    return { ok: false, error: "health unavailable", status: 0 };
+  } catch (e) {
+    return ingestFailure(ingestFailReason(e, res !== undefined), 0);
   }
 }
 
