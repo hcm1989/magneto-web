@@ -58,6 +58,7 @@ jobs:
       - run: node scripts/check-power-stats.mjs
       - run: node scripts/check-energy-months.mjs
       - run: node scripts/check-integrity-card.mjs
+      - run: node scripts/check-continuity-sessions.mjs
       - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
@@ -74,3 +75,6 @@ jobs:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v165-not-a-token
           P5A_BASE: fce392b91a2354cc4cc65bb3ea207f5d4d55542d
+      - run: node scripts/check-continuity-sessions.mjs --base
+        env:
+          CONT_SES_BASE: 2ee61c140701e5ec561b71028bd6e14e3d25563d
