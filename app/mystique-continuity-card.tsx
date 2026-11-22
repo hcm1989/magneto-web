@@ -5,6 +5,7 @@ import {
   CAPTION,
   CONTINUITY_POLL_MS,
   E_BAD,
+  SES_LABEL,
   TITLE,
   catchContinuity,
   continuityDisplay,
@@ -195,6 +196,11 @@ export default function MystiqueContinuityCard({
             <span style={keyS}>API-side</span>
             <span style={valS} data-continuity-api-side="1">{shown.apiSide}</span>
           </div>
+          <div style={rowS}>
+            <span style={keyS}>{SES_LABEL}</span>
+            <span style={valS} data-continuity-sessions="1" data-continuity-sessions-state={shown.sessionsState}>{shown.sessions}</span>
+          </div>
+          {shown.sessionsNote ? <p style={noteS} data-continuity-sessions-note="1">{shown.sessionsNote}</p> : null}
           <div style={rowS}>
             <span style={keyS}>Source</span>
             <span style={valS} data-continuity-source="1">{shown.source}</span>

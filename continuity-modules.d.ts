@@ -23,6 +23,22 @@ declare module "@/lib/continuity.mjs" {
   export const SUM_NOTE: string;
   export const SUM_TOLERANCE_S: number;
   export const SUM_EPS: number;
+  export const SES_LABEL: string;
+  export const SES_NONE: string;
+  export const SES_BAD: string;
+  export const SES_NOTE: string;
+
+  export type ContinuitySessions =
+    | {
+        state: "ok";
+        complete: number;
+        min_s: number;
+        median_s: number;
+        max_s: number;
+        last_s: number;
+      }
+    | { state: "none"; complete: 0 }
+    | { state: "bad" };
 
   export type ContinuityWindow = {
     window_s: number;
@@ -44,6 +60,7 @@ declare module "@/lib/continuity.mjs" {
     truncated: boolean;
     sumNote: string | null;
     window: ContinuityWindow;
+    sessions: ContinuitySessions;
   };
   export type ContinuityErr = { ok: false; error: string };
   export type ContinuityResult = ContinuityOk | ContinuityErr;
@@ -57,9 +74,14 @@ declare module "@/lib/continuity.mjs" {
     sumNote: string | null;
     truncated: boolean;
     complete: boolean;
+    sessions: string;
+    sessionsState: "ok" | "none" | "bad";
+    sessionsNote: string | null;
   };
 
   export function apiNum(n: number): string;
+  export function fmtSessionS(s: number): string;
+  export function normalizeSessions(sessions: unknown, coveredS: number): ContinuitySessions;
   export function sumAbsDiff(covered: number, online: number, gap: number, apiGap: number): number;
   export function sumExceeds(covered: number, online: number, gap: number, apiGap: number): boolean;
   export function catchContinuity(e: unknown, responded: boolean): string;
