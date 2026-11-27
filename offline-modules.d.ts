@@ -319,6 +319,7 @@ declare module "@/lib/link-health.mjs" {
     w24: LinkWindow;
     baselines: number;
     gap: number;
+    rejected: number | null;
     linkDown: boolean;
     downForS: number | null;
     discTotal: number;
@@ -335,7 +336,7 @@ declare module "@/lib/link-health.mjs" {
   export type LinkRow = { label: string; text: string; note: string | null };
   export type LinkHealthCard = {
     title: string; empty: boolean; greyed: boolean; stateKey: string; word: string; tone: "online" | "offline" | "grey";
-    sub: string; rows: LinkRow[]; sessions: string; api: string; apiDown: boolean; gap: string | null; footer: string;
+    sub: string; rows: LinkRow[]; sessions: string; api: string; apiDown: boolean; gap: string | null; rejected: string | null; footer: string;
     error: string | null; loading: boolean; tooltip: string; aria: string;
   };
   export function parseIso(s: unknown): { date: string; day: string; hm: string; off: string | null } | null;

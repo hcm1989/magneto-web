@@ -59,6 +59,7 @@ jobs:
       - run: node scripts/check-energy-months.mjs
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
+      - run: node scripts/check-link-rejected.mjs
       - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
@@ -78,3 +79,6 @@ jobs:
       - run: node scripts/check-continuity-sessions.mjs --base
         env:
           CONT_SES_BASE: 2ee61c140701e5ec561b71028bd6e14e3d25563d
+      - run: node scripts/check-link-rejected.mjs --base
+        env:
+          LINK_REJ_BASE: 559ea1e04e32bbc374d6645e8c39f1ca6df0c77b

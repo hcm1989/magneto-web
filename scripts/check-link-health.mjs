@@ -338,7 +338,7 @@ t("Y1", () => !!oc && oc.aria.includes("time last hour online 58 minutes, offlin
   oc.aria.includes("sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes"));
 t("Y3", () => !!oc && oc.tooltip.includes("Time rows: online + offline + unknown = the window, each rounded down to the minute") &&
   oc.tooltip.includes("API link down usually overlaps unknown and is not added."));
-t("Y2", () => blob(lf(tsx)) === "b5a781ed0c9833cbda34283e16fec9f54e724de6" && libHex === "#6b7280,#6ee7a8,#7dd3fc,#9ca3af,#e5e7eb,#f0a8a8"); // card component unchanged; no new colour
+t("Y2", () => blob(lf(tsx)) === "80a5c2eedd28d63ba851d9446b7bab3e43b5bd74" && libHex === "#6b7280,#6ee7a8,#7dd3fc,#9ca3af,#e5e7eb,#f0a8a8"); // card component unchanged; no new colour
 
 // ---- V1 titles ----
 assert(page.includes('title: "Magneto — v0.18.0"') && /<h1[\s\S]*?Magneto — v0\.18\.0/.test(page) && page.includes("web v0.18.0)") &&
