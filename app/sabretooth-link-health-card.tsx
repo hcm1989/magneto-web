@@ -112,6 +112,7 @@ export default function SabretoothLinkHealthCard() {
               <span style={card.apiDown ? greyS : valS}>{card.api}</span>
             </div>
             {card.gap ? <p style={{ margin: "0.35rem 0 0", fontSize: "0.78rem", color: C_MUTED }}>{card.gap}</p> : null}
+            {card.rejected ? <p style={{ margin: "0.35rem 0 0", fontSize: "0.78rem", color: C_MUTED }} data-link-rejected="1">{card.rejected}</p> : null}
           </div>
         )}
         {!card.empty && card.error ? <p style={errS} aria-hidden="true">{card.error}</p> : null}
