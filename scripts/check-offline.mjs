@@ -29,7 +29,7 @@ assert(
   "v0.88: in-card spot removed (ingest line alone)",
 );
 assert(!page.includes(":has([data-offline-banner])"), "v0.88: card-level silent opt-out removed");
-assert(/Magneto — v0\.18\.0/.test(page) && page.includes("web v0.18.0"), "title v1.55");
+assert(/Magneto — v0\.19\.0/.test(page) && page.includes("web v0.19.0"), "title v1.55");
 const banner = read("app/offline-banner.tsx");
 assert(banner.includes("createOfflineController"), "banner uses the real controller");
 assert(banner.includes("bannerHostProps("), "banner spreads bannerHostProps (marker + live region)");
@@ -46,7 +46,7 @@ assert(magneto.includes("export async function fetchOfflineStatus"), "fetchOffli
 assert(fo.includes('"/telemetry/mystique/ingest"') && fo.includes('"/telemetry/sabretooth/status"'), "existing routes only");
 assert(/status === 401\) return \{ ok: false, error: "status unavailable"/.test(fo), "401 → status unavailable");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.18.0", "package stays 0.12.0");
+assert(pkg.version === "0.19.0", "package stays 0.12.0");
 assert(JSON.stringify(pkg.dependencies) === JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "no new deps");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-offline.mjs"), "CI runs check-offline");
 

@@ -22,7 +22,7 @@ const read = (p) => (fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.jo
 
 // --- Wiring (fail on main) ---
 const page = read("app/page.tsx");
-assert(/Magneto — v0\.18\.0/.test(page) && page.includes("web v0.18.0"), "title v1.55");
+assert(/Magneto — v0\.19\.0/.test(page) && page.includes("web v0.19.0"), "title v1.55");
 assert(page.includes('import PowerPeakLine from "./power-peak-line"'), "page imports PowerPeakLine");
 const cardStart = page.indexOf("<h2 style={label}>Mystique power</h2>");
 const cardEnd = cardStart >= 0 ? page.indexOf("</section>", cardStart) : -1;
@@ -54,7 +54,7 @@ assert(/res\.status === 503[\s\S]{0,80}no peak yet/.test(magneto), "503 → 'no 
 assert(/res\.status === 401[\s\S]{0,80}peak unavailable/.test(magneto), "401 → 'peak unavailable'");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-peak.mjs"), "CI runs check-peak");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.18.0", "package stays 0.12.0");
+assert(pkg.version === "0.19.0", "package stays 0.12.0");
 
 // --- Model + cadence (real code) ---
 let peak = null;

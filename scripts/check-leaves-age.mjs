@@ -219,15 +219,15 @@ const libFiles = fs.readdirSync(path.join(root, "lib")).filter((f) => /\.(tsx?|m
 assert(lib.length > 0 && ![...appFiles, ...libFiles].some((f) => /["'`]qe\//.test(read(f))), "L7 no qe/ topic string in app/** or lib/*");
 const iH = page.indexOf("<h2 style={label}>FastAPI /health</h2>"), iL = page.indexOf("<LeavesAgeCard />"), iM = page.indexOf('<MgGroup label="Mystique"');
 assert(iH > 0 && iL > iH && iM > iL && (page.match(/<LeavesAgeCard \/>/g) || []).length === 1 &&
-  /<MgGroup label="Health"[\s\S]*?FastAPI \/health[\s\S]*?<\/section>\s*\{\/\*[^\n]*\*\/\}\s*<LeavesAgeCard \/>\s*<\/div>\s*<\/MgGroup>/.test(page) &&
+  /<MgGroup label="Health"[\s\S]*?FastAPI \/health[\s\S]*?<\/section>\s*\{\/\*[^\n]*\*\/\}\s*<LeavesAgeCard \/>\s*\{\/\*[^\n]*\*\/\}\s*<StatePersistCard \/>\s*<\/div>\s*<\/MgGroup>/.test(page) &&
   /import LeavesAgeCard from "\.\/leaves-age-card";/.test(page), "L8 card placed in the Health group right after FastAPI /health");
 const fl = mag.indexOf("export async function fetchLeavesAge"); const fls = fl >= 0 ? mag.slice(fl, fl + 1100) : "";
 assert(mag.includes('const LEAVES_AGE_PATH = "/telemetry/leaves/age";') && fls.includes("bearerFetch(LEAVES_AGE_PATH)") &&
   fls.includes("leaf ages unavailable (HTTP ${res.status})") && !/e\.message|String\(e\)|detail/.test(code(fls)), "L9 server fetch: read route only, fixed error texts (no thrown message / API detail)");
 
 // ---- V1 titles, W CI ----
-assert(page.includes('title: "Magneto — v0.18.0"') && /<h1[\s\S]*?Magneto — v0\.18\.0/.test(page) && page.includes("web v0.18.0)") &&
-  JSON.parse(read("package.json") || "{}").version === "0.18.0", "V1 titles v1.55 ×3, package 0.12.0");
+assert(page.includes('title: "Magneto — v0.19.0"') && /<h1[\s\S]*?Magneto — v0\.19\.0/.test(page) && page.includes("web v0.19.0)") &&
+  JSON.parse(read("package.json") || "{}").version === "0.19.0", "V1 titles v1.55 ×3, package 0.12.0");
 assert(/- run: node scripts\/check-link-health\.mjs\n\s+- run: node scripts\/check-leaves-age\.mjs\n/.test(read(".github/workflows/ci.yml")), "W CI runs check-leaves-age after check-link-health");
 
 console.log(`check-leaves-age: ${n - fails.length}/${n} passed`);

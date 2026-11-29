@@ -749,7 +749,7 @@ results.push(await test("W1 wiring", async () => {
   const mag = read("lib/magneto.ts");
   const src = read("lib/power-stats.mjs");
   const ci = read(".github/workflows/ci.yml");
-  ok(JSON.parse(read("package.json") || "{}").version === "0.18.0", "package 0.13.0");
+  ok(JSON.parse(read("package.json") || "{}").version === "0.19.0", "package 0.13.0");
   for (const [name, text] of [["card", card], ["route", route], ["lib", src]]) {
     ok(text.length > 0, `${name} missing`);
     ok(!/innerHTML|dangerouslySetInnerHTML/.test(text), `${name} has an HTML sink`);
