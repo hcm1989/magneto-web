@@ -160,8 +160,8 @@ for (const id of ["I01", "I04", "I06"]) {
 eq(JSON.parse((got.I04 && got.I04.body) || "{}").link_down?.join(","), KEYS.join(","), "T5 I04 link_down in INPUT_LEAVES order");
 // T6 pins
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v0.18.0"') && page.includes("web v0.18.0)"), "T6 titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.18.0", "T6 package 0.12.0");
+assert(page.includes('title: "Magneto — v0.19.0"') && page.includes("web v0.19.0)"), "T6 titles v1.55");
+eq(JSON.parse(read("package.json")).version, "0.19.0", "T6 package 0.12.0");
 const comp = read("app/sentinel-inputs-line.tsx") + read("lib/inputs.mjs");
 assert(!/router\.refresh|magneto-refresh|AUTO_REFRESH/.test(comp), "T6 never hooks the 12 s tick / magneto-refresh");
 assert(/fetch\("\/api\/inputs"/.test(read("app/sentinel-inputs-line.tsx")), "T6 line still polls /api/inputs on its own chain");

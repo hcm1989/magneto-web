@@ -17,7 +17,15 @@ import { normalizeRelays, catchRelays, type RelaysResult } from "@/lib/relays.mj
 import { normalizeLinkHealth, pickLinkHealth, catchLinkHealth, E_OLD_API, E_BAD, UNAUTH as LINK_UNAUTH, type LinkHealthResult } from "@/lib/link-health.mjs";
 import { normalizeLeavesAge, pickLeavesAge, catchLeavesAge, E_OLD_API as LA_E_OLD_API, E_BAD as LA_E_BAD, type LeavesAgeResult } from "@/lib/leaves-age.mjs";
 import { normalizeDhtStats, pickDhtStats, catchDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
-import { failText, httpText } from "@/lib/errtext.mjs";
+import { failText, httpText, isTokenUnset } from "@/lib/errtext.mjs";
+import {
+  normalizeStatePersist,
+  pickStatePersist,
+  catchStatePersist,
+  E_OLD_API as SP_E_OLD_API,
+  E_BAD as SP_E_BAD,
+  type StatePersistResult,
+} from "@/lib/state-persist.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1179,5 +1187,36 @@ export async function fetchSabretoothDhtStats(): Promise<DhtStatsResult> {
     return n.ok ? { ok: true, body: pickDhtStats(body) } : n;
   } catch (e) {
     return { ok: false, code: 0, error: catchDhtStats(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.81: read-only saver counters (GET /state/persist, magneto-api 0.119.0).
+ * Called only by the /api/state-persist proxy (the card's own 30 s chain): never from the 12 s render.
+ * 401 and a missing token return a code only (no text). Never the API's detail, never a thrown message.
+ */
+const STATE_PERSIST_PATH = "/state/persist";
+
+export async function fetchStatePersist(): Promise<StatePersistResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(STATE_PERSIST_PATH);
+    if (res.status === 401) return { ok: false, code: 401 };
+    if (res.status === 404) return { ok: false, code: 404, error: SP_E_OLD_API };
+    if (res.status !== 200) {
+      return { ok: false, code: res.status, error: `state saving unavailable (HTTP ${res.status})` };
+    }
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: SP_E_BAD };
+    }
+    const n = normalizeStatePersist(body);
+    return n.ok ? { ok: true, body: pickStatePersist(body as Record<string, unknown>) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    const error = catchStatePersist(e, res !== undefined);
+    return { ok: false, code: 0, error };
   }
 }

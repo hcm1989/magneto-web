@@ -290,7 +290,7 @@ assertNew(
 );
 
 // title after display asserts
-assert(pageSrc.includes('title: "Magneto — v0.18.0"'), "page title v1.71");
+assert(pageSrc.includes('title: "Magneto — v0.19.0"'), "page title v1.71");
 assert(!pageSrc.includes('title: "Magneto — v0.79"'), "no v0.79 title");
 assert(!pageSrc.includes('title: "Magneto — v0.76"'), "no v0.76 title");
 if (newFails.length) process.exit(1);

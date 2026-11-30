@@ -29,6 +29,7 @@ import SentinelLoadshedSummaryLine from "./sentinel-loadshed-summary-line";
 import RelayStateCard from "./relay-state-card";
 import SabretoothLinkHealthCard from "./sabretooth-link-health-card";
 import LeavesAgeCard from "./leaves-age-card";
+import StatePersistCard from "./state-persist-card";
 import SabretoothDhtStatsCard from "./sabretooth-dht-stats-card";
 import BillCheckCard from "./bill-check-card";
 import MystiqueContinuityCard from "./mystique-continuity-card";
@@ -40,7 +41,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.18.0" };
+export const metadata: Metadata = { title: "Magneto — v0.19.0" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -653,12 +654,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.18.0
+        Magneto — v0.19.0
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.18.0)
+        web v0.19.0)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -689,6 +690,9 @@ export default async function HomePage() {
 
       {/* v1.51: read-only leaf-age card — own 30 s chain via /api/leaves-age; live only; no controls */}
       <LeavesAgeCard />
+
+      {/* v1.81: read-only state-saving card — own 30 s chain; display only; not in the group summary */}
+      <StatePersistCard />
 
       </div>
       </MgGroup>

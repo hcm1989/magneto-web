@@ -60,6 +60,7 @@ jobs:
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
       - run: node scripts/check-link-rejected.mjs
+      - run: node scripts/check-state-persist.mjs
       - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
@@ -82,3 +83,6 @@ jobs:
       - run: node scripts/check-link-rejected.mjs --base
         env:
           LINK_REJ_BASE: 559ea1e04e32bbc374d6645e8c39f1ca6df0c77b
+      - run: node scripts/check-state-persist.mjs --base
+        env:
+          STATE_PERSIST_BASE: 8230a63b748aaf56bf066505a2b48f5803f267f2
