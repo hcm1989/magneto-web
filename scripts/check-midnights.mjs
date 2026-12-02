@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * CI (v1.84): midnight-readings card. Rows MD1-MD14.
+ * CI (v1.84, v1.84.1): midnight-readings card. Rows MD1-MD15.
  * Three CI runs: plain (before the build), under TZ=America/Los_Angeles (kills a local-getDay weekday mutant), and --post-build (after
  * npm run build: the leak scan of .next MUST run, it fails instead of skipping when .next/static is absent).
+ * v1.84.1: only --post-build scans .next. A plain run never scans a .next it finds (its build is of unknown provenance, M-3).
+ * Text is split on CRLF or LF, so a Windows core.autocrlf=true checkout gives the same rows as Linux CI (M-4).
+ * MD15 re-runs MD12 and MD14 on a CRLF twin of the files they read, with a planted foreign .next (Linux CI never sees CRLF).
  * --base is fail-on-main against MIDNIGHTS_BASE (the pre-slice main). It expects MD1-MD13 FAIL, then prints BASE-FAIL OK.
  * A load problem prints BASE-LOAD STOP and exits 1. It never prints BASE-FAIL OK on a load problem.
  * --root=<absolute dir> runs the rows against another tree (no git): used to show the rows fail on a main tree.
@@ -40,7 +43,8 @@ const CLIENT_LIBS = [
 ];
 const FIXTURES = ["ok", "fresh", "empty-window"];
 const BASE_ROWS = ["MD1", "MD2", "MD3", "MD4", "MD5", "MD6", "MD7", "MD8", "MD9", "MD10", "MD11", "MD12", "MD13"];
-const HEAD_ROWS = BASE_ROWS.concat(["MD14"]);
+const HEAD_ROWS = BASE_ROWS.concat(["MD14", "MD15"]);
+const lines = (text) => text.split(/\r?\n/);
 const BODY_KEYS = ["schema_version", "as_of", "today", "days_requested", "stored", "days", "totals"];
 const ROW_KEYS = ["date", "wh", "kwh", "t", "late"];
 
@@ -464,19 +468,21 @@ async function rowMD11(root) {
   ok(route.includes("fetchMidnights()"), "proxy calls the fetcher");
 }
 
-async function renderCard(root, card) {
-  const req = createRequire(path.join(root, "package.json"));
+// host: the tree whose node_modules render the card (the MD15 twin has none, it borrows the checkout's). The lib imports point at root.
+async function renderCard(root, card, host = root) {
+  const req = createRequire(path.join(host, "package.json"));
   const ts = req("typescript");
   const React = req("react");
   const { renderToStaticMarkup } = req("react-dom/server");
+  const libUrl = (name) => pathToFileURL(path.join(root, "lib", name)).href;
   let src = readText(root, "app/midnights-card.tsx");
   src = src.replace(/^"use client";\s*/, "");
-  src = src.replace('from "@/lib/midnights.mjs"', 'from "../lib/midnights.mjs"').replace('from "@/lib/waiting.mjs"', 'from "../lib/waiting.mjs"');
+  src = src.replace('from "@/lib/midnights.mjs"', 'from "' + libUrl("midnights.mjs") + '"').replace('from "@/lib/waiting.mjs"', 'from "' + libUrl("waiting.mjs") + '"');
   const js = ts.transpileModule(src, {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
     fileName: "midnights-card.tsx",
   }).outputText;
-  const tmp = path.join(root, "scripts", "_md_ssr_view_" + crypto.randomBytes(4).toString("hex") + ".mjs");
+  const tmp = path.join(host, "scripts", "_md_ssr_view_" + crypto.randomBytes(4).toString("hex") + ".mjs");
   fs.writeFileSync(tmp, js);
   try {
     const mod = await import(pathToFileURL(tmp).href);
@@ -489,7 +495,10 @@ async function renderCard(root, card) {
   }
 }
 
-async function rowMD12(root) {
+async function rowMD12(root, opt = {}) {
+  const postBuild = opt.postBuild ?? POST_BUILD;
+  const host = opt.host ?? root;
+  const say = opt.say ?? console.log;
   const lib = readText(root, "lib/midnights.mjs");
   const card = readText(root, "app/midnights-card.tsx");
   const route = readText(root, "app/api/midnights/route.ts");
@@ -509,7 +518,7 @@ async function rowMD12(root) {
   for (const rel of CLIENT_LIBS) ok(nameScan(readText(root, rel)).stray === 0, rel + " stray name");
   const mod = await loadMod(root);
   const okCard = show(mod, readFix(root, "ok")).card;
-  const rendered = await renderCard(root, okCard);
+  const rendered = await renderCard(root, okCard, host);
   ok(rendered.loading.includes('data-state="loading"'), "SSR loading");
   const html = rendered.html;
   want((html.match(/<li /g) || []).length, 31, "31 list items");
@@ -521,18 +530,18 @@ async function rowMD12(root) {
   ok(/<li [^>]*aria-label="[^"]*5354\.392 kWh/.test(html), "row aria-label has the exact reading");
   ok(!/<img|onerror|<script/i.test(html), "SSR has no img/script");
   for (const name of ["fresh", "empty-window"]) {
-    const h = (await renderCard(root, show(mod, readFix(root, name)).card)).html;
+    const h = (await renderCard(root, show(mod, readFix(root, name)).card, host)).html;
     ok(!/<img|onerror/i.test(h), name + " SSR clean");
     ok(h.includes('data-state="' + (name === "fresh" ? "ok" : "empty") + '"'), name + " state attr");
   }
   const hostile = show(mod, (() => { const b = clone(readFix(root, "ok")); b.source = "<img src=x onerror=alert(1)>"; b.tz = "/var/lib/x"; b.path = "/var/x"; return b; })());
-  const hh = (await renderCard(root, hostile.card)).html;
+  const hh = (await renderCard(root, hostile.card, host)).html;
   ok(!/<img|onerror|\/var\//i.test(hh), "hostile extras never reach the page");
   const planted = clone(readFix(root, "ok")); planted.days[3].date = "<img src=x onerror=alert(1)>";
   const pc = mod.buildMidnightsCard(mod.stepMidnights(null, { ok: true, body: planted }, CLOCK), 1);
   want(pc.stateKey, "error", "planted date is a bad payload");
-  ok(!/<img|onerror/i.test((await renderCard(root, pc)).html), "planted date not rendered");
-  const err = (await renderCard(root, mod.buildMidnightsCard(mod.stepMidnights(null, { ok: false, code: 503, error: mod.E_TZ }, CLOCK), 1))).html;
+  ok(!/<img|onerror/i.test((await renderCard(root, pc, host)).html), "planted date not rendered");
+  const err = (await renderCard(root, mod.buildMidnightsCard(mod.stepMidnights(null, { ok: false, code: 503, error: mod.E_TZ }, CLOCK), 1), host)).html;
   ok(err.includes('data-state="error"') && err.includes(mod.E_TZ), "error markup");
   // The scanner itself: a planted tree must be caught by every needle (so "0 hits" below means something).
   const probe = fs.mkdtempSync(path.join(os.tmpdir(), "midnights-scan-"));
@@ -544,17 +553,21 @@ async function rowMD12(root) {
     ok(pr.files === 5 && pr.withToken === 1 && pr.withLanIp === 1 && pr.withUpstreamPath === 1 && pr.withStrayName === 1, "scanner self-test: " + JSON.stringify(pr));
   } finally { fs.rmSync(probe, { recursive: true, force: true }); }
   const nextStatic = path.join(root, ".next", "static");
-  if (POST_BUILD) ok(fs.existsSync(nextStatic) && fs.existsSync(path.join(root, ".next", "server")), "--post-build needs .next/static and .next/server (run npm run build first); the leak scan may not be skipped");
-  if (fs.existsSync(nextStatic)) {
-    const st = scanTree(nextStatic, LEAK_TOKENS);
-    console.log("leak-scan RAN needles=" + LEAK_TOKENS.length + " static: files=" + st.files + " withToken=" + st.withToken + " withStrayName=" + st.withStrayName + " withLanIp=" + st.withLanIp + " withUpstreamPath=" + st.withUpstreamPath);
-    ok(st.files > 0, "static scan saw no files");
-    ok(st.withToken === 0 && st.withStrayName === 0 && st.withLanIp === 0 && st.withUpstreamPath === 0, "static leak");
-    const sv = scanTree(path.join(root, ".next", "server"), LEAK_TOKENS);
-    console.log("leak-scan RAN server: files=" + sv.files + " withToken=" + sv.withToken);
-    ok(sv.withToken === 0, "server bundle has a dummy token");
-    if (POST_BUILD) ok(fs.existsSync(path.join(root, ".next", "server", "app", "api", "midnights", "route.js")), "the build holds /api/midnights (it is this slice's build)");
-  } else console.log("leak-scan SKIPPED (no .next/static: plain run before the build; CI runs --post-build after npm run build)");
+  // M-3 (v1.84.1): a plain run builds nothing, so any .next it finds is of unknown provenance (an older build, another branch). It is not
+  // scanned and cannot fail the row. Only --post-build, which CI runs right after npm run build, scans, and there the scan cannot be skipped.
+  if (!postBuild) {
+    say("leak-scan SKIPPED (plain run: a .next it finds is not scanned, " + (fs.existsSync(nextStatic) ? "one is present" : "none present") + "; CI runs --post-build right after npm run build)");
+    return;
+  }
+  ok(fs.existsSync(nextStatic) && fs.existsSync(path.join(root, ".next", "server")), "--post-build needs .next/static and .next/server (run npm run build first); the leak scan may not be skipped");
+  const st = scanTree(nextStatic, LEAK_TOKENS);
+  say("leak-scan RAN needles=" + LEAK_TOKENS.length + " static: files=" + st.files + " withToken=" + st.withToken + " withStrayName=" + st.withStrayName + " withLanIp=" + st.withLanIp + " withUpstreamPath=" + st.withUpstreamPath);
+  ok(st.files > 0, "static scan saw no files");
+  ok(st.withToken === 0 && st.withStrayName === 0 && st.withLanIp === 0 && st.withUpstreamPath === 0, "static leak");
+  const sv = scanTree(path.join(root, ".next", "server"), LEAK_TOKENS);
+  say("leak-scan RAN server: files=" + sv.files + " withToken=" + sv.withToken);
+  ok(sv.withToken === 0, "server bundle has a dummy token");
+  ok(fs.existsSync(path.join(root, ".next", "server", "app", "api", "midnights", "route.js")), "the build holds /api/midnights (it is this slice's build)");
 }
 
 async function rowMD13(root) {
@@ -570,7 +583,7 @@ async function rowMD13(root) {
 }
 
 async function rowMD14(root) {
-  const ci = readText(root, ".github/workflows/ci.yml").split("\n");
+  const ci = lines(readText(root, ".github/workflows/ci.yml"));
   const at = (pred) => ci.findIndex((l) => pred(l.trim()));
   want(ci.filter((l) => l.trim() === "- run: node scripts/check-midnights.mjs").length, 1, "one plain check");
   want(ci.filter((l) => l.trim() === "- run: TZ=America/Los_Angeles node scripts/check-midnights.mjs").length, 1, "one TZ=America/Los_Angeles check");
@@ -593,7 +606,42 @@ async function rowMD14(root) {
   for (const n of FIXTURES) readFix(root, n);
 }
 
-const ROWS = { MD1: rowMD1, MD2: rowMD2, MD3: rowMD3, MD4: rowMD4, MD5: rowMD5, MD6: rowMD6, MD7: rowMD7, MD8: rowMD8, MD9: rowMD9, MD10: rowMD10, MD11: rowMD11, MD12: rowMD12, MD13: rowMD13, MD14: rowMD14 };
+// MD15: the files MD12 and MD14 read, copied to a temp twin with every line ending CRLF (what git gives a core.autocrlf=true checkout).
+const TWIN_DIRS = ["app", "lib", "scripts/fixtures/midnights-bodies"];
+const TWIN_FILES = [".github/workflows/ci.yml", "package.json", "package-lock.json", "midnights-modules.d.ts", "scripts/fake-magneto-api-v184.mjs"];
+function crlfCopy(from, to) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  const buf = fs.readFileSync(from);
+  if (buf.includes(0)) { fs.writeFileSync(to, buf); return; }
+  fs.writeFileSync(to, buf.toString("utf8").replace(/\r?\n/g, "\r\n"));
+}
+async function rowMD15(root) {
+  const twin = fs.mkdtempSync(path.join(os.tmpdir(), "midnights-crlf-"));
+  try {
+    for (const rel of TWIN_FILES) crlfCopy(path.join(root, rel), path.join(twin, rel));
+    for (const dir of TWIN_DIRS) for (const f of walkFiles(path.join(root, dir))) crlfCopy(f, path.join(twin, path.relative(root, f)));
+    const ciText = readText(twin, ".github/workflows/ci.yml");
+    ok(ciText.includes("\r\n") && !/[^\r]\n/.test(ciText), "twin ci.yml is CRLF");
+    ok(ciText.split("\n").some((l) => l.endsWith("\r")), "an LF-only split of the twin keeps a CR (the v1.84 MD14 defect would show)");
+    await rowMD14(twin);
+    fs.mkdirSync(path.join(twin, ".next", "static", "chunks"), { recursive: true });
+    fs.mkdirSync(path.join(twin, ".next", "server"), { recursive: true });
+    fs.writeFileSync(path.join(twin, ".next", "static", "chunks", "foreign.js"), "var t=process.env." + NAME + ";\r\n");
+    fs.writeFileSync(path.join(twin, ".next", "server", "foreign.js"), "var x=1;\r\n");
+    const plain = [];
+    await rowMD12(twin, { postBuild: false, host: root, say: (l) => plain.push(l) });
+    ok(plain.length === 1 && plain[0].startsWith("leak-scan SKIPPED (plain run") && plain[0].includes("one is present"), "plain run does not scan a foreign .next: " + plain.join(" | "));
+    const hard = [];
+    let why = "";
+    try { await rowMD12(twin, { postBuild: true, host: root, say: (l) => hard.push(l) }); } catch (e) { why = (e && e.message) || String(e); }
+    want(why, "static leak", "--post-build still fails hard on a foreign .next with a stray name");
+    ok(hard.length === 1 && hard[0].includes("withStrayName=1"), "--post-build scanned the foreign .next: " + hard.join(" | "));
+  } finally {
+    fs.rmSync(twin, { recursive: true, force: true });
+  }
+}
+
+const ROWS = { MD1: rowMD1, MD2: rowMD2, MD3: rowMD3, MD4: rowMD4, MD5: rowMD5, MD6: rowMD6, MD7: rowMD7, MD8: rowMD8, MD9: rowMD9, MD10: rowMD10, MD11: rowMD11, MD12: rowMD12, MD13: rowMD13, MD14: rowMD14, MD15: rowMD15 };
 
 function git(args) {
   return spawnSync("git", ["-c", "core.autocrlf=false", "-c", "core.eol=lf", "-c", "core.fsmonitor=false", "--no-optional-locks", "-C", rootHere, ...args], { shell: false, encoding: "utf8" });
