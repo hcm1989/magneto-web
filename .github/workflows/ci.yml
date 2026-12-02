@@ -61,9 +61,15 @@ jobs:
       - run: node scripts/check-continuity-sessions.mjs
       - run: node scripts/check-link-rejected.mjs
       - run: node scripts/check-state-persist.mjs
+      - run: node scripts/check-midnights.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-midnights.mjs
       - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v162-not-a-token
+      - run: node scripts/check-midnights.mjs --post-build
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v162-not-a-token
@@ -86,3 +92,6 @@ jobs:
       - run: node scripts/check-state-persist.mjs --base
         env:
           STATE_PERSIST_BASE: 8230a63b748aaf56bf066505a2b48f5803f267f2
+      - run: node scripts/check-midnights.mjs --base
+        env:
+          MIDNIGHTS_BASE: d7161d9320f8cd946e011d21e35061a39a542e44

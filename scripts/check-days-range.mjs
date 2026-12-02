@@ -322,8 +322,8 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- T5 pins ----------
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v0.19.0"') && /<h1[\s\S]*?Magneto — v0\.19\.0/.test(page) && page.includes("web v0.19.0)"), "T5 titles v1.55 ×3");
-eq(JSON.parse(read("package.json") || "{}").version, "0.19.0", "T5 package stays 0.12.0");
+assert(page.includes('title: "Magneto — v0.20.0"') && /<h1[\s\S]*?Magneto — v0\.20\.0/.test(page) && page.includes("web v0.20.0)"), "T5 titles v1.55 ×3");
+eq(JSON.parse(read("package.json") || "{}").version, "0.20.0", "T5 package stays 0.12.0");
 const stripSrc = read("app/energy-days-strip.tsx");
 const libSrc = read("lib/days.mjs");
 eq((stripSrc.match(/localStorage/g) || []).length, 1, "T5 strip touches localStorage once");

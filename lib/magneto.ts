@@ -26,6 +26,14 @@ import {
   E_BAD as SP_E_BAD,
   type StatePersistResult,
 } from "@/lib/state-persist.mjs";
+import {
+  normalizeMidnights,
+  pickMidnights,
+  catchMidnights,
+  mapMidnightsHttp,
+  E_BAD as MD_E_BAD,
+  type MidnightsResult,
+} from "@/lib/midnights.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1218,5 +1226,37 @@ export async function fetchStatePersist(): Promise<StatePersistResult> {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     const error = catchStatePersist(e, res !== undefined);
     return { ok: false, code: 0, error };
+  }
+}
+
+/**
+ * v1.84: read-only Lisbon-midnight energy readings (GET /telemetry/mystique/energy/midnights, magneto-api 0.120.0).
+ * Called only by the /api/midnights proxy (the card's own 300 s chain): never from the 12 s render.
+ * The path is one fixed literal (days=31): no query from the browser reaches Magneto. 401 and a missing token return
+ * a code only (no text). A 503 detail is read only when it is one of the two fixed API strings. Never the API's
+ * detail text, never a thrown message.
+ */
+const MIDNIGHTS_PATH = "/telemetry/mystique/energy/midnights?days=31";
+
+export async function fetchMidnights(): Promise<MidnightsResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(MIDNIGHTS_PATH);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapMidnightsHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapMidnightsHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: MD_E_BAD };
+    }
+    const n = normalizeMidnights(body);
+    return n.ok ? { ok: true, body: pickMidnights(body as Record<string, unknown>) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchMidnights(e, res !== undefined) };
   }
 }
