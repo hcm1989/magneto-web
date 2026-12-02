@@ -25,16 +25,16 @@ assert(
   /Mystique energy Today[\s\S]*?<EnergyHoursStrip\s+hours=\{energyHours\}\s*\/>/.test(page),
   "strip under Mystique energy Today line",
 );
-assert(/<h1[\s\S]*?Magneto — v0\.19\.0/.test(page), "h1 v1.55");
+assert(/<h1[\s\S]*?Magneto — v0\.20\.0/.test(page), "h1 v1.55");
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(magneto.includes("/telemetry/mystique/energy/hours"), "magneto.ts hits /energy/hours");
-assert(page.includes("Magneto — v0.19.0"), "title v1.55");
+assert(page.includes("Magneto — v0.20.0"), "title v1.55");
 assert(
   page.includes("section[data-bill-alert]") && page.includes("saturate(0.22)"),
   "silent saturate + bill exemption still present",
 );
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.19.0", "package stays 0.12.0");
+assert(pkg.version === "0.20.0", "package stays 0.12.0");
 const hoursPath = path.join(root, "lib/hours.mjs");
 assert(fs.existsSync(hoursPath), "lib/hours.mjs present");
 const stripPath = path.join(root, "app/energy-hours-strip.tsx");

@@ -164,12 +164,12 @@ assert(!/setInterval|setTimeout|magneto-refresh|addEventListener/.test(nl), "S4 
 eq(sha(read("lib/nearlimit.mjs")), "30f257ca8c7fff7580ac09ce98521c4ef83d2053719cc37cf2e2d8037ac19dca", "S5 lib/nearlimit.mjs byte-identical to 2599d90");
 eq(sha(read("app/api/near-limit/route.ts")), "e96eb151a33631f1b5a4238ebdaed098e94411517c875bb8299e94b7ea4769c1", "S5 app/api/near-limit/route.ts byte-identical");
 eq(sha(read("app/offline-banner.tsx")), "2b91329843f4c3975845f5d7960bfcc5c04b8de8ffd6a75ad80d4404a1e7dbbe", "S5 app/offline-banner.tsx byte-identical (v1.25: + publishNear effect, controllers untouched)");
-eq(sha(read("package-lock.json")), "acbd1e8edefe567db5637f3aabda516270971e83add7d7fa882c34df0b193bab", "S6 lock pinned to v1.47 (next 15.5.28, postcss 8.5.32; no new deps)");
+eq(sha(read("package-lock.json")), "a07ee532a2b60e605184d2c46ddbc8897bd88ecce9709bb30527f6d30ba23b26", "S6 lock pinned to v1.47 (next 15.5.28, postcss 8.5.32; no new deps)");
 const pkg = JSON.parse(read("package.json") || "{}");
-eq(pkg.version, "0.19.0", "S6 package stays 0.12.0");
+eq(pkg.version, "0.20.0", "S6 package stays 0.12.0");
 eq(JSON.stringify([pkg.dependencies, pkg.devDependencies]), JSON.stringify([{ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }, { "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", typescript: "^5.6.0" }]), "S6 no new deps");
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v0.19.0"') && page.includes("Magneto — v0.19.0") && page.includes("web v0.19.0)"), "S7 titles v1.55");
+assert(page.includes('title: "Magneto — v0.20.0"') && page.includes("Magneto — v0.20.0") && page.includes("web v0.20.0)"), "S7 titles v1.55");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-nearlimit-recent: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`check-nearlimit-recent: ${n} asserts OK`);
