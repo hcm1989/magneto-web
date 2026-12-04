@@ -598,9 +598,9 @@ async function rowMD14(root) {
   want(ci.filter((l) => l.includes("MIDNIGHTS_BASE: " + BASE_SHA)).length, 1, "base pin");
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.20.0", "package.json");
-  want(lock.version, "0.20.0", "lock root");
-  want(lock.packages[""].version, "0.20.0", "lock packages");
+  want(pkg.version, "0.21.0", "package.json");
+  want(lock.version, "0.21.0", "lock root");
+  want(lock.packages[""].version, "0.21.0", "lock packages");
   want(JSON.stringify(pkg.dependencies), '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "no new dependency");
   ok(fs.existsSync(path.join(root, "scripts/fake-magneto-api-v184.mjs")), "fake api present");
   for (const n of FIXTURES) readFix(root, n);

@@ -170,8 +170,8 @@ assert(!/data from \{energyToday/.test(page), "old 'data from' wording gone");
 assert(/Today \{Number\(energyToday\.today_kwh\)\.toFixed\(1\)\} kWh/.test(page), "Today value text unchanged");
 
 // ---------- titles, packages, timers ----------
-assert(page.includes('title: "Magneto — v0.20.0"') && page.includes("Magneto — v0.20.0") && page.includes("web v0.20.0)"), "titles v1.55");
-eq(JSON.parse(read("package.json")).version, "0.20.0", "package unchanged");
+assert(page.includes('title: "Magneto — v0.21.0"') && page.includes("Magneto — v0.21.0") && page.includes("web v0.21.0)"), "titles v1.55");
+eq(JSON.parse(read("package.json")).version, "0.21.0", "package unchanged");
 eq(D.DAYS_POLL_MS, 300000, "days 5 min chain unchanged");
 const hs = strip(read("app/energy-hours-strip.tsx"));
 assert(!/setInterval|setTimeout|useEffect|magneto-refresh/.test(hs), "hours strip adds no timers");

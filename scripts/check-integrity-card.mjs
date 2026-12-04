@@ -145,7 +145,7 @@ const route = read("app/api/ingest/route.ts");
 assert(/fetchMystiqueIngest\(\)/.test(route) && !/POST|PUT|PATCH|DELETE/.test(route), "route still passes fetchMystiqueIngest, GET only");
 assert(!fs.existsSync(path.join(root, "app/api/ingest-card")), "no app/api/ingest-card (Q-2 B)");
 
-// --- proof 4: existing consumer checks do not read reason (they still run; version pins move with 0.20.0) ---
+// --- proof 4: existing consumer checks do not read reason (they still run; version pins move with 0.21.0) ---
 const ingestChk = read("scripts/check-ingest.mjs");
 const busChk = read("scripts/check-bus.mjs");
 assert(ingestChk.includes("fetchMystiqueIngest") && !ingestChk.includes("ingestFailReason") && !ingestChk.includes("reason"), "check-ingest does not read reason");
@@ -168,10 +168,10 @@ assert(libImports.length === 1 && libImports[0].includes("./errtext.mjs"), "card
 assert(reasonImports.length === 1 && reasonImports[0].includes("./errtext.mjs"), "reason module imports only errtext");
 const pkg = JSON.parse(read("package.json") || "{}");
 const lock = JSON.parse(read("package-lock.json") || "{}");
-eq(pkg.version, "0.20.0", "package 0.20.0");
-eq(lock.version, "0.20.0", "lock root 0.20.0");
-eq(lock.packages && lock.packages[""] && lock.packages[""].version, "0.20.0", "lock packages 0.20.0");
-assert(page.includes('title: "Magneto — v0.20.0"') && /<h1[\s\S]*?Magneto — v0\.20\.0/.test(page) && page.includes("web v0.20.0)"), "title, h1, subtitle 0.20.0");
+eq(pkg.version, "0.21.0", "package 0.21.0");
+eq(lock.version, "0.21.0", "lock root 0.21.0");
+eq(lock.packages && lock.packages[""] && lock.packages[""].version, "0.21.0", "lock packages 0.21.0");
+assert(page.includes('title: "Magneto — v0.21.0"') && /<h1[\s\S]*?Magneto — v0\.21\.0/.test(page) && page.includes("web v0.21.0)"), "title, h1, subtitle 0.21.0");
 const ci = read(".github/workflows/ci.yml");
 assert(ci.includes("node scripts/check-integrity-card.mjs"), "CI runs check-integrity-card");
 const monthsAt = ci.indexOf("node scripts/check-energy-months.mjs");
