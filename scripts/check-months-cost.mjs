@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CI (v1.87 r4): read-only energy cost by month card (GET /telemetry/mystique/energy/months/cost via /api/months-cost). Rows MC1-MC15.
+ * CI (v1.87): read-only energy cost by month card (GET /telemetry/mystique/energy/months/cost via /api/months-cost). Rows MC1-MC15.
  * Run order: both runs happen BEFORE any build in a clean tree except --post-build (npm run build rewrites next-env.d.ts, which breaks check-ingest).
  * Two CI runs: plain (before the build) and --post-build (after npm run build: the .next leak scan MUST run there; it fails
  * instead of skipping when .next/static is absent). A plain run never scans a .next it finds (unknown provenance).
@@ -306,6 +306,31 @@ async function rowMC8(root) {
   want(m.normalizeMonthsCost(b14).error, m.E_BAD, "row kwh 291.14 is not a whole tenth (N-13)");
   const t24 = clone(okb); t24.totals.kwh = 3137.24;
   want(m.normalizeMonthsCost(t24).error, m.E_BAD, "totals.kwh 3137.24 is not a whole tenth (N-13)");
+  // N-15: the claim is "every accepted kwh rounds to a whole tenth (within 1e-6)", not "is a whole tenth". A near-tenth inside the
+  // window is accepted and shown as 291.1 kWh. This positive row pins the tolerance direction (it kills sumK floor and an exact-match tolerance).
+  const near = clone(okb); near.months[iOk].kwh = 291.09999992;
+  const nn = m.normalizeMonthsCost(near);
+  ok(nn.ok === true, "N-15 row kwh 291.09999992 (whole tenth within 1e-6) is accepted: " + (nn.error || "ok"));
+  ok(m.normalizeMonthsCost(m.pickMonthsCost(near)).ok === true, "N-15 the picked near-tenth body is accepted too");
+  const nrowK = nn.ok ? nn.view.rows.find((r) => r.month === near.months[iOk].month) : null;
+  ok(nrowK && nrowK.kwh === 291.09999992, "N-15 the accepted row keeps the API value");
+  const ncard = show(m, near).card;
+  ok(ncard.recent.concat(ncard.older).find((r) => r.key === near.months[iOk].month).note.startsWith("291.1 kWh"), "N-15 the near-tenth row is shown as 291.1 kWh");
+  const tnear = clone(okb); tnear.totals.kwh = 3137.20000008;
+  ok(m.normalizeMonthsCost(tnear).ok === true, "N-15 totals.kwh 3137.20000008 (whole tenth within 1e-6) is accepted");
+  // N-16: totals.kwh below zero is rejected (rows already reject kwh < 0). Only one priced row, with 0 kWh, so only totals.kwh differs.
+  const zero = (totK) => {
+    const b = clone(okb);
+    b.months.forEach((r, k) => { if (r.total_eur !== null && k !== iOk) { r.status = "unknown"; r.reason = "missing snapshot"; r.wh = null; r.kwh = null; r.days_covered = null; r.energy_eur = null; r.power_eur = null; r.total_eur = null; } });
+    const z = b.months[iOk]; z.wh = 0; z.kwh = 0; z.energy_eur = 0; z.total_eur = z.power_eur;
+    const cnt = (s) => b.months.filter((x) => x.status === s).length;
+    Object.assign(b.totals, { months_ok: cnt("ok"), months_partial: cnt("partial"), months_in_progress: cnt("in_progress"), months_pending: cnt("pending"), months_unknown: cnt("unknown"),
+      months_priced: 1, months_unpriced: 11, kwh: totK, energy_eur: 0, power_eur: z.power_eur, total_eur: z.power_eur });
+    return b;
+  };
+  ok(m.normalizeMonthsCost(zero(0)).ok === true, "N-16 control: one priced row of 0 kWh with totals.kwh 0 is accepted");
+  ok(m.normalizeMonthsCost(zero(-0)).ok === true, "N-16 control: totals.kwh -0 is accepted");
+  want(m.normalizeMonthsCost(zero(-1e-7)).error, m.E_BAD, "totals.kwh -1e-7 is rejected (it showed -0.0 kWh)");
   const c = m.buildMonthsCostCard(m.stepMonthsCost(null, { ok: true, body: (() => { const b = clone(base); b.months[iP].total_eur = 999; return b; })() }, CLOCK), 1000);
   want(c.stateKey + "|" + c.message, "error|" + m.E_BAD, "a bad body reaching the browser still renders no euro");
 }
