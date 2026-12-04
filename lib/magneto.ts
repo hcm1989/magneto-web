@@ -34,6 +34,14 @@ import {
   E_BAD as MD_E_BAD,
   type MidnightsResult,
 } from "@/lib/midnights.mjs";
+import {
+  normalizeMonthsCost,
+  pickMonthsCost,
+  catchMonthsCost,
+  mapMonthsCostHttp,
+  E_BAD as MC_E_BAD,
+  type MonthsCostResult,
+} from "@/lib/months-cost.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1258,5 +1266,37 @@ export async function fetchMidnights(): Promise<MidnightsResult> {
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchMidnights(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.87: read-only energy cost by month (GET /telemetry/mystique/energy/months/cost, magneto-api 0.121.0).
+ * Called only by the /api/months-cost proxy (the card's own 300 s chain): never from the 12 s render.
+ * The path is one fixed literal (months=12): no query from the browser reaches Magneto. 401 and a missing token return
+ * a code only (no text). A 503 detail is read only when it is one of the two fixed API strings. Never the API's
+ * detail text, never a reason text it did not validate, never a thrown message.
+ */
+const MONTHS_COST_PATH = "/telemetry/mystique/energy/months/cost?months=12";
+
+export async function fetchMonthsCost(): Promise<MonthsCostResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(MONTHS_COST_PATH);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapMonthsCostHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapMonthsCostHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: MC_E_BAD };
+    }
+    const n = normalizeMonthsCost(body);
+    return n.ok ? { ok: true, body: pickMonthsCost(body as Record<string, unknown>) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchMonthsCost(e, res !== undefined) };
   }
 }

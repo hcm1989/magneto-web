@@ -63,6 +63,7 @@ jobs:
       - run: node scripts/check-state-persist.mjs
       - run: node scripts/check-midnights.mjs
       - run: TZ=America/Los_Angeles node scripts/check-midnights.mjs
+      - run: node scripts/check-months-cost.mjs
       - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
@@ -70,6 +71,10 @@ jobs:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v162-not-a-token
       - run: node scripts/check-midnights.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v162-not-a-token
+      - run: node scripts/check-months-cost.mjs --post-build
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v162-not-a-token
