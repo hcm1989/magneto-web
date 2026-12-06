@@ -1,0 +1,148 @@
+declare module "@/lib/energy-window.mjs" {
+  export const CLIENT_TIMEOUT_MS: number;
+  export const MAX_DAYS: number;
+  export const DATE_MIN: string;
+  export const DATE_MAX: string;
+  export const LISBON: string;
+  export const DATE_RE: RegExp;
+  export const C_GREEN: string;
+  export const C_AMBER: string;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const TITLE: string;
+  export const CAPTION: string;
+  export const LOADING: string;
+  export const LABEL: string;
+  export const UNAUTH: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const E_WAIT: string;
+  export const E_TZ: string;
+  export const E_422: string;
+  export const E_400: string;
+  export const OK_NOTE: string;
+  export const TZ_NOTE: string;
+  export const HINT_OPEN: string;
+  export const HINT_FUTURE: string;
+  export const RETENTION: string;
+  export const BLIND: string;
+  export const R_MISSING: string;
+  export const R_DECREASED: string;
+  export const REASON_ENTER: string;
+  export const REASON_BAD: string;
+  export const REASON_BOUNDS: string;
+  export const REASON_ORDER: string;
+  export const REASON_LONG: string;
+
+  export type EnergyWindowStatus = "ok" | "partial" | "pending" | "unknown";
+  export type EnergyWindowSnap = { wh: number; t: string; late: boolean; date: string };
+  export type EnergyWindowView = {
+    tzLisbon: boolean;
+    asOf: string;
+    today: string;
+    start: string;
+    end: string;
+    days: number;
+    status: EnergyWindowStatus;
+    reason: string | null;
+    snapStart: EnergyWindowSnap | null;
+    snapEnd: EnergyWindowSnap | null;
+    late: boolean;
+    wh: number | null;
+    kwh: number | null;
+    snapshots: { count: number; first: string; last: string };
+  };
+  export type EnergyWindowNorm = { ok: true; view: EnergyWindowView } | { ok: false; code: number; error: string };
+  export type EnergyWindowResult =
+    | { ok: true; body: Record<string, unknown> }
+    | { ok: false; code: number; error?: string; kind?: "token_unset" };
+  export type EnergyWindowPreset = {
+    id: string;
+    label: string;
+    start: string | null;
+    end: string | null;
+    disabled: boolean;
+    scent: string | null;
+  };
+  export type EnergyWindowPresets = {
+    today: string;
+    yesterday: EnergyWindowPreset;
+    last7: EnergyWindowPreset;
+    monthSoFar: EnergyWindowPreset;
+    lastMonth: EnergyWindowPreset;
+  };
+  export type EnergyWindowPhase = "idle" | "loading" | "ok" | "partial" | "pending" | "unknown" | "invalid" | "waiting" | "error" | "unauth";
+  export type EnergyWindowState = {
+    phase: EnergyWindowPhase;
+    presets: EnergyWindowPresets | null;
+    selected: string;
+    today: string | null;
+    customStart: string;
+    customEnd: string;
+    range: { start: string; end: string } | null;
+    data: EnergyWindowView | null;
+    error: string | null;
+    code: number | null;
+    inflight: { start: string; end: string } | null;
+  };
+  export type EnergyWindowPresetButton = { id: string; text: string; pressed: boolean; disabled: boolean };
+  export type EnergyWindowCard = {
+    title: string;
+    stateKey: EnergyWindowPhase;
+    tone: "green" | "amber" | "grey";
+    pill: string | null;
+    busy: boolean;
+    message: string | null;
+    heading: string | null;
+    value: string | null;
+    note: string | null;
+    tzNote: string | null;
+    skewNote: string | null;
+    hint: string | null;
+    footer: string | null;
+    again: boolean;
+    audit: string[] | null;
+    presets: EnergyWindowPresetButton[];
+    customStart: string;
+    customEnd: string;
+    customMessage: string | null;
+    applyDisabled: boolean;
+    retention: string;
+    caption: string;
+    aria: string;
+  };
+
+  export function lisbonToday(nowMs: number): string | null;
+  export function addDays(ymd: string, n: number): string | null;
+  export function inclusiveDays(start: string, end: string): number | null;
+  export function presets(today: string): EnergyWindowPresets | null;
+  export function validateRange(start: string, end: string): { ok: true; start: string; end: string } | { ok: false; reason: string };
+  export function customForm(start: string, end: string): { ok: true; message: null; start: string; end: string } | { ok: false; message: string };
+  export function rangeHint(start: string, end: string, today: string | null): string | null;
+  export function mapEnergyWindowHttp(status: number, detail?: unknown): EnergyWindowResult;
+  export function normalizeEnergyWindow(body: unknown, req: { start: string; end: string }): EnergyWindowNorm;
+  export function pickEnergyWindow(body: Record<string, unknown>): Record<string, unknown>;
+  export function catchEnergyWindow(e: unknown, responded: boolean): string;
+  export function safeError(input: unknown): string;
+  export function createEnergyWindowState(): EnergyWindowState;
+  export function stepEnergyWindow(prev: EnergyWindowState | null, event: { type: string; [key: string]: unknown }): EnergyWindowState;
+  export function buildEnergyWindowCard(state: EnergyWindowState | null): EnergyWindowCard;
+  export function toneColor(tone: string): string;
+  export function createEnergyWindowController(opts: {
+    fetchFn: (start: string, end: string, signal: AbortSignal) => Promise<unknown>;
+    onCard: (card: EnergyWindowCard, state: EnergyWindowState) => void;
+    nowFn?: () => number;
+  }): {
+    start: () => Promise<void>;
+    stop: () => void;
+    select: (id: string) => Promise<void> | void;
+    setCustom: (start: string, end: string) => void;
+    apply: () => Promise<void> | void;
+    again: () => Promise<void> | void;
+    getState: () => EnergyWindowState;
+  };
+}
