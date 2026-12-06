@@ -99,7 +99,7 @@ export function EnergyWindowCardView({
             aria-pressed={p.pressed}
             disabled={p.disabled}
             data-preset={p.id}
-            onClick={() => onPreset?.(p.id)}
+            onClick={(e) => { onPreset?.(p.id); e.currentTarget.focus(); }}
           >
             {p.text}
           </button>
@@ -111,12 +111,12 @@ export function EnergyWindowCardView({
         <input id="ew-from" type="date" min="2020-01-01" max="2100-12-31" value={card.customStart} style={inputS} onChange={(e) => onCustom?.(e.target.value, card.customEnd)} />
         <label htmlFor="ew-to" style={labelS}>To (inclusive)</label>
         <input id="ew-to" type="date" min="2020-01-01" max="2100-12-31" value={card.customEnd} style={inputS} onChange={(e) => onCustom?.(card.customStart, e.target.value)} />
-        <button type="button" data-apply="1" disabled={card.applyDisabled} style={{ ...btnS, marginTop: "0.55rem" }} onClick={() => onApply?.()}>Apply</button>
+        <button type="button" data-apply="1" disabled={card.applyDisabled} style={{ ...btnS, marginTop: "0.55rem" }} onClick={(e) => { onApply?.(); e.currentTarget.focus(); }}>Apply</button>
         {card.customMessage ? <p role="status" style={footS}>{card.customMessage}</p> : null}
         {card.hint ? <p style={footS}>{card.hint}</p> : null}
         <p style={footS}>{card.retention}</p>
       </details>
-      <div data-result="1" aria-live="polite" aria-busy={card.busy ? "true" : "false"}>
+      <div role="group" aria-label={card.aria} data-result="1" aria-live="polite" aria-busy={card.busy ? "true" : "false"}>
         {card.heading ? <p style={footS}>{card.heading}</p> : null}
         {card.value ? <p data-value="1" style={valueS}>{card.value}</p> : null}
         {card.note ? <p style={msgS}>{card.note}</p> : null}
@@ -124,7 +124,7 @@ export function EnergyWindowCardView({
         {card.tzNote ? <p style={footS}>{card.tzNote}</p> : null}
         {card.skewNote ? <p style={footS}>{card.skewNote}</p> : null}
         {card.footer ? <p style={footS}>{card.footer}</p> : null}
-        {card.again ? <button type="button" data-again="1" style={{ ...btnS, marginTop: "0.55rem" }} onClick={() => onAgain?.()}>Check again</button> : null}
+        {card.again ? <button type="button" data-again="1" style={{ ...btnS, marginTop: "0.55rem" }} onClick={(e) => { onAgain?.(); e.currentTarget.focus(); }}>Check again</button> : null}
       </div>
       {card.audit ? (
         <details data-audit="1">
