@@ -42,6 +42,15 @@ import {
   E_BAD as MC_E_BAD,
   type MonthsCostResult,
 } from "@/lib/months-cost.mjs";
+import {
+  normalizeEnergyWindow,
+  pickEnergyWindow,
+  catchEnergyWindow,
+  mapEnergyWindowHttp,
+  validateRange,
+  E_BAD as EW_E_BAD,
+  type EnergyWindowResult,
+} from "@/lib/energy-window.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1298,5 +1307,38 @@ export async function fetchMonthsCost(): Promise<MonthsCostResult> {
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchMonthsCost(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.90: read-only kWh for a date range (GET /telemetry/mystique/energy/window, magneto-api 0.122.0).
+ * Called only by the /api/energy-window proxy, on user action: never from the 12 s render.
+ * start and end are validated again here. The upstream URL is rebuilt from those two strings.
+ * 401 and a missing token return a code only (no text). A 503 detail is read only when it is one of the two
+ * fixed API strings. Never the API's detail text, never a reason text it did not validate, never a thrown message.
+ */
+export async function fetchEnergyWindow(start: string, end: string): Promise<EnergyWindowResult> {
+  const v = validateRange(start, end);
+  if (!v.ok) return { ok: false, code: 400, error: httpText("energy window", 400) };
+  const path = "/telemetry/mystique/energy/window?start=" + v.start + "&end=" + v.end;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapEnergyWindowHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapEnergyWindowHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: EW_E_BAD };
+    }
+    const n = normalizeEnergyWindow(body, { start: v.start, end: v.end });
+    return n.ok ? { ok: true, body: pickEnergyWindow(body as Record<string, unknown>) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchEnergyWindow(e, res !== undefined) };
   }
 }

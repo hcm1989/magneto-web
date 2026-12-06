@@ -31,8 +31,8 @@ assert(
   /<EnergyHoursStrip[\s\S]*?<EnergyDaysStrip\s*\/>[\s\S]*?<IngestHealthLine/.test(page),
   "days after hours before ingest",
 );
-assert(/Magneto — v0\.21\.0/.test(page), "title v1.55");
-assert(page.includes("web v0.21.0"), "cite web v0.21.0");
+assert(/Magneto — v0\.22\.0/.test(page), "title v1.55");
+assert(page.includes("web v0.22.0"), "cite web v0.22.0");
 
 const magneto = fs.readFileSync(path.join(root, "lib/magneto.ts"), "utf8");
 assert(
@@ -61,7 +61,7 @@ assert(!strip.includes("AUTO_REFRESH") && !strip.includes("12_000") && !strip.in
 assert(strip.includes("data-partial-marker") || strip.includes("marker"), "partial marker");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.21.0", "package stays 0.12.0");
+assert(pkg.version === "0.22.0", "package stays 0.12.0");
 
 const daysPath = path.join(root, "lib/days.mjs");
 assert(fs.existsSync(daysPath), "lib/days.mjs present");
