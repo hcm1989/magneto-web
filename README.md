@@ -1011,10 +1011,16 @@ Package **0.22.0** (`Magneto — v0.22.0`, `web v0.22.0)`). Web only: no API, de
 
 The energy-window card stays on the page when the browser cannot produce a Europe/Lisbon calendar day. `lisbonToday` is total: the clock function, the `Intl` constructor, `formatToParts` and the parts walk sit in one try, and any failure returns null. Mount, a preset click and Check again then show `energy window: Lisbon calendar unavailable`, with the four presets as label-only disabled buttons. The idle first render is unchanged (no buttons, `loading…`). A custom Apply still sends one request, and that result keeps the clock text once, as `clockNote`. The sentence is not repeated while it is already the message. Check again re-checks the clock: a preset in flight is aborted once and its late reply is dropped; the same custom range is fetched once. `start` returns a Promise. No entry point throws synchronously, and none of them reject.
 
-On the previous main (`70fe70b3`) a broken clock made `start`, `select` and `again` throw synchronously. Under jsdom with React 19.3.0 that unmounts the whole React root, sibling cards included, so the dashboard page fails to render. This slice removes that throw. `Array.isArray` and the element check are liveness-equivalent with the try (a throw is already null) and stay as defence in depth.
+On the previous main (`70fe70b3`) a broken clock made `start`, `select` and `again` throw synchronously. Under jsdom with React 19.3.0 that unmounts the whole React root, sibling cards included, so the dashboard page fails to render. This slice removes that throw. Neither guard is needed to stop a throw (the try turns any throw into null), and neither is redundant: `Array.isArray` rejects a non-throwing array-like and limits the walk to real arrays, and the element check rejects a primitive element. They stay as defence in depth.
 
 N-116..N-121 land in the same slice: the caption says Last month stays pending on the 1st, a same-range click moves the pressed button, the in-progress rows are built from pending and unknown bodies, the sequence-check cite matches the source line, the result region uses `role="group"` with the card's aria label, and a plain run prints `EW16 SKIP`.
 
 Package stays **0.22.0** (`Magneto — v0.22.0`, `web v0.22.0)`). v1.92 is this label only. Web only: no API, desktop, MQTT, or firmware change. The proxy route is unchanged. A wrong but finite clock still ends on the existing HTTP 400 text; that case is parked. Desktop shows this clock sentence twice; this card shows it once.
 
 Human prove, after this is merged, normal path only: `title-h1-v0.22.0`, `card-last-month-on-mount`, `caption-on-the-1st`, `same-dates-pressed-moves`. The broken-clock path is EW17–EW20 in CI.
+
+## v1.93 — comment wording and fail-on-main CI
+
+Label only. Package stays **0.22.0** (`Magneto — v0.22.0`, `web v0.22.0)`). Web only: no API, desktop, MQTT, or firmware change.
+
+The two `lisbonToday` guards stay as defence in depth. CI requires EW17–EW20 to fail on `70fe70b3` for the pinned reasons. The step is `EW17-EW20 must fail on 70fe70b3 (fail-on-main)` in `.github/workflows/ci.yml`. `actions/checkout` and `actions/setup-node` are at major v7. Repo scripts stay on Node 20.

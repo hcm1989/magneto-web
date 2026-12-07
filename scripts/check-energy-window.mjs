@@ -11,8 +11,8 @@
  * On 70fe70b3 (pre-v1.92 main) that run is mixed: EW1, EW12 and EW13 fail; EW2-EW11, EW14 and EW15 pass.
  * Those rows are not the v1.92 fail-on-main set.
  * --fail-on-main requires --root and runs only FAIL_ON_MAIN_ROWS (EW17, EW18, EW19, EW20).
- * On 70fe70b3 each of EW17, EW18, EW19 and EW20 fails. Fail-on-main is not a CI step;
- * the v1.92 PR body records that box run.
+ * On 70fe70b3 each of EW17, EW18, EW19 and EW20 fails. CI runs it as the step named
+ * "EW17-EW20 must fail on 70fe70b3 (fail-on-main)" in .github/workflows/ci.yml (pin EW_BASE).
  * --only=EW3 runs one row (mutant harness). Built-ins only at the import level.
  * Every server binds 127.0.0.1. The token is a dummy and is never printed.
  *
