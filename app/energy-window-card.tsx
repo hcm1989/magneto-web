@@ -18,6 +18,7 @@ import {
  * v1.90: read-only kWh for a date range (Mystique group, after the midnight readings card).
  * One request at a time, on demand, through /api/energy-window. Not the 12 s tick.
  * Text nodes only. Preset dates are resolved in the effect, so the first render has no clock.
+ * v1.92: a broken Lisbon clock stays inside this card. The clock sentence is rendered once.
  */
 const host: CSSProperties = {
   position: "relative",
@@ -121,6 +122,7 @@ export function EnergyWindowCardView({
         {card.value ? <p data-value="1" style={valueS}>{card.value}</p> : null}
         {card.note ? <p style={msgS}>{card.note}</p> : null}
         {card.message ? <p style={{ ...msgS, color: msgColor }}>{card.message}</p> : null}
+        {card.clockNote ? <p data-clock="1" style={footS}>{card.clockNote}</p> : null}
         {card.tzNote ? <p style={footS}>{card.tzNote}</p> : null}
         {card.skewNote ? <p style={footS}>{card.skewNote}</p> : null}
         {card.footer ? <p style={footS}>{card.footer}</p> : null}
