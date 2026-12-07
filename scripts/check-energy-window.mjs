@@ -1,16 +1,25 @@
 #!/usr/bin/env node
 /**
- * CI (v1.90): read-only energy window card (GET /telemetry/mystique/energy/window via /api/energy-window).
- * Rows EW1-EW16. Plain CI has TZ unset; GitHub-hosted ubuntu-24.04 is UTC. CI also runs TZ=America/Los_Angeles.
+ * CI (v1.92): read-only energy window card (GET /telemetry/mystique/energy/window via /api/energy-window).
+ * Rows EW1-EW20. Plain CI has TZ unset; GitHub-hosted ubuntu-24.04 is UTC. CI also runs TZ=America/Los_Angeles.
  * EW3 itself compares UTC, America/Los_Angeles, Asia/Tokyo and Pacific/Kiritimati.
  * --post-build scans .next and fails (does not skip) when .next/static is absent.
- * --root=<absolute dir> runs EW1-EW15 against another tree. On the pre-slice main every one of them fails.
+ * Counting: a row that returns "skip" prints SKIP and is not a PASS.
+ * Plain and TZ runs print "19/19 PASS, EW16 SKIP" (the leak scan is not run).
+ * --post-build runs the scan, so EW16 PASS and the summary is "20/20 PASS".
+ * --root=<absolute dir> runs EW1-EW15 against another tree (the v1.90 contract rows).
+ * On 70fe70b3 (pre-v1.92 main) that run is mixed: EW1, EW12 and EW13 fail; EW2-EW11, EW14 and EW15 pass.
+ * Those rows are not the v1.92 fail-on-main set.
+ * --fail-on-main requires --root and runs only FAIL_ON_MAIN_ROWS (EW17, EW18, EW19, EW20).
+ * On 70fe70b3 each of EW17, EW18, EW19 and EW20 fails. Fail-on-main is not a CI step;
+ * the v1.92 PR body records that box run.
  * --only=EW3 runs one row (mutant harness). Built-ins only at the import level.
  * Every server binds 127.0.0.1. The token is a dummy and is never printed.
  *
  * Mutant map: EM1 EW10, EM2 EW3, EM3 EW3, EM4 EW6, EM5 EW5, EM6 EW4, EM7 EW8, EM8 EW7/EW9,
  * EM9 EW6, EM10 EW9, EM11 EW13, EM12 EW13, EM13 EW8, EM14 EW13, EM15 EW14, EM16 EW2, EM17 EW15,
- * EM18 EW13, EM19 EW3, EM20 EW3, EM21 EW2, EM22 EW2, EM23 EW14, EM24 EW11, EM25 EW12, EM26 EW7.
+ * EM18 EW13, EM19 EW3, EM20 EW3, EM21 EW2, EM22 EW2, EM23 EW14, EM24 EW11, EM25 EW12, EM26 EW7, EM27 EW13,
+ * EM28 EW17/EW18, EM29 EW17, EM30 EW19, EM31 EW19, EM32 EW20.
  */
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -31,7 +40,8 @@ const LAN_NEEDLE = ["192", "168", "68", "109"].join(".");
 const UPSTREAM = "/telemetry/mystique/energy/window";
 const FIXTURES = ["ok-last-month", "ok-zero", "partial-late-end", "pending-this-month-open", "pending-end-yesterday-no-today", "unknown-missing-start", "unknown-decreased"];
 const BASE_ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15"];
-const HEAD_ROWS = BASE_ROWS.concat(["EW16"]);
+const FAIL_ON_MAIN_ROWS = ["EW17", "EW18", "EW19", "EW20"];
+const HEAD_ROWS = BASE_ROWS.concat(FAIL_ON_MAIN_ROWS, ["EW16"]);
 const HOSTILE = "<img src=x onerror=alert(9)>";
 const PROBE_ISO = ["2026-03-29T00:59:59Z", "2026-03-29T22:59:59Z", "2026-03-29T23:00:00Z", "2026-10-24T23:00:00Z", "2026-10-25T23:59:59Z", "2026-07-01T22:59:59Z", "2026-07-01T23:00:00Z"];
 const PROBE_EXPECT = ["2026-03-29", "2026-03-29", "2026-03-30", "2026-10-25", "2026-10-25", "2026-07-01", "2026-07-02"];
@@ -54,7 +64,7 @@ async function loadMod(root) {
   return import(pathToFileURL(p).href + "?t=" + crypto.randomBytes(4).toString("hex"));
 }
 function visible(card) {
-  const bits = [card.title, card.pill, card.message, card.heading, card.value, card.note, card.tzNote, card.skewNote, card.hint, card.footer, card.caption, card.retention, card.customMessage, card.aria];
+  const bits = [card.title, card.pill, card.message, card.heading, card.value, card.note, card.tzNote, card.skewNote, card.hint, card.footer, card.caption, card.retention, card.customMessage, card.clockNote, card.aria];
   for (const p of card.presets || []) bits.push(p.text);
   for (const line of card.audit || []) bits.push(line);
   return bits.filter((x) => typeof x === "string").join("\n");
@@ -87,6 +97,7 @@ async function rowEW1(root) {
   want(m.DATE_MAX, "2100-12-31", "max");
   want(m.LISBON, "Europe/Lisbon", "lisbon");
   ok(m.LOADING === "loading\u2026" && m.E_422.includes("HTTP 422") && m.E_OLD_API.includes("0.122.0"), "fixed texts");
+  ok(m.CAPTION.includes("(on the 1st) Last month"), "caption says Last month is pending on the 1st");
   for (const n of FIXTURES.concat(["ok-tenths", "partial-late-start", "partial-late-both", "pending-future"])) {
     const b = readFix(root, n);
     const r = m.normalizeEnergyWindow(b, { start: b.start, end: b.end });
@@ -156,6 +167,10 @@ async function rowEW3(root) {
   want(first.lastMonth.start, "2026-11-01", "last month on the 1st");
   want(m.presets("2028-03-01").yesterday.start, "2028-02-29", "leap yesterday");
   want(m.presets("2026-01-01").last7.start, "2025-12-25", "last 7 crosses the year");
+  const dec2 = m.presets("2026-12-02");
+  want(dec2.yesterday.start + ".." + dec2.yesterday.end, dec2.monthSoFar.start + ".." + dec2.monthSoFar.end, "2 Dec: Yesterday and This month so far are the same days");
+  const dec8 = m.presets("2026-12-08");
+  want(dec8.last7.start + ".." + dec8.last7.end, dec8.monthSoFar.start + ".." + dec8.monthSoFar.end, "8 Dec: Last 7 days and This month so far are the same days");
   ok(dec6.yesterday.end < "2026-12-06" && dec6.last7.end < "2026-12-06" && dec6.lastMonth.end < "2026-12-06", "presets end before today");
 }
 
@@ -246,7 +261,8 @@ async function rowEW8(root) {
     ["missing key", breakBody(root, "ok-last-month", (b) => { delete b.kwh; }), { start: "2026-11-01", end: "2026-11-30" }],
     ["echo", readFix(root, "ok-last-month"), { start: "2026-11-02", end: "2026-11-30" }],
     ["days", breakBody(root, "ok-last-month", (b) => { b.days = 31; }), { start: "2026-11-01", end: "2026-11-30" }],
-    ["in_progress", breakBody(root, "ok-last-month", (b) => { b.status = "in_progress"; }), { start: "2026-11-01", end: "2026-11-30" }],
+    ["in_progress pending", breakBody(root, "pending-this-month-open", (b) => { b.status = "in_progress"; }), { start: "2026-12-01", end: "2026-12-06" }],
+    ["in_progress unknown", breakBody(root, "unknown-missing-start", (b) => { b.status = "in_progress"; b.reason = null; }), { start: "2026-11-01", end: "2026-11-30" }],
     ["today", breakBody(root, "ok-last-month", (b) => { b.today = "2026-13-01"; }), { start: "2026-11-01", end: "2026-11-30" }],
     ["as_of", breakBody(root, "ok-last-month", (b) => { b.as_of = "yesterday"; }), { start: "2026-11-01", end: "2026-11-30" }],
     ["null kwh", breakBody(root, "ok-last-month", (b) => { b.kwh = null; }), { start: "2026-11-01", end: "2026-11-30" }],
@@ -480,7 +496,8 @@ async function rowEW12(root) {
     invalid: m.buildEnergyWindowCard({ ...m.createEnergyWindowState(), phase: "invalid", presets: m.presets("2026-12-01"), today: "2026-12-01" }),
   };
   const src = readText(root, "app/energy-window-card.tsx");
-  ok(!src.includes("dangerouslySetInnerHTML") && !/\.focus\(/.test(src), "no raw html and focus stays on the pressed control");
+  ok(!src.includes("dangerouslySetInnerHTML"), "no raw html");
+  ok(/e\.currentTarget\.focus\(\)/.test(src), "focus stays on the pressed control");
   const bodySrc = src.slice(src.indexOf("export default function"));
   const effectAt = bodySrc.indexOf("useEffect(");
   ok(effectAt > 0 && !/lisbonToday|presets\(/.test(bodySrc.slice(0, effectAt)), "presets are not resolved during render");
@@ -489,6 +506,7 @@ async function rowEW12(root) {
     ok(html.includes('data-energy-window="1"') && html.includes('data-state="' + key + '"'), key + " data-state");
     ok(html.includes('aria-live="polite"') && html.includes('aria-busy='), key + " live region");
     ok(html.includes('aria-label="Range presets"'), key + " preset group");
+    ok(html.includes('role="group"') && html.includes("aria-label=\"" + card.aria.slice(0, 24)), key + " result group uses the card aria");
     ok(html.includes("<label") && html.includes('for="ew-from"') && html.includes('for="ew-to"') && html.includes("From (inclusive)") && html.includes("To (inclusive)"), key + " labels");
     ok(!/<details[^>]*\sopen[\s>]/.test(html), key + " details closed");
     ok(!/<script|<iframe|dangerously/i.test(html), key + " text only");
@@ -585,6 +603,48 @@ async function rowEW13(root) {
     want(calls.length, 1, "same range in flight is a no-op");
     ctrl.stop();
     await p;
+    const overlapCalls = [];
+    const overlapCards = [];
+    let releaseOverlap = null;
+    const overlap = m.createEnergyWindowController({
+      nowFn: () => Date.parse("2026-12-02T15:00:00Z"),
+      fetchFn: (start, end, signal) => new Promise((resolve, reject) => {
+        overlapCalls.push([start, end]);
+        signal.addEventListener("abort", () => reject(abortError()));
+        releaseOverlap = resolve;
+      }),
+      onCard: (c) => overlapCards.push(c),
+    });
+    const overlapFlight = overlap.select("yesterday");
+    await Promise.resolve();
+    want(overlapCalls.length, 1, "Yesterday on 2 Dec requests one day");
+    want(overlapCalls[0][0] + ".." + overlapCalls[0][1], "2026-12-01..2026-12-01", "2 Dec shared range");
+    await overlap.select("monthSoFar");
+    want(overlapCalls.length, 1, "same dates, different preset, no second request");
+    const pressed = overlapCards[overlapCards.length - 1].presets.filter((b) => b.pressed).map((b) => b.id);
+    want(pressed.join(","), "monthSoFar", "pressed moves to This month so far");
+    releaseOverlap({ ok: false, code: 500, error: "energy window unavailable (HTTP 500)" });
+    await overlapFlight;
+    const weekCalls = [];
+    const weekCards = [];
+    let releaseWeek = null;
+    const week = m.createEnergyWindowController({
+      nowFn: () => Date.parse("2026-12-08T15:00:00Z"),
+      fetchFn: (start, end, signal) => new Promise((resolve, reject) => {
+        weekCalls.push([start, end]);
+        signal.addEventListener("abort", () => reject(abortError()));
+        releaseWeek = resolve;
+      }),
+      onCard: (c) => weekCards.push(c),
+    });
+    const weekFlight = week.select("last7");
+    await Promise.resolve();
+    await week.select("monthSoFar");
+    want(weekCalls.length, 1, "8 Dec: Last 7 days and This month so far share one request");
+    const weekPressed = weekCards[weekCards.length - 1].presets.filter((b) => b.pressed).map((b) => b.id);
+    want(weekPressed.join(","), "monthSoFar", "pressed moves to This month so far on 8 Dec");
+    releaseWeek({ ok: false, code: 500, error: "energy window unavailable (HTTP 500)" });
+    await weekFlight;
     const againCards = [];
     const againCalls = [];
     const again = m.createEnergyWindowController({
@@ -635,6 +695,9 @@ async function rowEW13(root) {
     mount.stop();
     await pending;
     want(aborted, 1, "unmount aborts");
+    const rawLib = readText(root, "lib/energy-window.mjs");
+    const seqLine = rawLib.split("\n").findIndex((l) => l.includes("if (id !== seq || stopped) return;")) + 1;
+    ok(rawLib.includes("lib/energy-window.mjs:" + seqLine), "seq check cite is lib/energy-window.mjs:" + seqLine);
     want(timers, 0, "zero setTimeout/setInterval calls");
   } finally {
     globalThis.setTimeout = origTimeout;
@@ -707,7 +770,7 @@ function scan(dir, fields) {
 }
 
 async function rowEW16(root) {
-  if (!POST_BUILD) { console.log("  EW16 leak-scan SKIPPED (plain run; --post-build scans .next)"); return; }
+  if (!POST_BUILD) return "skip";
   const st = path.join(root, ".next", "static");
   ok(fs.existsSync(st) && fs.existsSync(path.join(root, ".next", "server")), "--post-build needs .next (run npm run build first)");
   const a = scan(st, {
@@ -723,28 +786,311 @@ async function rowEW16(root) {
   ok(fs.existsSync(path.join(root, ".next", "server", "app", "api", "energy-window", "route.js")), "the build holds /api/energy-window");
 }
 
-const ROWS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16 };
-async function runRows(root, ids) {
-  const failed = [], passed = [];
-  for (const id of ids) {
-    try { await ROWS[id](root); console.log(id + " PASS"); passed.push(id); }
-    catch (e) { console.log(id + " FAIL " + ((e && e.message) ? e.message.split("\n")[0] : String(e)).split(DUMMY).join("[dummy]")); failed.push(id); }
+const E_CLOCK = "energy window: Lisbon calendar unavailable";
+const SANE_MS = Date.parse("2026-12-07T12:00:00Z");
+const R500 = { ok: false, code: 500, error: "energy window unavailable (HTTP 500)" };
+const R503 = { ok: false, code: 503, error: "energy window unavailable (HTTP 503)" };
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+const terminal = (c) => c.stateKey !== "idle" && c.stateKey !== "loading";
+const labelOnly = (c) => c.presets.length === 4 && c.presets.every((b) => b.disabled && !b.pressed && !/\u2013/.test(b.text));
+const visLast = (m, cards) => cards.length ? cards[cards.length - 1] : m.buildEnergyWindowCard(m.createEnergyWindowState());
+function stubIntl(kind) {
+  if (!kind) return () => {};
+  const RealDTF = Intl.DateTimeFormat;
+  const F = function (loc, opts) {
+    if (kind === "ctor" && opts && opts.timeZone === "Europe/Lisbon") return new RealDTF(loc, { ...opts, timeZone: "Nowhere/Bogus" });
+    const real = new RealDTF(loc, opts);
+    if (opts && opts.timeZone === "Europe/Lisbon") {
+      const f = {
+        ftpThrows: () => { throw new TypeError("formatToParts unavailable"); },
+        ftpRange: () => { throw new RangeError("Invalid time value"); },
+        ftpNull: () => null,
+        ftpUndef: () => undefined,
+        ftpEmpty: () => [],
+        ftpLen3: () => ({ length: 3 }),
+        ftpNullEl: () => [null, null, null],
+      }[kind];
+      if (f) real.formatToParts = f;
+    }
+    return real;
+  };
+  F.prototype = RealDTF.prototype;
+  F.supportedLocalesOf = RealDTF.supportedLocalesOf;
+  Intl.DateTimeFormat = F;
+  return () => { Intl.DateTimeFormat = RealDTF; };
+}
+const CLOCK_BROKEN = [
+  ["c", () => SANE_MS, "ctor"],
+  ["d", () => SANE_MS, "ftpThrows"],
+  ["d2", () => SANE_MS, "ftpRange"],
+  ["e1", () => SANE_MS, "ftpNull"],
+  ["e2", () => SANE_MS, "ftpUndef"],
+  ["e3", () => SANE_MS, "ftpEmpty"],
+  ["e8", () => SANE_MS, "ftpLen3"],
+  ["e9", () => SANE_MS, "ftpNullEl"],
+  ["f1", () => NaN, null],
+  ["f2", () => { throw new Error("clock gone"); }, null],
+  ["f3", () => "1796", null],
+  ["f4", () => 9e15, null],
+  ["f5", () => Infinity, null],
+];
+async function resolves(fn) {
+  try { const r = fn(); if (r && r.then) await r; return true; } catch { return false; }
+}
+function syncSafe(fn) {
+  try { const r = fn(); if (r && r.catch) r.catch(() => {}); return true; } catch { return false; }
+}
+function heldCtrl(m, nowFn) {
+  const st = { calls: [], cards: [], held: [], aborted: 0 };
+  st.ctrl = m.createEnergyWindowController({
+    nowFn,
+    onCard: (c) => st.cards.push(c),
+    fetchFn: (s, e, signal) => new Promise((res, rej) => {
+      let done = false;
+      st.calls.push(s + ".." + e);
+      st.held.push((v) => { if (!done) { done = true; res(v); } });
+      signal.addEventListener("abort", () => {
+        if (done) return;
+        done = true;
+        st.aborted += 1;
+        const x = new Error("aborted");
+        x.name = "AbortError";
+        rej(x);
+      });
+    }),
+  });
+  return st;
+}
+async function midFlight(m, mode) {
+  let alive = true;
+  const st = heldCtrl(m, () => { if (!alive) throw new Error("clock gone"); return SANE_MS; });
+  const p0 = st.ctrl.start();
+  st.held[0](R500);
+  await p0;
+  await settle();
+  st.ctrl.setCustom("2026-11-01", "2026-11-30");
+  const p1 = st.ctrl.apply();
+  await settle();
+  alive = false;
+  let ok2 = true;
+  let p2;
+  try {
+    if (mode === "A") { st.ctrl.setCustom("2026-10-01", "2026-10-31"); p2 = st.ctrl.apply(); }
+    else if (mode === "B") p2 = st.ctrl.select("yesterday");
+    else p2 = st.ctrl.again();
+  } catch { ok2 = false; }
+  if (p2 && p2.catch) p2.catch(() => { ok2 = false; });
+  await settle();
+  for (const h of st.held) h(R503);
+  await Promise.allSettled([p0, p1, p2]);
+  await settle();
+  return { ...st, ok2, v: visLast(m, st.cards) };
+}
+function countOf(hay, needle) { return hay.split(needle).length - 1; }
+function visibleText(html) { return html.replace(/<[^>]*>/g, "\n"); }
+
+async function rowEW17(root) {
+  const m = await loadMod(root);
+  const bad = [];
+  for (const [name, nowFn, intl] of [["sane", () => SANE_MS, null], ...CLOCK_BROKEN]) {
+    const restore = stubIntl(intl);
+    try {
+      const calls = [];
+      const cards = [];
+      const ctrl = m.createEnergyWindowController({
+        nowFn,
+        onCard: (c) => cards.push(c),
+        fetchFn: async (s, e) => { calls.push(s + ".." + e); return R500; },
+      });
+      const r1 = await resolves(() => ctrl.start());
+      await settle();
+      const v1 = visLast(m, cards);
+      const pc = calls.length;
+      const r2 = await resolves(() => ctrl.again());
+      await settle();
+      const v2 = visLast(m, cards);
+      const r3 = await resolves(() => ctrl.select("yesterday"));
+      await settle();
+      const v3 = visLast(m, cards);
+      const pc2 = calls.length;
+      ctrl.setCustom("2026-11-01", "2026-11-30");
+      const before = calls.length;
+      const r4 = await resolves(() => ctrl.apply());
+      await settle();
+      const v4 = visLast(m, cards);
+      const ac = calls.length - before;
+      let okCase;
+      if (name === "sane") okCase = r1 && pc === 1 && terminal(v1) && r4 && ac === 1 && terminal(v4) && v4.clockNote == null;
+      else okCase = r1 && r2 && r3 && r4 && terminal(v1) && terminal(v2) && terminal(v3) && terminal(v4) && v1.stateKey === "error" && v1.message === E_CLOCK && v2.message === E_CLOCK && v3.message === E_CLOCK && labelOnly(v1) && pc === 0 && pc2 === 0 && ac === 1 && v4.clockNote === E_CLOCK;
+      if (!okCase) bad.push(name);
+    } finally { restore(); }
   }
-  return { failed, passed };
+  for (const [name, nowFn, intl] of CLOCK_BROKEN) {
+    const restore = stubIntl(intl);
+    try {
+      const ctrl = m.createEnergyWindowController({ nowFn, onCard: () => {}, fetchFn: async () => R500 });
+      const startOk = (() => {
+        try {
+          const r = ctrl.start();
+          if (r && r.catch) r.catch(() => {});
+          return !!(r && typeof r.then === "function");
+        } catch { return false; }
+      })();
+      ctrl.setCustom("2026-11-01", "2026-11-30");
+      if (!startOk || !syncSafe(() => ctrl.select("last7")) || !syncSafe(() => ctrl.again()) || !syncSafe(() => ctrl.apply())) bad.push("sync " + name);
+      await settle();
+    } finally { restore(); }
+  }
+  ok(bad.length === 0, "EW17 " + bad.join(", "));
+}
+
+async function rowEW18(root) {
+  const m = await loadMod(root);
+  const bad = [];
+  for (const [name, nowFn, intl] of CLOCK_BROKEN) {
+    const restore = stubIntl(intl);
+    try {
+      let v;
+      try { v = m.lisbonToday(intl ? SANE_MS : (() => { try { return nowFn(); } catch { return NaN; } })()); }
+      catch { v = "THREW"; }
+      if (v !== null) bad.push(name + "=" + v);
+      if (name === "f2") {
+        let w;
+        try { w = m.lisbonToday(nowFn); } catch { w = "THREW"; }
+        if (w !== null) bad.push("f2(fn)=" + w);
+      }
+    } finally { restore(); }
+  }
+  const anchors = [["2026-12-06T23:59:59Z", "2026-12-06"], ["2026-07-01T23:30:00Z", "2026-07-02"], ["2026-03-29T00:30:00Z", "2026-03-29"], ["2026-10-25T00:30:00Z", "2026-10-25"]];
+  for (const [iso, wantDay] of anchors) {
+    const ms = Date.parse(iso);
+    let a;
+    let b;
+    try { a = m.lisbonToday(ms); b = m.lisbonToday(() => ms); } catch { a = "THREW"; }
+    if (a !== wantDay || b !== wantDay) bad.push(iso + "->" + a + "/" + b);
+  }
+  ok(bad.length === 0, "EW18 " + bad.join(", "));
+}
+
+async function rowEW19(root) {
+  const m = await loadMod(root);
+  const bad = [];
+  const a = await midFlight(m, "A");
+  if (!(a.ok2 && terminal(a.v) && a.calls.length === 3)) bad.push("MID-A calls=" + a.calls.length + " state=" + a.v.stateKey);
+  const b = await midFlight(m, "B");
+  if (!(b.ok2 && terminal(b.v) && b.calls.length === 2 && b.aborted === 1 && b.v.message === E_CLOCK && labelOnly(b.v))) bad.push("MID-B aborted=" + b.aborted + " msg=" + b.v.message + " state=" + b.v.stateKey);
+  let alive = true;
+  const midC = heldCtrl(m, () => { if (!alive) throw new Error("clock gone"); return SANE_MS; });
+  const p0 = midC.ctrl.start();
+  await settle();
+  alive = false;
+  let cOk = true;
+  let pC;
+  try { pC = midC.ctrl.again(); } catch { cOk = false; }
+  if (pC && pC.catch) pC.catch(() => { cOk = false; });
+  await settle();
+  for (const h of midC.held) h(R503);
+  await Promise.allSettled([p0, pC]);
+  await settle();
+  const vC = visLast(m, midC.cards);
+  if (!(cOk && terminal(vC) && vC.message === E_CLOCK && midC.aborted === 1 && labelOnly(vC))) bad.push("MID-C msg=" + vC.message + " aborted=" + midC.aborted + " state=" + vC.stateKey);
+  const before = b.calls.length;
+  b.ctrl.setCustom("2026-11-01", "2026-11-30");
+  const pApply = b.ctrl.apply();
+  if (pApply && pApply.catch) pApply.catch(() => {});
+  await settle();
+  for (const h of b.held) h(R500);
+  await Promise.allSettled([pApply]);
+  await settle();
+  const vApply = visLast(m, b.cards);
+  if (!(b.calls.length - before === 1 && terminal(vApply) && vApply.clockNote === E_CLOCK)) bad.push("re-apply requests=" + (b.calls.length - before) + " state=" + vApply.stateKey + " clockNote=" + vApply.clockNote);
+  ok(bad.length === 0, "EW19 " + bad.join(", "));
+}
+
+async function rowEW20(root) {
+  const m = await loadMod(root);
+  const bad = [];
+  const restore = stubIntl("ctor");
+  let card = null;
+  try {
+    const cards = [];
+    const ctrl = m.createEnergyWindowController({ nowFn: () => SANE_MS, onCard: (x) => cards.push(x), fetchFn: async () => R500 });
+    try { await ctrl.start(); } catch { /* base throws synchronously; the row fails below */ }
+    await settle();
+    card = cards.length ? cards[cards.length - 1] : null;
+  } finally { restore(); }
+  let rendered;
+  try { rendered = await renderView(root, card || m.buildEnergyWindowCard(m.createEnergyWindowState())); }
+  catch (e) { throw new Error("EW20 render threw " + e.message); }
+  const aria = "Energy in a date range \u00b7 read-only \u00b7 " + E_CLOCK;
+  if (!card) bad.push("no clock-down card");
+  else {
+    const text = visibleText(rendered.html);
+    if (!rendered.html.includes('data-state="error"')) bad.push("data-state");
+    if (countOf(text, E_CLOCK) !== 1) bad.push("visible clock text x" + countOf(text, E_CLOCK));
+    if (countOf(rendered.html, 'aria-label="' + aria + '"') !== 1) bad.push("aria-label");
+    const btns = rendered.html.match(/<button[^>]*data-preset="[^"]+"[^>]*>/g) || [];
+    if (btns.length !== 4 || !btns.every((b) => / disabled=""/.test(b))) bad.push("buttons " + btns.length);
+    if (!rendered.html.includes('aria-busy="false"')) bad.push("aria-busy");
+  }
+  if (countOf(rendered.idle, "data-preset=") !== 0 || !rendered.idle.includes("loading")) bad.push("idle changed");
+  const restoreApply = stubIntl("ctor");
+  let applied = null;
+  try {
+    const cards = [];
+    const ctrl = m.createEnergyWindowController({ nowFn: () => SANE_MS, onCard: (x) => cards.push(x), fetchFn: async () => R500 });
+    await ctrl.start();
+    await settle();
+    ctrl.setCustom("2026-11-01", "2026-11-30");
+    await ctrl.apply();
+    await settle();
+    applied = visLast(m, cards);
+  } catch (e) { bad.push("apply threw " + e.message); }
+  finally { restoreApply(); }
+  if (applied) {
+    let post;
+    try { post = await renderView(root, applied); }
+    catch (e) { bad.push("apply render threw " + e.message); }
+    if (post) {
+      const text = visibleText(post.html);
+      const n = countOf(text, E_CLOCK);
+      if (n !== 1 || !/<p data-clock="1"[^>]*>energy window: Lisbon calendar unavailable<\/p>/.test(post.html) || !text.includes("HTTP 500")) bad.push("post-apply clock text x" + n + " dataClock=" + post.html.includes('data-clock="1"'));
+    }
+  }
+  ok(bad.length === 0, "EW20 " + bad.join(", "));
+}
+
+const ROWS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20 };
+async function runRows(root, ids) {
+  const failed = [], passed = [], skipped = [];
+  for (const id of ids) {
+    try {
+      const mark = await ROWS[id](root);
+      if (mark === "skip") { console.log(id + " SKIP"); skipped.push(id); }
+      else { console.log(id + " PASS"); passed.push(id); }
+    } catch (e) { console.log(id + " FAIL " + ((e && e.message) ? e.message.split("\n")[0] : String(e)).split(DUMMY).join("[dummy]")); failed.push(id); }
+  }
+  return { failed, passed, skipped };
+}
+function tally(passed, failed, skipped) {
+  const ran = passed.length + failed.length;
+  return passed.length + "/" + ran + " PASS" + (skipped.length ? ", " + skipped.join(" ") + " SKIP" : "");
 }
 const only = process.argv.find((a) => a.startsWith("--only="));
 const rootArg = process.argv.find((a) => a.startsWith("--root="));
+const failOnMain = process.argv.includes("--fail-on-main");
+if (failOnMain && !rootArg) { console.log("FAIL-ON-MAIN STOP --fail-on-main requires --root=<absolute pre-slice tree>"); process.exit(1); }
 if (rootArg) {
   const dir = rootArg.slice("--root=".length);
   if (!path.isAbsolute(dir) || !fs.existsSync(path.join(dir, "package.json"))) { console.log("ROOT-LOAD STOP --root must be an absolute tree with package.json"); process.exit(1); }
-  const ids = only ? [only.slice("--only=".length)] : BASE_ROWS;
+  const ids = only ? [only.slice("--only=".length)] : (failOnMain ? FAIL_ON_MAIN_ROWS : BASE_ROWS);
   console.log("check-energy-window node " + process.version + " tz " + (process.env.TZ || "(unset)"));
-  const { failed, passed } = await runRows(dir, ids);
-  console.log("check-energy-window --root: " + passed.length + "/" + ids.length + " PASS");
+  const { failed, passed, skipped } = await runRows(dir, ids);
+  console.log("check-energy-window " + (failOnMain ? "--fail-on-main" : "--root") + ": " + tally(passed, failed, skipped));
   process.exit(failed.length === 0 ? 0 : 1);
 }
 const ids = only ? [only.slice("--only=".length)] : HEAD_ROWS;
 console.log("check-energy-window node " + process.version + " tz " + (process.env.TZ || "(unset)"));
-const { failed, passed } = await runRows(rootHere, ids);
-console.log("check-energy-window: " + passed.length + "/" + ids.length + " PASS");
+const { failed, passed, skipped } = await runRows(rootHere, ids);
+console.log("check-energy-window: " + tally(passed, failed, skipped));
 process.exit(failed.length === 0 ? 0 : 1);

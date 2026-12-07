@@ -109,6 +109,7 @@ declare module "@/lib/energy-window.mjs" {
     presets: EnergyWindowPresetButton[];
     customStart: string;
     customEnd: string;
+    clockNote: string | null;
     customMessage: string | null;
     applyDisabled: boolean;
     retention: string;
@@ -116,7 +117,7 @@ declare module "@/lib/energy-window.mjs" {
     aria: string;
   };
 
-  export function lisbonToday(nowMs: number): string | null;
+  export function lisbonToday(nowMs: number | (() => number)): string | null;
   export function addDays(ymd: string, n: number): string | null;
   export function inclusiveDays(start: string, end: string): number | null;
   export function presets(today: string): EnergyWindowPresets | null;
