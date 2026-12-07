@@ -1018,3 +1018,9 @@ N-116..N-121 land in the same slice: the caption says Last month stays pending o
 Package stays **0.22.0** (`Magneto — v0.22.0`, `web v0.22.0)`). v1.92 is this label only. Web only: no API, desktop, MQTT, or firmware change. The proxy route is unchanged. A wrong but finite clock still ends on the existing HTTP 400 text; that case is parked. Desktop shows this clock sentence twice; this card shows it once.
 
 Human prove, after this is merged, normal path only: `title-h1-v0.22.0`, `card-last-month-on-mount`, `caption-on-the-1st`, `same-dates-pressed-moves`. The broken-clock path is EW17–EW20 in CI.
+
+## v1.93 — comment wording and fail-on-main CI
+
+Label only. Package stays **0.22.0** (`Magneto — v0.22.0`, `web v0.22.0)`). Web only: no API, desktop, MQTT, or firmware change.
+
+The two `lisbonToday` guards stay as defence in depth. CI requires EW17–EW20 to fail on `70fe70b3` for the pinned reasons. The step is `EW17-EW20 must fail on 70fe70b3 (fail-on-main)` in `.github/workflows/ci.yml`.

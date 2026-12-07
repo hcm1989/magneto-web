@@ -66,6 +66,28 @@ jobs:
       - run: node scripts/check-months-cost.mjs
       - run: node scripts/check-energy-window.mjs
       - run: TZ=America/Los_Angeles node scripts/check-energy-window.mjs
+      - name: EW17-EW20 must fail on 70fe70b3 (fail-on-main)
+        env:
+          EW_BASE: 70fe70b33f768ca21f771293bef1182ec3ce761f
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v193-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$EW_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$EW_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$EW_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-energy-window.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^EW[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "EW17 FAIL EW17 c, d" "EW18 FAIL EW18 c=THREW" "EW19 FAIL EW19 MID-A" "EW20 FAIL EW20 no clock-down card"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-energy-window --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
+          if grep -q 'Cannot find' <<<"$out"; then echo "STOP a row failed on a missing module, not on the clock"; exit 1; fi
       - run: node scripts/check-title-version.mjs
       - run: npm run typecheck
       - run: npm run build
