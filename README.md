@@ -1023,4 +1023,4 @@ Human prove, after this is merged, normal path only: `title-h1-v0.22.0`, `card-l
 
 Label only. Package stays **0.22.0** (`Magneto — v0.22.0`, `web v0.22.0)`). Web only: no API, desktop, MQTT, or firmware change.
 
-The two `lisbonToday` guards stay as defence in depth. CI requires EW17–EW20 to fail on `70fe70b3` for the pinned reasons. The step is `EW17-EW20 must fail on 70fe70b3 (fail-on-main)` in `.github/workflows/ci.yml`.
+The two `lisbonToday` guards stay as defence in depth. CI requires EW17–EW20 to fail on `70fe70b3` for the pinned reasons. The step is `EW17-EW20 must fail on 70fe70b3 (fail-on-main)` in `.github/workflows/ci.yml`. `actions/checkout` and `actions/setup-node` are at major v7. Repo scripts stay on Node 20.
