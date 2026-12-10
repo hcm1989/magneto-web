@@ -235,7 +235,7 @@ async function rowWK5(root) {
     }
   }
   const z = m.energyWeeksLines(view(m, root, "zero-kwh"));
-  ok(z.flat === true && z.bars[0].mark === "0.0" && z.bars[0].heightPct === 40, "0.0 kWh is a number, flat scale");
+  ok(z.flat === true && z.bars[0].mark === "0.0" && z.bars.every((b) => b.heightPct === 0), "0.0 kWh is a number, zero-height bars");
   const s = m.energyWeeksLines(view(m, root, "stale"));
   want(s.staleNote, "newest reading 20 Nov (today 9 Dec) \u00b7 no reading since", "stale note (README: compare last_day with today)");
   want(m.energyWeeksLines(view(m, root, "ok-8")).staleNote, null, "fresh: no stale note");
@@ -252,6 +252,7 @@ async function rowWK5(root) {
   ok(accepted.ok === true && accepted.weeks[7].status === "in_progress" && accepted.weeks[7].days_covered === 0, "Monday 0-day in_progress is accepted");
   const zeroDay = m.energyWeeksLines(accepted);
   ok(zeroDay && zeroDay.bars[7].title.includes("0 of 7 days (to 7 Dec 00:00)"), "0-day row names the covered days");
+  ok(zeroDay.bars[7].mark === EM && !zeroDay.bars[7].title.includes("0.0"), "0-day shows a dash instead of 0.0");
 }
 
 async function rowWK6(root) {
