@@ -609,8 +609,9 @@ async function rowWK12(root) {
   ok(/<MystiqueEnergyMonthsCard \/>\s*(?:\{\s*\}\s*)?<EnergyWeeksCard \/>/.test(code), "directly after the months card");
   const card = readText(root, "app/energy-weeks-card.tsx");
   ok(card.startsWith('"use client";'), "client component");
-  ok(/minHeight:\s*24/.test(card), "week chips are at least 24 px tall");
   const cc = codeOf(card);
+  // N-224: a min-height that lives only in a comment is not a chip style.
+  ok(/minHeight:\s*24/.test(cc), "week chips are at least 24 px tall");
   // N-222: unknown is a dashed transparent outline; pending is a transparent outline. Solid cyan fails.
   const unknownArm = styleArm(cc, "unknown");
   const pendingArm = styleArm(cc, "pending");
@@ -640,6 +641,12 @@ async function rowWK13(root) {
     want((y.match(/data-energy-weeks-row="collapsed"/g) || []).length, 1, "table: one collapsed row");
     ok(y.includes("<details") && y.includes("Week by week"), "native details");
     ok(y.includes('aria-pressed="true"') && (y.match(/data-energy-weeks-choice=/g) || []).length === 4, "4 choices, one pressed");
+    // N-224: the rendered chip, not a comment in the source, is 24px with border-box.
+    const chips = [...y.matchAll(/<button\b[^>]*>/g)].map((mm) => mm[0]).filter((t) => t.includes("data-energy-weeks-choice="));
+    want(chips.length, 4, "4 week chips");
+    for (const chip of chips) {
+      ok(/box-sizing:border-box/.test(chip) && /min-height:24px/.test(chip), "rendered week chip is 24px border-box");
+    }
     const er = html({ kind: "error", error: m.E_OLD_API });
     ok(er.includes(m.E_OLD_API) && er.includes("#6b7280") && !er.includes("data-energy-weeks-bar"), "old API: grey text, no bars");
     const un = html({ kind: "error", error: "unauthorized (check MAGNETO_API_TOKEN)" });
