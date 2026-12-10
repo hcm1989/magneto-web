@@ -565,8 +565,8 @@ async function rowMC14(root) {
   ok(ci.slice(iPost + 1, iPost + 4).some((l) => l === "MAGNETO_API_BASE_URL: http://127.0.0.1:8765"), "--post-build base is loopback");
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.22.0", "package.json");
-  want(lock.version + "|" + lock.packages[""].version, "0.22.0|0.22.0", "lock");
+  want(pkg.version, "0.23.0", "package.json");
+  want(lock.version + "|" + lock.packages[""].version, "0.23.0|0.23.0", "lock");
   want(JSON.stringify(pkg.dependencies), '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "no new dependency");
   ok(fs.existsSync(path.join(root, "scripts/fake-magneto-api-v187.mjs")), "fake api present");
 }

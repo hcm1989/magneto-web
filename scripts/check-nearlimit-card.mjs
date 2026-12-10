@@ -121,9 +121,9 @@ assert(/useEffect\(\(\) => \{\s*publishNear\(near, mystiqueOffline\);\s*\}, \[ne
 assert((banner.match(/fetch\(/g) || []).length === 2, "banner still makes only its two fetches (/api/offline, /api/near-limit)");
 assert(!read("app/auto-refresh.tsx").toLowerCase().includes("near"), "12 s AutoRefresh knows nothing about near-limit");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-nearlimit-card.mjs"), "CI runs check-nearlimit-card");
-assert(page.includes('title: "Magneto — v0.22.0"') && page.includes("web v0.22.0)"), "titles v1.55");
+assert(page.includes('title: "Magneto — v0.23.0"') && page.includes("web v0.23.0)"), "titles v1.55");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.22.0" && Object.keys(pkg.dependencies || {}).length === 3, "package 0.12.0, no new deps");
+assert(pkg.version === "0.23.0" && Object.keys(pkg.dependencies || {}).length === 3, "package 0.12.0, no new deps");
 
 if (fails.length) { console.error(`check-nearlimit-card: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`OK check-nearlimit-card.mjs (${n} asserts)`);

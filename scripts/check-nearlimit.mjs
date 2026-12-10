@@ -30,8 +30,8 @@ const lib = read("lib/nearlimit.mjs");
 const off = read("lib/offline.mjs");
 const mag = read("lib/magneto.ts");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(/Magneto — v0\.22\.0/.test(page) && page.includes("web v0.22.0"), "title v1.55");
-assert(pkg.version === "0.22.0", "package version unchanged 0.12.0");
+assert(/Magneto — v0\.23\.0/.test(page) && page.includes("web v0.23.0"), "title v1.55");
+assert(pkg.version === "0.23.0", "package version unchanged 0.12.0");
 assert(lib.length > 0, "lib/nearlimit.mjs exists");
 const ban = read("app/offline-banner.tsx");
 const ar = read("app/auto-refresh.tsx");
@@ -411,7 +411,7 @@ if (O && O.createOfflineController && M && M.createNearController) {
   assert(!/\bnumField\b/.test(mag), "P4 numField deleted (Q3)");
   eq(sha(lib), "30f257ca8c7fff7580ac09ce98521c4ef83d2053719cc37cf2e2d8037ac19dca", "P4 lib/nearlimit.mjs byte-identical to dd3e14a");
   eq(sha(read("app/api/near-limit/route.ts")), "e96eb151a33631f1b5a4238ebdaed098e94411517c875bb8299e94b7ea4769c1", "P4 app/api/near-limit/route.ts byte-identical to dd3e14a");
-  eq(JSON.parse(read("package.json")).version, "0.22.0", "P4 package stays 0.12.0");
+  eq(JSON.parse(read("package.json")).version, "0.23.0", "P4 package stays 0.12.0");
   globalThis.fetch = realFetch;
 }
 
