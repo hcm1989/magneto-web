@@ -43,6 +43,26 @@ function readText(root, rel) {
 const readFix = (root, n) => JSON.parse(readText(root, "scripts/fixtures/energy-weeks-bodies/" + n + ".json"));
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const codeOf = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+function listItem(html, week) {
+  const parts = html.split('role="listitem"').slice(1);
+  const p = parts.find((x) => x.includes('data-energy-weeks-bar="' + week + '"'));
+  if (!p) return "";
+  const tick = p.indexOf("data-energy-weeks-tick");
+  return tick < 0 ? p : p.slice(0, tick);
+}
+function renderedBarStyle(chunk) {
+  const m = chunk.match(/<div style="(width:min\(70%, 56px\)[^"]*)"/);
+  return m ? m[1] : "";
+}
+function styleArm(src, slot) {
+  const at = src.indexOf('bar.slot === "' + slot + '"');
+  if (at < 0) return "";
+  const ret = src.indexOf("return", at);
+  const open = ret < 0 ? -1 : src.indexOf("{", ret);
+  const close = open < 0 ? -1 : src.indexOf("}", open);
+  if (close < 0) return "";
+  return src.slice(open, close + 1);
+}
 async function loadMod(root) {
   const p = path.join(root, "lib/energy-weeks.mjs");
   if (!fs.existsSync(p)) throw new Error("lib/energy-weeks.mjs missing");
@@ -119,6 +139,8 @@ async function rowWK1(root) {
   want(m.WEEKS_DEFAULT, 8, "default = API default (main.py:602)");
   want(m.WEEKS_MAX, 57, "max = API le=57");
   want(m.ENERGY_WEEKS_POLL_MS, 300000, "poll");
+  // N-222: freshness is exactly 600 s (600_000 ms). 6000 s is 6_000_000 and must fail.
+  want(m.ENERGY_WEEKS_FRESH_MS, 600000, "freshness is 600 s");
   ok(m.E_OLD_API.includes("0.123.0") && m.E_OLD_API.includes("404"), "old-API text names 0.123.0 and 404");
   want(m.WAITING, "no energy snapshots yet (FastAPI 503)", "waiting text");
   ok(m.CAPTION.includes("Monday 00:00") && m.CAPTION.includes("Lisbon") && m.CAPTION.includes("No totals, no euros"), "caption");
@@ -504,6 +526,11 @@ async function rowWK11(root) {
   const last = h.views[h.views.length - 1];
   ok(last.kind === "data" && last.data.weeks_requested === 26, "26 shown");
   ok([...h.timers.values()].some((t) => t.ms === 300000), "300 s poll armed");
+  // N-222: the armed freshness timer is that same 600 s, so a 6000 s delay fails.
+  {
+    const delays = [...h.timers.values()].map((t) => t.ms).sort((a, b) => a - b);
+    want(delays.join(","), "300000,600000", "poll is 300 s and freshness is 600 s");
+  }
   ok(h.sched.setWeeks(13), "switch to 13");
   const sw = h.views[h.views.length - 1];
   ok(sw.kind === "switching" && sw.weeks === 13 && sw.data.weeks_requested === 26, "old data kept, dimmed, labelled with the new count");
@@ -566,6 +593,11 @@ async function rowWK12(root) {
   ok(card.startsWith('"use client";'), "client component");
   ok(/minHeight:\s*24/.test(card), "week chips are at least 24 px tall");
   const cc = codeOf(card);
+  // N-222: unknown is a dashed transparent outline; pending is a transparent outline. Solid cyan fails.
+  const unknownArm = styleArm(cc, "unknown");
+  const pendingArm = styleArm(cc, "pending");
+  ok(unknownArm.includes('border: "1px dashed #6b7280"') && unknownArm.includes('background: "transparent"') && !unknownArm.includes("CYAN") && !unknownArm.includes("#7dd3fc"), "unknown bar is dashed and transparent");
+  ok(pendingArm.includes('border: "1px solid #2a3540"') && pendingArm.includes('background: "transparent"') && !pendingArm.includes("CYAN") && !pendingArm.includes("#7dd3fc"), "pending bar is a transparent outline");
   ok((cc.match(/fetch\(/g) || []).length === 1, "one fetch, inside the scheduler opts");
   ok(!/setInterval|localStorage|sessionStorage|router\.refresh|magneto-refresh|NEXT_PUBLIC/.test(cc), "no tick, no storage, no public env");
   ok(!cc.includes("@/lib/magneto"), "card never imports the server client");
@@ -601,6 +633,17 @@ async function rowWK13(root) {
     const hostile = clone(readFix(root, "ok-8")); hostile.tz = HOSTILE;
     const hz = html({ kind: "data", data: m.normalizeEnergyWeeks(hostile, 8), dim: false, staleNote: null });
     ok(!hz.includes("<img") && hz.includes("&lt;img"), "hostile tz stays text");
+    // N-222: rendered unknown bar is dashed and transparent; pending stays a transparent outline, not solid cyan.
+    const dec = html({ kind: "data", data: m.normalizeEnergyWeeks(readFix(root, "decreased"), 8), dim: false, staleNote: null });
+    const unkStyle = renderedBarStyle(listItem(dec, "2026-W47"));
+    want(unkStyle, "width:min(70%, 56px);height:28px;box-sizing:border-box;border:1px dashed #6b7280;background:transparent", "rendered unknown bar is dashed and transparent");
+    ok(!unkStyle.includes("#7dd3fc"), "rendered unknown bar is not solid cyan");
+    const pend = html({ kind: "data", data: m.normalizeEnergyWeeks(readFix(root, "pending-monday"), 8), dim: false, staleNote: null });
+    for (const week of ["2026-W49", "2026-W50"]) {
+      const st = renderedBarStyle(listItem(pend, week));
+      want(st, "width:min(70%, 56px);height:28px;box-sizing:border-box;border:1px solid #2a3540;background:transparent", week + " rendered pending bar is a transparent outline");
+      ok(!st.includes("#7dd3fc"), week + " pending bar is not solid cyan");
+    }
   } finally {
     fs.rmSync(loaded.tmp, { force: true });
   }
