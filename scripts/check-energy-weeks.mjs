@@ -464,6 +464,45 @@ async function rowWK11(root) {
   want(h.views[h.views.length - 1].kind, "refreshing", "hidden clears");
   h.sched.unmount();
   ok(h.sched.disabled && h.sched.setWeeks(57) === false, "unmounted: no switch");
+
+  // N-210: an error view still arms the 300 s poll, for 401, 404, 503 and a network error.
+  async function pollAfter(label, expected, deliver) {
+    const views = [];
+    const timers = new Map();
+    let tid = 0;
+    const calls = [];
+    const sched = m.createEnergyWeeksScheduler({
+      hidden: () => false,
+      onLine: () => true,
+      now: () => 1000,
+      setView: (v) => views.push(v),
+      fetch: () => {
+        let resolve;
+        let reject;
+        const p = new Promise((res, rej) => { resolve = res; reject = rej; });
+        calls.push({ resolve, reject });
+        return p;
+      },
+      setTimeout: (fn, ms) => { tid += 1; timers.set(tid, { fn, ms }); return tid; },
+      clearTimeout: (handle) => { timers.delete(handle); },
+    });
+    sched.mount();
+    want(calls.length, 1, label + " fetches on mount");
+    deliver(calls[0]);
+    await new Promise((r) => setTimeout(r, 0));
+    const view = views[views.length - 1];
+    ok(view.kind === "error" && view.error === expected, label + " stays an error view");
+    const poll = [...timers.values()].find((t) => t.ms === m.ENERGY_WEEKS_POLL_MS);
+    ok(poll, label + " arms the 300 s poll after the error");
+    poll.fn();
+    want(calls.length, 2, label + " poll fires another fetch");
+    sched.unmount();
+  }
+  const json = (error) => ({ json: async () => ({ ok: false, error }) });
+  await pollAfter("401", "unauthorized (check MAGNETO_API_TOKEN)", (c) => c.resolve(json("unauthorized (check MAGNETO_API_TOKEN)")));
+  await pollAfter("404", m.E_OLD_API, (c) => c.resolve(json(m.E_OLD_API)));
+  await pollAfter("503", "energy weeks unavailable (HTTP 503)", (c) => c.resolve(json("energy weeks unavailable (HTTP 503)")));
+  await pollAfter("network", m.E_UNREACH, (c) => c.reject(new TypeError("fetch failed")));
 }
 
 async function rowWK12(root) {
