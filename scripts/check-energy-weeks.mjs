@@ -354,6 +354,15 @@ async function rowWK7(root) {
     ok(r.ok === false && r.error === m.E_BAD, "forgery accepted: " + name);
   }
   want(m.energyWeeksLines({ ok: false, error: "x" }), null, "error view has no lines");
+  // N-214: |kwh - wh/1000| is accepted at 0.05 and rejected just past 0.05 + 1e-9, on both signs.
+  const wh = readFix(root, "ok-8").weeks[1].wh;
+  const atLimit = (delta) => {
+    const b = clone(readFix(root, "ok-8"));
+    b.weeks[1].kwh = wh / 1000 + delta;
+    return m.normalizeEnergyWeeks(b, 8).ok === true;
+  };
+  ok(atLimit(0.05) && atLimit(-0.05), "kwh within 0.05 of wh/1000 is accepted");
+  ok(!atLimit(0.05 + 1e-6) && !atLimit(-0.05 - 1e-6), "kwh past the 0.05 limit is rejected");
   want(m.normalizeEnergyWeeks(null, 8).error, m.E_BAD, "null body");
 }
 
