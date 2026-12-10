@@ -564,6 +564,7 @@ async function rowWK12(root) {
   ok(/<MystiqueEnergyMonthsCard \/>\s*(?:\{\s*\}\s*)?<EnergyWeeksCard \/>/.test(code), "directly after the months card");
   const card = readText(root, "app/energy-weeks-card.tsx");
   ok(card.startsWith('"use client";'), "client component");
+  ok(/minHeight:\s*24/.test(card), "week chips are at least 24 px tall");
   const cc = codeOf(card);
   ok((cc.match(/fetch\(/g) || []).length === 1, "one fetch, inside the scheduler opts");
   ok(!/setInterval|localStorage|sessionStorage|router\.refresh|magneto-refresh|NEXT_PUBLIC/.test(cc), "no tick, no storage, no public env");

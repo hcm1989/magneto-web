@@ -56,7 +56,9 @@ const chipRow: CSSProperties = { display: "flex", gap: 6, flexWrap: "wrap", marg
 const chipS: CSSProperties = {
   font: "inherit",
   fontSize: "0.72rem",
-  padding: "0.15rem 0.6rem",
+  boxSizing: "border-box",
+  minHeight: 24,
+  padding: "0.25rem 0.6rem",
   borderRadius: 999,
   border: "1px solid #2a3540",
   background: "transparent",
