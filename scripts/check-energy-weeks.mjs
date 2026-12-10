@@ -241,6 +241,17 @@ async function rowWK5(root) {
   want(m.energyWeeksLines(view(m, root, "ok-8")).staleNote, null, "fresh: no stale note");
   const t = clone(readFix(root, "ok-8")); t.tz = "Atlantic/Azores";
   want(m.energyWeeksLines(m.normalizeEnergyWeeks(t, 8)).tzNote, "weeks in Atlantic/Azores (MAGNETO_TZ)", "tz note");
+  // N-211: the API emits an in_progress row with days_covered 0 every Monday, once that Monday's snapshot has landed.
+  const monday = clone(readFix(root, "ok-8"));
+  const cur = monday.weeks[7];
+  cur.days_covered = 0;
+  cur.wh = 0;
+  cur.kwh = 0;
+  cur.snap_end = { wh: cur.snap_start.wh, t: cur.snap_start.t, late: false, date: cur.start_day };
+  const accepted = m.normalizeEnergyWeeks(monday, 8);
+  ok(accepted.ok === true && accepted.weeks[7].status === "in_progress" && accepted.weeks[7].days_covered === 0, "Monday 0-day in_progress is accepted");
+  const zeroDay = m.energyWeeksLines(accepted);
+  ok(zeroDay && zeroDay.bars[7].title.includes("0 of 7 days (to 7 Dec 00:00)"), "0-day row names the covered days");
 }
 
 async function rowWK6(root) {
