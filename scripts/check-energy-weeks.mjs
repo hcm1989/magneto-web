@@ -54,6 +54,19 @@ function renderedBarStyle(chunk) {
   const m = chunk.match(/<div style="(width:min\(70%, 56px\)[^"]*)"/);
   return m ? m[1] : "";
 }
+function renderedValue(chunk) {
+  const m = chunk.match(/<span style="([^"]*)" data-energy-weeks-value="1"[^>]*>([^<]*)</);
+  return m ? { style: m[1], text: m[2] } : { style: "", text: "" };
+}
+function zeroDayBody(root) {
+  const monday = clone(readFix(root, "ok-8"));
+  const cur = monday.weeks[7];
+  cur.days_covered = 0;
+  cur.wh = 0;
+  cur.kwh = 0;
+  cur.snap_end = { wh: cur.snap_start.wh, t: cur.snap_start.t, late: false, date: cur.start_day };
+  return monday;
+}
 function styleArm(src, slot) {
   const at = src.indexOf('bar.slot === "' + slot + '"');
   if (at < 0) return "";
@@ -294,17 +307,22 @@ async function rowWK5(root) {
   const t = clone(readFix(root, "ok-8")); t.tz = "Atlantic/Azores";
   want(m.energyWeeksLines(m.normalizeEnergyWeeks(t, 8)).tzNote, "weeks in Atlantic/Azores (MAGNETO_TZ)", "tz note");
   // N-211: the API emits an in_progress row with days_covered 0 every Monday, once that Monday's snapshot has landed.
-  const monday = clone(readFix(root, "ok-8"));
-  const cur = monday.weeks[7];
-  cur.days_covered = 0;
-  cur.wh = 0;
-  cur.kwh = 0;
-  cur.snap_end = { wh: cur.snap_start.wh, t: cur.snap_start.t, late: false, date: cur.start_day };
+  const monday = zeroDayBody(root);
   const accepted = m.normalizeEnergyWeeks(monday, 8);
   ok(accepted.ok === true && accepted.weeks[7].status === "in_progress" && accepted.weeks[7].days_covered === 0, "Monday 0-day in_progress is accepted");
   const zeroDay = m.energyWeeksLines(accepted);
-  ok(zeroDay && zeroDay.bars[7].title.includes("0 of 7 days (to 7 Dec 00:00)"), "0-day row names the covered days");
-  ok(zeroDay.bars[7].mark === EM && !zeroDay.bars[7].title.includes("0.0"), "0-day shows a dash instead of 0.0");
+  // N-223: no number, so the dash is grey; the label is not "— kWh so far".
+  const label = "no full day yet \u00b7 0 of 7 days (to 7 Dec 00:00)";
+  ok(zeroDay && zeroDay.bars[7].heightPct === 0, "0-day bar stays zero height");
+  want(zeroDay.bars[7].kwhText, null, "0-day kwhText is null");
+  want(zeroDay.bars[7].mark, EM, "0-day dash is drawn");
+  want(zeroDay.table[7].detail, label, "0-day label");
+  want(zeroDay.bars[7].title, "2026-W50 \u00b7 7\u201313 Dec \u00b7 " + label, "0-day title");
+  want(zeroDay.bars[7].aria, "2026-W50, 7\u201313 Dec, " + label, "0-day accessible name");
+  ok(!zeroDay.bars[7].title.includes("0.0") && !zeroDay.bars[7].title.includes("kWh so far"), "0-day does not read as kWh so far");
+  for (const b of zeroDay.bars) {
+    if (b.status === "unknown" || b.status === "pending") ok(b.mark === EM && b.kwhText === null, "0-day view " + b.week + " has no number");
+  }
 }
 
 async function rowWK6(root) {
@@ -638,12 +656,36 @@ async function rowWK13(root) {
     const unkStyle = renderedBarStyle(listItem(dec, "2026-W47"));
     want(unkStyle, "width:min(70%, 56px);height:28px;box-sizing:border-box;border:1px dashed #6b7280;background:transparent", "rendered unknown bar is dashed and transparent");
     ok(!unkStyle.includes("#7dd3fc"), "rendered unknown bar is not solid cyan");
+    const unkVal = renderedValue(listItem(dec, "2026-W47"));
+    want(unkVal.text, EM, "unknown week draws a dash");
+    ok(!/\d/.test(unkVal.text), "unknown week shows no number");
+    ok(unkVal.style.includes("color:#6b7280"), "unknown dash is grey");
     const pend = html({ kind: "data", data: m.normalizeEnergyWeeks(readFix(root, "pending-monday"), 8), dim: false, staleNote: null });
     for (const week of ["2026-W49", "2026-W50"]) {
-      const st = renderedBarStyle(listItem(pend, week));
+      const chunk = listItem(pend, week);
+      const st = renderedBarStyle(chunk);
       want(st, "width:min(70%, 56px);height:28px;box-sizing:border-box;border:1px solid #2a3540;background:transparent", week + " rendered pending bar is a transparent outline");
       ok(!st.includes("#7dd3fc"), week + " pending bar is not solid cyan");
+      const pv = renderedValue(chunk);
+      want(pv.text, EM, week + " pending dash");
+      ok(!/\d/.test(pv.text), week + " pending week shows no number");
+      ok(pv.style.includes("color:#6b7280"), week + " pending dash is grey");
     }
+    // N-223: the 0-day dash is the same grey, and the accessible name matches the new label.
+    const zdHtml = html({ kind: "data", data: m.normalizeEnergyWeeks(zeroDayBody(root), 8), dim: false, staleNote: null });
+    const zd = listItem(zdHtml, "2026-W50");
+    const zdVal = renderedValue(zd);
+    const zdLabel = "no full day yet \u00b7 0 of 7 days (to 7 Dec 00:00)";
+    want(zdVal.text, EM, "rendered 0-day dash");
+    ok(zdVal.style.includes("color:#6b7280") && !zdVal.style.includes("color:#e5e7eb"), "rendered 0-day dash is grey");
+    ok(renderedBarStyle(zd).includes("height:0%") && renderedBarStyle(zd).includes("min-height:0"), "rendered 0-day bar is zero height");
+    ok(zd.includes('title="2026-W50 \u00b7 7\u201313 Dec \u00b7 ' + zdLabel + '"'), "rendered 0-day label");
+    ok(zd.includes('aria-label="2026-W50, 7\u201313 Dec, ' + zdLabel + '"'), "rendered 0-day accessible name");
+    ok(!zd.includes("kWh so far") && zdVal.text !== "0.0", "rendered 0-day label has no kWh figure");
+    const zeros = html({ kind: "data", data: m.normalizeEnergyWeeks(readFix(root, "zero-kwh"), 8), dim: false, staleNote: null });
+    const zeroItems = zeros.split('role="listitem"').slice(1);
+    want(zeroItems.length, 8, "all-zero view renders 8 bars");
+    ok(zeroItems.every((p) => renderedBarStyle(p).includes("height:0%") && renderedBarStyle(p).includes("min-height:0")), "all-zero view bars stay zero height");
   } finally {
     fs.rmSync(loaded.tmp, { force: true });
   }
