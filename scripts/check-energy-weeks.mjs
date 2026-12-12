@@ -582,6 +582,13 @@ async function rowWK11(root) {
     const delays = [...h.timers.values()].map((t) => t.ms).sort((a, b) => a - b);
     want(delays.join(","), "300000,600000", "poll is 300 s and freshness is 600 s");
   }
+  // N-235: fire the armed 600 s timer. The view dims and names the stale snapshot.
+  const fresh = [...h.timers.values()].find((t) => t.ms === 600000);
+  ok(fresh, "freshness timer is armed");
+  fresh.fn();
+  const dimmed = h.views[h.views.length - 1];
+  ok(dimmed.kind === "data" && dimmed.dim === true, "freshness timer dims the view");
+  want(dimmed.staleNote, m.STALE_NOTE, "freshness timer shows the stale note");
   ok(h.sched.setWeeks(13), "switch to 13");
   const sw = h.views[h.views.length - 1];
   ok(sw.kind === "switching" && sw.weeks === 13 && sw.data.weeks_requested === 26, "old data kept, dimmed, labelled with the new count");
@@ -593,6 +600,46 @@ async function rowWK11(root) {
   want(h.views[h.views.length - 1].kind, "refreshing", "hidden clears");
   h.sched.unmount();
   ok(h.sched.disabled && h.sched.setWeeks(57) === false, "unmounted: no switch");
+
+  // N-235: a superseded answer's freshness timer does nothing once a newer answer has arrived.
+  {
+    const views = [];
+    const timers = new Map();
+    let tid = 0;
+    let now = 1000;
+    const calls = [];
+    const sched = m.createEnergyWeeksScheduler({
+      hidden: () => false,
+      onLine: () => true,
+      now: () => now,
+      setView: (v) => views.push(v),
+      fetch: () => {
+        let resolve;
+        const p = new Promise((r) => { resolve = r; });
+        calls.push({ resolve });
+        return p;
+      },
+      setTimeout: (fn, ms) => { tid += 1; timers.set(tid, { fn, ms }); return tid; },
+      clearTimeout: (handle) => { timers.delete(handle); },
+    });
+    const answer = (i, body) => calls[i].resolve({ json: async () => body });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    sched.mount();
+    answer(0, okView("ok-8"));
+    await flush();
+    const staleFn = [...timers.values()].find((t) => t.ms === 600000).fn;
+    now = 2000;
+    ok(sched.setWeeks(13), "newer count");
+    answer(1, okView("ok-13"));
+    await flush();
+    const newer = views[views.length - 1];
+    ok(newer.kind === "data" && newer.dim === false && newer.staleNote == null && newer.data.weeks_requested === 13, "newer answer is fresh");
+    const n = views.length;
+    staleFn();
+    want(views.length, n, "superseded freshness timer does not publish");
+    ok(views[n - 1].dim === false && views[n - 1].staleNote == null, "newer answer stays fresh");
+    sched.unmount();
+  }
 
   // N-210: an error view still arms the 300 s poll, for 401, 404, 503 and a network error.
   async function pollAfter(label, expected, deliver) {
