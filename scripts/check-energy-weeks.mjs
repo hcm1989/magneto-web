@@ -341,6 +341,21 @@ async function rowWK5(root) {
   }
   ok(unknownN >= 1 && pendingN >= 1, "loop visits at least one unknown bar and one pending bar");
   ok(mixedLines.bars.some((b) => b.status === "in_progress" && b.kwhText === null && b.mark === EM), "0-day week stays beside them");
+  // N-234: Tuesday, one full day. Treating days_covered <= 1 as a zero-day must fail.
+  const oneDay = clone(readFix(root, "ok-8"));
+  const tue = oneDay.weeks[7];
+  tue.days_covered = 1;
+  tue.snap_end = { wh: tue.snap_end.wh, t: tue.snap_end.t, late: false, date: "2026-12-08" };
+  const oneView = m.normalizeEnergyWeeks(oneDay, 8);
+  ok(oneView.ok === true && oneView.weeks[7].days_covered === 1, "1-day in_progress is accepted");
+  const oneLines = m.energyWeeksLines(oneView);
+  ok(oneLines && oneLines.bars[7], "1-day week still has a bar");
+  const oneBar = oneLines.bars[7];
+  const oneLabel = "3.8 kWh so far \u00b7 1 of 7 days (to 8 Dec 00:00)";
+  want(oneBar.kwhText, "3.8", "1-day number shows");
+  want(oneBar.mark, "3.8", "1-day mark is the number");
+  want(oneBar.title, "2026-W50 \u00b7 7\u201313 Dec \u00b7 " + oneLabel, "1-day label");
+  want(oneBar.aria, "2026-W50, 7\u201313 Dec, " + oneLabel, "1-day accessible name");
 }
 
 async function rowWK6(root) {
