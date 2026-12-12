@@ -15,6 +15,7 @@ import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -88,18 +89,24 @@ function view(m, root, name) {
   return v;
 }
 function rewriteLibs(root, src) {
-  return src.replace(/from "@\/lib\/([\w.-]+\.mjs)"/g, (_, f) => "from " + JSON.stringify(pathToFileURL(path.join(root, "lib", f)).href))
-    .replace(/from "@\/lib\/magneto"/g, () => "from " + JSON.stringify(pathToFileURL(path.join(root, "scripts", "_wk_magneto.mjs")).href));
+  return src.replace(/from "@\/lib\/([\w.-]+\.mjs)"/g, (_, f) => "from " + JSON.stringify(pathToFileURL(path.join(root, "lib", f)).href));
 }
-async function importTranspiled(root, rel, outName) {
+async function importTranspiled(root, rel, extra) {
   const req = createRequire(path.join(root, "package.json"));
   const ts = req("typescript");
-  const src = rewriteLibs(root, readText(root, rel));
+  let src = rewriteLibs(root, readText(root, rel));
+  if (typeof extra === "function") src = extra(src);
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }, fileName: rel }).outputText;
-  const tmp = path.join(root, "scripts", outName || "_wk_" + crypto.randomBytes(4).toString("hex") + ".mjs");
+  // N-245: a per-run directory, so overlapping checks never share scripts/_wk_magneto.mjs.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wk-" + process.pid + "-"));
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
+  const tmp = path.join(dir, path.basename(rel).replace(/\.tsx?$/, ".mjs"));
   fs.writeFileSync(tmp, js);
-  try { return { mod: await import(pathToFileURL(tmp).href + "?t=" + crypto.randomBytes(4).toString("hex")), tmp }; }
-  catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
+  try { return { mod: await import(pathToFileURL(tmp).href + "?t=" + crypto.randomBytes(4).toString("hex")), tmp, dir }; }
+  catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
+}
+function rmTranspiled(loaded) {
+  if (loaded && loaded.dir) fs.rmSync(loaded.dir, { recursive: true, force: true });
 }
 
 function fakeServer(root) {
@@ -475,7 +482,7 @@ async function rowWK9(root) {
   let loaded = null;
   try {
     await withEnv(f.port, DUMMY, async () => {
-      loaded = await importTranspiled(root, "lib/magneto.ts", "_wk_magneto.mjs");
+      loaded = await importTranspiled(root, "lib/magneto.ts");
       const mag = loaded.mod;
       ok(typeof mag.fetchMystiqueEnergyWeeks === "function", "fetchMystiqueEnergyWeeks exported");
       const r = await mag.fetchMystiqueEnergyWeeks(8);
@@ -508,7 +515,7 @@ async function rowWK9(root) {
       want((await mag.fetchMystiqueEnergyWeeks(8)).error, m.E_UNREACH, "closed loopback port");
     });
   } finally {
-    if (loaded) fs.rmSync(loaded.tmp, { force: true });
+    rmTranspiled(loaded);
     await new Promise((res) => f.server.close(res));
   }
 }
@@ -519,8 +526,8 @@ async function rowWK10(root) {
   let route = null;
   try {
     await withEnv(f.port, DUMMY, async () => {
-      mag = await importTranspiled(root, "lib/magneto.ts", "_wk_magneto.mjs");
-      route = await importTranspiled(root, "app/api/energy-weeks/route.ts");
+      mag = await importTranspiled(root, "lib/magneto.ts");
+      route = await importTranspiled(root, "app/api/energy-weeks/route.ts", (src) => src.replace('from "@/lib/magneto"', "from " + JSON.stringify(pathToFileURL(mag.tmp).href)));
       const src = codeOf(readText(root, "app/api/energy-weeks/route.ts"));
       ok(/export async function GET\(/.test(src) && !/export (async )?function (POST|PUT|PATCH|DELETE)/.test(src), "GET only");
       ok(src.includes('export const dynamic = "force-dynamic"') && src.includes('"Cache-Control": "no-store"'), "dynamic, no-store");
@@ -539,8 +546,8 @@ async function rowWK10(root) {
       want(r8.headers.get("cache-control"), "no-store", "no-store header");
     });
   } finally {
-    if (route) fs.rmSync(route.tmp, { force: true });
-    if (mag) fs.rmSync(mag.tmp, { force: true });
+    rmTranspiled(route);
+    rmTranspiled(mag);
     await new Promise((res) => f.server.close(res));
   }
 }
@@ -791,7 +798,7 @@ async function rowWK13(root) {
     want(zeroItems.length, 8, "all-zero view renders 8 bars");
     ok(zeroItems.every((p) => renderedBarStyle(p).includes("height:0%") && renderedBarStyle(p).includes("min-height:0")), "all-zero view bars stay zero height");
   } finally {
-    fs.rmSync(loaded.tmp, { force: true });
+    rmTranspiled(loaded);
   }
 }
 
