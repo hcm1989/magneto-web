@@ -601,6 +601,9 @@ async function rowWK11(root) {
   fresh.fn();
   const dimmed = h.views[h.views.length - 1];
   ok(dimmed.kind === "data" && dimmed.dim === true, "freshness timer dims the view");
+  // N-243: the dimmed view keeps the accepted answer, not an empty payload.
+  ok(dimmed.data != null && JSON.stringify(dimmed.data) === JSON.stringify(last.data), "dimmed data equals the accepted answer");
+  want(dimmed.data.weeks_requested, 26, "dimmed weeks_requested is 26");
   want(dimmed.staleNote, m.STALE_NOTE, "freshness timer shows the stale note");
   ok(h.sched.setWeeks(13), "switch to 13");
   const sw = h.views[h.views.length - 1];
