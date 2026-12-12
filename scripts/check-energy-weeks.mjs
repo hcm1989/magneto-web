@@ -604,7 +604,8 @@ async function rowWK11(root) {
   // N-243: the dimmed view keeps the accepted answer, not an empty payload.
   ok(dimmed.data != null && JSON.stringify(dimmed.data) === JSON.stringify(last.data), "dimmed data equals the accepted answer");
   want(dimmed.data.weeks_requested, 26, "dimmed weeks_requested is 26");
-  want(dimmed.staleNote, m.STALE_NOTE, "freshness timer shows the stale note");
+  // N-244: the note text is pinned, not compared with the constant that produces it.
+  want(dimmed.staleNote, "snapshot older than 600 s (monotonic, this browser)", "freshness timer shows the stale note");
   ok(h.sched.setWeeks(13), "switch to 13");
   const sw = h.views[h.views.length - 1];
   ok(sw.kind === "switching" && sw.weeks === 13 && sw.data.weeks_requested === 26, "old data kept, dimmed, labelled with the new count");
