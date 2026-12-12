@@ -320,9 +320,27 @@ async function rowWK5(root) {
   want(zeroDay.bars[7].title, "2026-W50 \u00b7 7\u201313 Dec \u00b7 " + label, "0-day title");
   want(zeroDay.bars[7].aria, "2026-W50, 7\u201313 Dec, " + label, "0-day accessible name");
   ok(!zeroDay.bars[7].title.includes("0.0") && !zeroDay.bars[7].title.includes("kWh so far"), "0-day does not read as kWh so far");
-  for (const b of zeroDay.bars) {
-    if (b.status === "unknown" || b.status === "pending") ok(b.mark === EM && b.kwhText === null, "0-day view " + b.week + " has no number");
+  // N-233: ok-8 has no unknown or pending week, so the loop has to run on a payload that puts one of each beside the 0-day week.
+  const mixed = zeroDayBody(root);
+  const blankGap = (w, status, reason) => Object.assign(w, { status, reason, days_covered: null, wh: null, kwh: null, snap_start: null, snap_end: null });
+  blankGap(mixed.weeks[1], "unknown", "missing snapshot");
+  blankGap(mixed.weeks[2], "pending", null);
+  mixed.totals.weeks_ok -= 2;
+  mixed.totals.weeks_unknown += 1;
+  mixed.totals.weeks_pending += 1;
+  const mixedView = m.normalizeEnergyWeeks(mixed, 8);
+  ok(mixedView.ok === true, "0-day week beside an unknown and a pending week is accepted");
+  const mixedLines = m.energyWeeksLines(mixedView);
+  let unknownN = 0;
+  let pendingN = 0;
+  for (const b of mixedLines.bars) {
+    if (b.status !== "unknown" && b.status !== "pending") continue;
+    if (b.status === "unknown") unknownN += 1;
+    else pendingN += 1;
+    ok(b.mark === EM && b.kwhText === null && b.heightPct === null, "0-day view " + b.week + " has no number");
   }
+  ok(unknownN >= 1 && pendingN >= 1, "loop visits at least one unknown bar and one pending bar");
+  ok(mixedLines.bars.some((b) => b.status === "in_progress" && b.kwhText === null && b.mark === EM), "0-day week stays beside them");
 }
 
 async function rowWK6(root) {
