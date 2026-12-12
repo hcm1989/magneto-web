@@ -401,6 +401,10 @@ function forgeries(root) {
     w.kwh = 5.0;
     w.snap_end = { wh: w.snap_start.wh, t: w.snap_start.t, late: false, date: w.start_day };
   });
+  // N-242: each half of the 0-day rule, inside the ±0.05 kWh slack so only that rule rejects them.
+  const zeroDaySnap = (w) => { w.days_covered = 0; w.snap_end = { wh: w.snap_start.wh, t: w.snap_start.t, late: false, date: w.start_day }; };
+  add("0-day wh 0 kwh 0.04", (b) => { const w = b.weeks[7]; zeroDaySnap(w); w.wh = 0; w.kwh = 0.04; });
+  add("0-day wh 40 kwh 0", (b) => { const w = b.weeks[7]; zeroDaySnap(w); w.wh = 40; w.kwh = 0; });
   add("in_progress end date off", (b) => { b.weeks[7].days_covered = 1; });
   add("NaN-ish kwh", (b) => { b.weeks[2].kwh = "13.0"; });
   add("weeks not array", (b) => { b.weeks = {}; });
