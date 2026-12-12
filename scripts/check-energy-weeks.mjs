@@ -394,6 +394,13 @@ function forgeries(root) {
   add("today outside last row", (b) => { b.today = "2026-12-15"; });
   add("last_day after today", (b) => { b.snapshots.last_day = "2026-12-10"; });
   add("days_covered 8", (b) => { b.weeks[7].days_covered = 8; });
+  add("0-day with energy", (b) => {
+    const w = b.weeks[7];
+    w.days_covered = 0;
+    w.wh = 5000;
+    w.kwh = 5.0;
+    w.snap_end = { wh: w.snap_start.wh, t: w.snap_start.t, late: false, date: w.start_day };
+  });
   add("in_progress end date off", (b) => { b.weeks[7].days_covered = 1; });
   add("NaN-ish kwh", (b) => { b.weeks[2].kwh = "13.0"; });
   add("weeks not array", (b) => { b.weeks = {}; });
@@ -426,6 +433,8 @@ async function rowWK7(root) {
     const r = m.normalizeEnergyWeeks(b, req);
     ok(r.ok === false && r.error === m.E_BAD, "forgery accepted: " + name);
   }
+  // N-236: the real Monday row is wh 0 and kwh 0. Energy on a 0-day row is the forgery above.
+  ok(m.normalizeEnergyWeeks(zeroDayBody(root), 8).ok === true, "real 0-day payload is accepted");
   want(m.energyWeeksLines({ ok: false, error: "x" }), null, "error view has no lines");
   // N-214: |kwh - wh/1000| is accepted at 0.05 and rejected just past 0.05 + 1e-9, on both signs.
   const wh = readFix(root, "ok-8").weeks[1].wh;
