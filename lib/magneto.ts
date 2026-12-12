@@ -19,6 +19,13 @@ import { normalizeLeavesAge, pickLeavesAge, catchLeavesAge, E_OLD_API as LA_E_OL
 import { normalizeDhtStats, pickDhtStats, catchDhtStats, E_OLD_API as DS_E_OLD_API, E_BAD as DS_E_BAD, E_WAIT as DS_E_WAIT, type DhtStatsResult } from "@/lib/dht-stats.mjs";
 import { failText, httpText, isTokenUnset } from "@/lib/errtext.mjs";
 import {
+  catchEnergyWeeks,
+  mapEnergyWeeksHttp,
+  normalizeEnergyWeeks,
+  parseWeeks,
+  type EnergyWeeksResult,
+} from "@/lib/energy-weeks.mjs";
+import {
   normalizeStatePersist,
   pickStatePersist,
   catchStatePersist,
@@ -753,6 +760,30 @@ export async function fetchMystiqueEnergyMonths(n: number): Promise<EnergyMonths
     return normalizeEnergyMonths(body, n);
   } catch (e) {
     return { ok: false, error: catchEnergyMonths(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.96: GET /telemetry/mystique/energy/weeks?weeks=N (magneto-api 0.123.0, read-only).
+ * Called only by /api/energy-weeks. n is validated again here; the upstream URL is rebuilt from it.
+ * 404 is the pre-0.123.0 API (route absent). The two fixed 503 details map to fixed texts. No 504 on this route.
+ * A thrown message is never shown.
+ */
+export async function fetchMystiqueEnergyWeeks(n: number): Promise<EnergyWeeksResult> {
+  const v = parseWeeks([String(n)]);
+  if (v == null) return { ok: false, error: httpText("energy weeks", 400) };
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch("/telemetry/mystique/energy/weeks?weeks=" + v);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapEnergyWeeksHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapEnergyWeeksHttp(res.status);
+    const body: unknown = await res.json();
+    return normalizeEnergyWeeks(body, v);
+  } catch (e) {
+    return { ok: false, error: catchEnergyWeeks(e, res !== undefined) };
   }
 }
 

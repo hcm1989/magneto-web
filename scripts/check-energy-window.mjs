@@ -718,8 +718,8 @@ async function rowEW14(root) {
   ok(iM >= 0 && iN > iM && iE > iN && iS > iE, "after midnights, before Sabretooth, inside Mystique");
   ok(!page.includes("fetchEnergyWindow"), "page does not call the fetcher");
   ok(!/mystiqueSum|mystiqueClear/.test(page.slice(page.indexOf("function "), 0) || ""), "not used before the return");
-  want(page.split('title: "Magneto \u2014 v0.22.0"').length - 1, 1, "title");
-  ok(page.includes("Magneto \u2014 v0.22.0") && page.includes("web v0.22.0)"), "h1 and subtitle");
+  want(page.split('title: "Magneto \u2014 v0.23.0"').length - 1, 1, "title");
+  ok(page.includes("Magneto \u2014 v0.23.0") && page.includes("web v0.23.0)"), "h1 and subtitle");
   ok(mag.includes('"/telemetry/mystique/energy/window?start=" + v.start + "&end=" + v.end'), "upstream rebuilt from the two strings");
   ok(mag.includes("bearerFetch(path)") && mag.includes("mapEnergyWindowHttp(503, detail.detail)"), "fetcher shape");
 }
@@ -737,8 +737,8 @@ async function rowEW15(root) {
   ok(lines.slice(iPost + 1, iPost + 4).some((l) => l === "MAGNETO_API_BASE_URL: http://127.0.0.1:8765"), "post-build loopback");
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.22.0", "package.json");
-  want(lock.version + "|" + lock.packages[""].version, "0.22.0|0.22.0", "lock");
+  want(pkg.version, "0.23.0", "package.json");
+  want(lock.version + "|" + lock.packages[""].version, "0.23.0|0.23.0", "lock");
   ok(fs.existsSync(path.join(root, "scripts/fake-magneto-api-v190.mjs")), "fake present");
   const title = spawnSync(process.execPath, [path.join(root, "scripts/check-title-version.mjs"), "--root=" + root], { encoding: "utf8" });
   ok(title.status === 0 && title.stdout.includes("check-title-version: 10/10 PASS"), "check-title-version 10/10");
