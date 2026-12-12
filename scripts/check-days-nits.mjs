@@ -189,8 +189,8 @@ fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- V1 pins ----------
 const page = read("app/page.tsx");
-assert(page.includes('title: "Magneto — v0.22.0"') && /<h1[\s\S]*?Magneto — v0\.22\.0/.test(page) && page.includes("web v0.22.0)") && !/v1\.39/.test(page)
-  && JSON.parse(read("package.json") || "{}").version === "0.22.0", "V1 titles v1.55 ×3, no v1.39 left in page.tsx, package 0.12.0");
+assert(page.includes('title: "Magneto — v0.23.0"') && /<h1[\s\S]*?Magneto — v0\.23\.0/.test(page) && page.includes("web v0.23.0)") && !/v1\.39/.test(page)
+  && JSON.parse(read("package.json") || "{}").version === "0.23.0", "V1 titles v1.55 ×3, no v1.39 left in page.tsx, package 0.12.0");
 
 if (fails.length) {
   for (const f of fails) console.log("FAIL " + f);
