@@ -50,6 +50,15 @@ import {
   type MonthsCostResult,
 } from "@/lib/months-cost.mjs";
 import {
+  normalizeWeeksCost,
+  pickWeeksCost,
+  catchWeeksCost,
+  mapWeeksCostHttp,
+  parseWeeks as parseWeeksCost,
+  E_BAD as WC_E_BAD,
+  type WeeksCostResult,
+} from "@/lib/weeks-cost.mjs";
+import {
   normalizeEnergyWindow,
   pickEnergyWindow,
   catchEnergyWindow,
@@ -1338,6 +1347,38 @@ export async function fetchMonthsCost(): Promise<MonthsCostResult> {
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchMonthsCost(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.99: read-only weekly EUR cost (GET /telemetry/mystique/energy/weeks/cost?weeks=N, magneto-api 0.124.0).
+ * Called only by the /api/weeks-cost proxy (the card's own 300 s chain): never from the 12 s render.
+ * n is validated again here; the upstream URL is rebuilt from it. 401 and a missing token return a code only.
+ * A 503 detail is read only when it is one of the two fixed API strings. Never the API's detail text, never a
+ * reason text it did not validate, never a thrown message.
+ */
+export async function fetchWeeksCost(n: number): Promise<WeeksCostResult> {
+  const v = parseWeeksCost([String(n)]);
+  if (v == null) return { ok: false, code: 400, error: "weeks cost unavailable (HTTP 400)" };
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch("/telemetry/mystique/energy/weeks/cost?weeks=" + v);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapWeeksCostHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapWeeksCostHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: WC_E_BAD };
+    }
+    const nrm = normalizeWeeksCost(body, v);
+    return nrm.ok ? { ok: true, body: pickWeeksCost(body as Record<string, unknown>) } : nrm;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchWeeksCost(e, res !== undefined) };
   }
 }
 
