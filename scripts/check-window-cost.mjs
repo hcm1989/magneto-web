@@ -274,6 +274,8 @@ async function rowWNC5(root) {
   ok(dec.note.includes("counter went down"), "decreased note");
   ok(!/\b0[,.]00\b/.test(visible(pending) + visible(miss) + visible(dec)), "unpriced never 0,00");
   want(m.fmtEur(null), EM, "fmtEur null");
+  ok(m.fmtEur(null) === "\u2014", "fmtEur(null) === em dash");
+  ok(m.fmtEur(null) !== "0,00 \u20ac" && m.fmtEur(null) !== "0,00\u00a0\u20ac" && m.fmtEur(null) !== "0.00 \u20ac", "fmtEur(null) !== 0,00 euro");
 }
 
 async function rowWNC6(root) {
@@ -300,6 +302,8 @@ function forgeries(root) {
   add("days mismatch", (b) => { b.days = 8; });
   add("vat included", (b) => { b.prices.vat_included = true; });
   add("rate zero", (b) => { b.prices.energy_eur_per_kwh = 0; });
+  add("power rate zero", (b) => { b.prices.power_eur_per_day = 0; });
+  add("power rate negative", (b) => { b.prices.power_eur_per_day = -0.01; });
   add("priced pending", (b) => { b.status = "pending"; b.priced = true; });
   add("unpriced ok", (b) => { b.priced = false; });
   add("null eur on priced", (b) => { b.energy_eur = null; });
@@ -307,7 +311,7 @@ function forgeries(root) {
   add("nan eur", (b) => { b.energy_eur = Number.NaN; });
   add("inf eur", (b) => { b.total_eur = Number.POSITIVE_INFINITY; });
   add("negative eur", (b) => { b.power_eur = -0.01; });
-  add("sum mismatch", (b) => { b.total_eur = 2.02; });
+  add("sum mismatch", (b) => { b.total_eur = +(b.total_eur + 0.01).toFixed(2); });
   add("ok with reason", (b) => { b.reason = "missing snapshot"; });
   add("unknown bad reason", (b) => { Object.assign(b, { status: "unknown", priced: false, reason: "nope", wh: null, kwh: null, energy_eur: null, power_eur: null, total_eur: null }); });
   return f;
@@ -325,6 +329,27 @@ async function rowWNC7(root) {
   const pendingReason = clone(readFix(root, "pending-open"));
   pendingReason.reason = "missing snapshot";
   want(m.normalizeWindowCost(pendingReason, pendingReason.start, pendingReason.end).error, m.E_BAD, "pending non-null reason");
+  const okBody = readFix(root, "ok-7d");
+  const powerZero = clone(okBody);
+  powerZero.prices.energy_eur_per_kwh = 0.1638;
+  powerZero.prices.power_eur_per_day = 0;
+  const powerZeroN = m.normalizeWindowCost(powerZero, powerZero.start, powerZero.end);
+  ok(powerZeroN.ok === false && powerZeroN.view == null, "M3 power_eur_per_day 0 rejected");
+  const powerNeg = clone(okBody);
+  powerNeg.prices.energy_eur_per_kwh = 0.1638;
+  powerNeg.prices.power_eur_per_day = -0.01;
+  const powerNegN = m.normalizeWindowCost(powerNeg, powerNeg.start, powerNeg.end);
+  ok(powerNegN.ok === false && powerNegN.view == null, "M3 power_eur_per_day negative rejected");
+  const sumBody = clone(okBody);
+  sumBody.energy_eur = okBody.energy_eur;
+  sumBody.power_eur = okBody.power_eur;
+  sumBody.total_eur = +(okBody.total_eur + 0.01).toFixed(2);
+  ok(Number.isFinite(sumBody.energy_eur) && sumBody.energy_eur >= 0, "M8 energy finite non-negative");
+  ok(Number.isFinite(sumBody.power_eur) && sumBody.power_eur >= 0, "M8 power finite non-negative");
+  ok(Number.isFinite(sumBody.total_eur) && sumBody.total_eur >= 0, "M8 total finite non-negative");
+  ok(Math.round(sumBody.energy_eur * 100) + Math.round(sumBody.power_eur * 100) !== Math.round(sumBody.total_eur * 100), "M8 cents do not add up");
+  const sumN = m.normalizeWindowCost(sumBody, sumBody.start, sumBody.end);
+  ok(sumN.ok === false && sumN.view == null, "M8 energy+power !== total rejected");
 }
 
 async function rowWNC8(root) {
