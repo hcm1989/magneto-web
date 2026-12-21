@@ -70,6 +70,8 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-energy-weeks.mjs
       - run: node scripts/check-weeks-cost.mjs
       - run: TZ=America/Los_Angeles node scripts/check-weeks-cost.mjs
+      - run: node scripts/check-window-cost.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-window-cost.mjs
       - name: WK1 WK10 WK12 WK14 must fail on 4453ca01 (fail-on-main)
         env:
           WK_BASE: 4453ca01b7d974875fb8344a6653975f0bbc69a2
@@ -112,6 +114,27 @@ jobs:
             if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
           done
           if ! grep -qx 'check-weeks-cost --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
+      - name: WNC1 WNC10 WNC12 WNC14 must fail on 6d36a3ee (fail-on-main)
+        env:
+          WNC_BASE: 6d36a3ee88aae18ec52cd5fbeb3fd74ebe39a498
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1102-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$WNC_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$WNC_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$WNC_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-window-cost.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^WNC[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "WNC1 FAIL lib/window-cost.mjs missing" "WNC10 FAIL app/api/window-cost/route.ts missing" "WNC12 FAIL page imports the card once" "WNC14 FAIL package.json"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-window-cost --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
       - name: EW17-EW20 must fail on 70fe70b3 (fail-on-main)
         env:
           EW_BASE: 70fe70b33f768ca21f771293bef1182ec3ce761f
@@ -160,6 +183,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v199-not-a-token
+      - run: node scripts/check-window-cost.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1102-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
