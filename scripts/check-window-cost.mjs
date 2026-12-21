@@ -8,6 +8,7 @@
  * Built-ins plus the repo's own typescript/react only. Every server binds 127.0.0.1. Dummy token, never printed.
  * Fixtures are verbatim bodies of the real route at magneto-api 617f4166.
  */
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -566,10 +567,20 @@ async function rowWNC15(root) {
   ok(readme.includes("## v1.99") && readme.includes("Package **0.24.0**"), "historical v1.99 line kept");
 }
 
+function sha256Committed(root, rel) {
+  const r = spawnSync("git", ["-C", root, "show", "HEAD:" + rel], { encoding: "buffer" });
+  if (r.status !== 0) throw new Error(rel + " git show failed");
+  return crypto.createHash("sha256").update(r.stdout).digest("hex");
+}
+
 async function rowWNC16(root) {
   const names = Object.keys(FROZEN);
   want(names.length, 38, "38 frozen files");
   for (const [rel, pin] of Object.entries(FROZEN)) {
+    if (POST_BUILD && rel === "next-env.d.ts") {
+      want(sha256Committed(root, rel), pin, rel + " committed sha256");
+      continue;
+    }
     want(sha256File(root, rel), pin, rel + " sha256");
   }
 }
