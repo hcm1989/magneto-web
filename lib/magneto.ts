@@ -76,6 +76,15 @@ import {
   E_BAD as WNC_E_BAD,
   type WindowCostResult,
 } from "@/lib/window-cost.mjs";
+import {
+  normalizeEnergyDaily,
+  pickEnergyDaily,
+  catchEnergyDaily,
+  mapEnergyDailyHttp,
+  parseDailyDays,
+  E_BAD as ED_E_BAD,
+  type EnergyDailyResult,
+} from "@/lib/energy-daily.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1454,5 +1463,38 @@ export async function fetchWindowCost(start: string, end: string): Promise<Windo
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchWindowCost(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.105: read-only daily kWh (GET /telemetry/mystique/energy/daily?days=N, magneto-api 0.126.0).
+ * Called only by the /api/energy-daily proxy, on user action: never from the 12 s render.
+ * days is validated again here. The upstream URL is rebuilt from that integer.
+ * 401 and a missing token return a code only (no text). A 503 detail is read only when it is one of the two
+ * fixed API strings. Never the API's detail text, never a thrown message.
+ */
+export async function fetchEnergyDaily(days: number): Promise<EnergyDailyResult> {
+  const v = parseDailyDays([String(days)]);
+  if (v == null) return { ok: false, code: 400, error: httpText("energy daily", 400) };
+  const path = "/telemetry/mystique/energy/daily?days=" + v;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapEnergyDailyHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapEnergyDailyHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: ED_E_BAD };
+    }
+    const n = normalizeEnergyDaily(body, v);
+    return n.ok ? { ok: true, body: pickEnergyDaily(body as Record<string, unknown>) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchEnergyDaily(e, res !== undefined) };
   }
 }
