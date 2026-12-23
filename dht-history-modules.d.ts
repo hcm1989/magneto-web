@@ -1,0 +1,152 @@
+/** v1.111: Sabretooth DHT history card (lib/dht-history.mjs). */
+declare module "@/lib/dht-history.mjs" {
+  export const CLIENT_TIMEOUT_MS: number;
+  export const WINDOW_DEFAULT: number;
+  export const WINDOW_MIN: number;
+  export const WINDOW_MAX: number;
+  export const WINDOW_RE: RegExp;
+  export const LISBON: string;
+  export const LISBON_LABEL: string;
+  export const SOURCE: string;
+  export const GAP_S: number;
+  export const OLD_S: number;
+  export const SAMPLE_PREVIEW: number;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const TITLE: string;
+  export const RESOLUTION: string;
+  export const WAITING: string;
+  export const NO_SAMPLES: string;
+  export const CAP_NOTE: string;
+  export const LOADING: string;
+  export const LABEL: string;
+  export const UNAUTH: string;
+  export const TOKEN_UNSET: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const E_WAIT: string;
+  export const E_422: string;
+  export const E_400: string;
+  export const PRESETS: { id: string; windowS: number; text: string }[];
+  export const TOP_KEYS: string[];
+  export const COUNTER_KEYS: string[];
+  export const MQTT_KEYS: string[];
+  export const LAST_KEYS: string[];
+  export const FIELD_KEYS: string[];
+  export const RING_KEYS: string[];
+  export const CHART_W: number;
+  export const CHART_H: number;
+
+  export type DhtHistorySample = [number, number];
+  export type DhtHistoryField = {
+    count: number;
+    min: number | null;
+    max: number | null;
+    last: number | null;
+    samples: DhtHistorySample[];
+  };
+  export type DhtHistoryBody = {
+    schema_version: number;
+    source: string;
+    as_of: string;
+    as_of_t: number;
+    window_s: number;
+    covered_s: number;
+    complete: boolean;
+    truncated: boolean;
+    counter: { boot_t: number; start: string; uptime_s: number; memory_only: true; reset_on_restart: true };
+    api_mqtt: { link: "up" | "down"; down_for_s: number | null; grace_s: number };
+    last: { temperature_c: number | null; humidity_pct: number | null; last_live_at: string; last_live_at_t: number; age_s: number };
+    temperature_c: DhtHistoryField;
+    humidity_pct: DhtHistoryField;
+    ring: { cap: number; kept_temperature_c: number; kept_humidity_pct: number; truncated_24h: boolean };
+  };
+  export type DhtHistoryNorm = { ok: true; body: DhtHistoryBody } | { ok: false; code: number; error: string };
+  export type DhtHistoryResult =
+    | { ok: true; body: DhtHistoryBody }
+    | { ok: false; code: number; error?: string; kind?: "token_unset" };
+  export type DhtHistoryPhase = "idle" | "loading" | "ok" | "waiting" | "error" | "unauth";
+  export type DhtHistoryState = {
+    phase: DhtHistoryPhase;
+    windowS: number;
+    custom: string;
+    data: DhtHistoryBody | null;
+    error: string | null;
+    code: number | null;
+    inflight: number | null;
+  };
+  export type DhtHistoryPoint = { t: number; v: number; x: number; y: number };
+  export type DhtHistoryChart = {
+    t0: number;
+    t1: number;
+    width: number;
+    height: number;
+    segments: DhtHistoryPoint[][];
+    dots: DhtHistoryPoint[];
+    interpolated: boolean;
+  };
+  export type DhtHistoryPresetButton = { id: string; windowS: number; text: string; pressed: boolean; disabled: boolean };
+  export type DhtHistorySampleRow = { paired: boolean; t: number; text: string };
+  export type DhtHistoryCard = {
+    title: string;
+    resolution: string;
+    stateKey: DhtHistoryPhase;
+    busy: boolean;
+    windowS: number;
+    presets: DhtHistoryPresetButton[];
+    custom: string;
+    applyDisabled: boolean;
+    message: string | null;
+    error: string | null;
+    again: boolean;
+    waiting: boolean;
+    charts: { temperature: DhtHistoryChart | null; humidity: DhtHistoryChart | null; tempEmpty: boolean; humEmpty: boolean } | null;
+    tempReadout: string | null;
+    humReadout: string | null;
+    status: string | null;
+    axisStart: string | null;
+    axisEnd: string | null;
+    asOfRaw: string | null;
+    samples: { paired: boolean; rows: DhtHistorySampleRow[] } | null;
+    ringLine: string | null;
+    aria: string;
+    sampleCount?: number;
+  };
+
+  export function exactKeys(v: unknown, keys: string[]): boolean;
+  export function parseDhtHistoryWindow(values: unknown): number | null;
+  export function normalizeDhtHistory(body: unknown, requestedWindowS: number): DhtHistoryNorm;
+  export function pickDhtHistory(body: DhtHistoryBody): DhtHistoryBody;
+  export function mapDhtHistoryHttp(status: number, detail?: unknown): DhtHistoryResult;
+  export function catchDhtHistory(e: unknown, responded: boolean): string;
+  export function safeError(input: unknown): string;
+  export function fmtV(x: unknown): string;
+  export function lisbonHm(epochS: number): string | null;
+  export function lisbonHms(epochS: number): string | null;
+  export function axisLabel(epochS: number): string;
+  export function chartGeometry(samples: DhtHistorySample[], asOfT: number, windowS: number, ymin: number | null, ymax: number | null): DhtHistoryChart;
+  export function pairSampleRows(tempField: DhtHistoryField, humField: DhtHistoryField): { paired: boolean; rows: DhtHistorySampleRow[] };
+  export function createDhtHistoryState(): DhtHistoryState;
+  export function reduceDhtHistoryGen(gen: number, event: { type: string }): number;
+  export function stepDhtHistory(prev: DhtHistoryState | null, event: { type: string; [key: string]: unknown }): DhtHistoryState;
+  export function buildDhtHistoryCard(state: DhtHistoryState | null): DhtHistoryCard;
+  export function toneColor(): string;
+  export function createDhtHistoryController(opts: {
+    fetchFn: (windowS: number, signal: AbortSignal) => Promise<unknown>;
+    onCard: (card: DhtHistoryCard, state: DhtHistoryState) => void;
+  }): {
+    start: () => Promise<void>;
+    stop: () => void;
+    select: (windowS: number | string) => Promise<void> | void;
+    setCustom: (value: string) => void;
+    apply: () => Promise<void> | void;
+    refresh: () => Promise<void> | void;
+    again: () => Promise<void> | void;
+    getState: () => DhtHistoryState;
+    readonly gen: number;
+  };
+}
