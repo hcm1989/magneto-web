@@ -568,11 +568,11 @@ async function rowWNC13(root) {
 async function rowWNC14(root) {
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.26.0", "package.json");
-  want(lock.version + "|" + lock.packages[""].version, "0.26.0|0.26.0", "lock");
+  want(pkg.version, "0.27.0", "package.json");
+  want(lock.version + "|" + lock.packages[""].version, "0.27.0|0.27.0", "lock");
   const page = readText(root, "app/page.tsx");
-  want(page.split('title: "Magneto \u2014 v0.26.0"').length - 1, 1, "title");
-  ok(page.includes("web v0.26.0)"), "subtitle");
+  want(page.split('title: "Magneto \u2014 v0.27.0"').length - 1, 1, "title");
+  ok(page.includes("web v0.27.0)"), "subtitle");
   want(JSON.stringify(pkg.dependencies), '{"next":"^15.0.0","react":"^19.0.0","react-dom":"^19.0.0"}', "no new deps");
 }
 
