@@ -94,6 +94,15 @@ import {
   E_BAD as DC_E_BAD,
   type DailyCostResult,
 } from "@/lib/daily-cost.mjs";
+import {
+  normalizeDhtHistory,
+  pickDhtHistory,
+  catchDhtHistory,
+  mapDhtHistoryHttp,
+  parseDhtHistoryWindow,
+  E_BAD as DH_E_BAD,
+  type DhtHistoryResult,
+} from "@/lib/dht-history.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1538,5 +1547,38 @@ export async function fetchDailyCost(days: number): Promise<DailyCostResult> {
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchDailyCost(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.111: read-only Sabretooth DHT history (GET /telemetry/sabretooth/dht/history?window_s=N, magneto-api 0.128.0).
+ * Called only by the /api/dht-history proxy, on user action: never from the 12 s render.
+ * window_s is validated again here. The upstream URL is rebuilt from that integer.
+ * 401/403 and a missing token return a code only (no text). A 503 body is read only to match the one
+ * fixed waiting string. Never the API's detail text, never a thrown message.
+ */
+export async function fetchSabretoothDhtHistory(windowS: number): Promise<DhtHistoryResult> {
+  const v = parseDhtHistoryWindow([String(windowS)]);
+  if (v == null) return { ok: false, code: 400, error: httpText("dht history", 400) };
+  const path = "/telemetry/sabretooth/dht/history?window_s=" + v;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status === 503) {
+      const payload = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapDhtHistoryHttp(503, payload.detail);
+    }
+    if (res.status !== 200) return mapDhtHistoryHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: DH_E_BAD };
+    }
+    const n = normalizeDhtHistory(body, v);
+    return n.ok ? { ok: true, body: pickDhtHistory(n.body) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchDhtHistory(e, res !== undefined) };
   }
 }
