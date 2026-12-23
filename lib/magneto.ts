@@ -85,6 +85,15 @@ import {
   E_BAD as ED_E_BAD,
   type EnergyDailyResult,
 } from "@/lib/energy-daily.mjs";
+import {
+  normalizeDailyCost,
+  pickDailyCost,
+  catchDailyCost,
+  mapDailyCostHttp,
+  parseDailyDays as parseDailyCostDays,
+  E_BAD as DC_E_BAD,
+  type DailyCostResult,
+} from "@/lib/daily-cost.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1496,5 +1505,38 @@ export async function fetchEnergyDaily(days: number): Promise<EnergyDailyResult>
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchEnergyDaily(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.108: read-only daily EUR (GET /telemetry/mystique/energy/daily/cost?days=N, magneto-api 0.127.0).
+ * Called only by the /api/daily-cost proxy, on user action: never from the 12 s render.
+ * days is validated again here. The upstream URL is rebuilt from that integer.
+ * 401 and a missing token return a code only (no text). A 503 detail is read only when it is one of the two
+ * fixed API strings. Never the API's detail text, never a thrown message.
+ */
+export async function fetchDailyCost(days: number): Promise<DailyCostResult> {
+  const v = parseDailyCostDays([String(days)]);
+  if (v == null) return { ok: false, code: 400, error: httpText("daily cost", 400) };
+  const path = "/telemetry/mystique/energy/daily/cost?days=" + v;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      return mapDailyCostHttp(503, detail.detail);
+    }
+    if (res.status !== 200) return mapDailyCostHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: DC_E_BAD };
+    }
+    const n = normalizeDailyCost(body, v);
+    return n.ok ? { ok: true, body: pickDailyCost(body as Record<string, unknown>) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchDailyCost(e, res !== undefined) };
   }
 }

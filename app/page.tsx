@@ -40,6 +40,7 @@ import MonthsCostCard from "./months-cost-card";
 import EnergyWindowCard from "./energy-window-card";
 import WindowCostCard from "./window-cost-card";
 import EnergyDailyCard from "./energy-daily-card";
+import DailyCostCard from "./daily-cost-card";
 import EnergyWeeksCard from "./energy-weeks-card";
 import WeeksCostCard from "./weeks-cost-card";
 import MystiqueIntegrityCard from "./mystique-integrity-card";
@@ -48,7 +49,7 @@ import { FaultTicker, MgGroup, MissionStrip, type FaultTickerItem, type SumTone 
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Magneto — v0.26.0" };
+export const metadata: Metadata = { title: "Magneto — v0.27.0" };
 
 const card: CSSProperties = {
   border: "1px solid #2a3540",
@@ -661,12 +662,12 @@ export default async function HomePage() {
       <style>{GRID_CSS}</style>
       <AutoRefresh />
       <h1 style={{ fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-        Magneto — v0.26.0
+        Magneto — v0.27.0
       </h1>
       <p style={{ opacity: 0.7, marginTop: 0, marginBottom: "1rem", fontSize: "0.95rem" }}>
         Next.js → FastAPI only (cite asteroid-m@ceabf2b · magneto-api v0.54 @ c39cb6a ·
         sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b ·
-        web v0.26.0)
+        web v0.27.0)
       </p>
 
       {/* v0.56 mission strip (+ v0.62 Sentinel; v0.61 title=; v0.63 click; v0.64 order; v0.65 fault ticker). */}
@@ -889,6 +890,9 @@ export default async function HomePage() {
 
       {/* v1.105: read-only daily kWh — query on demand via /api/energy-daily; not in the group summary */}
       <EnergyDailyCard />
+
+      {/* v1.108: read-only daily EUR — query on demand via /api/daily-cost; not in the group summary */}
+      <DailyCostCard />
 
       </div>
       </MgGroup>
