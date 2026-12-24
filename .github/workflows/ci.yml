@@ -78,6 +78,7 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-daily-cost.mjs
       - run: node scripts/check-dht-history.mjs
       - run: TZ=America/Los_Angeles node scripts/check-dht-history.mjs
+      - run: node scripts/check-led-mode.mjs
       - name: DH1 DH10 DH12 DH14 must fail on 35df328c (fail-on-main)
         env:
           DH_BASE: 35df328cbbd8c7d3800153fd701d722d974a7a0d
@@ -268,6 +269,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v1111-not-a-token
+      - run: node scripts/check-led-mode.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1117-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
