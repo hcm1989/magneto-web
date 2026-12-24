@@ -38,7 +38,7 @@ const FIXTURES = [
 ];
 const GUARDS = {
   "app/api/link-health/route.ts": "7bae8de12d43969ec85f7d5b2fee059e36f7f0cf5f1ebde8fee90b460e6b3b16",
-  "lib/magneto.ts": "7c95ff25ab41c41e8e17bc6469dfb4295a8e4d0045dec70767f99a7a3d41a410",
+  "lib/magneto.ts": "470e66d9bf0e7f6821499f84193cb68bc5f534690a502df78e49565d4bb282c4",
   "lib/errtext.mjs": "008ee4932ae1a2b6f883db6bf87a2d2a096e4f6a3466a7bd2b7a10bc636d2fc0",
 };
 const BASE_PINS = {

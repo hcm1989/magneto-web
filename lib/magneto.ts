@@ -103,6 +103,14 @@ import {
   E_BAD as DH_E_BAD,
   type DhtHistoryResult,
 } from "@/lib/dht-history.mjs";
+import {
+  normalizeLedMode,
+  pickLedMode,
+  catchLedMode,
+  mapLedModeHttp,
+  E_BAD as LM_E_BAD,
+  type LedModeResult,
+} from "@/lib/led-mode.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1580,5 +1588,32 @@ export async function fetchSabretoothDhtHistory(windowS: number): Promise<DhtHis
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchDhtHistory(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.117: read-only Sabretooth LED strip modes (GET /telemetry/sabretooth/led/mode, magneto-api 0.129.0).
+ * Called only by the /api/led-mode proxy (the card's own 30 s chain): never from the 12 s render.
+ * The path is one fixed literal: no query from the browser reaches Magneto. 401/403 map to code 401
+ * with the unauthorized text. Never the API's detail text, never a thrown message.
+ */
+const LED_MODE_PATH = "/telemetry/sabretooth/led/mode";
+
+export async function fetchSabretoothLedMode(): Promise<LedModeResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(LED_MODE_PATH);
+    if (res.status !== 200) return mapLedModeHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: LM_E_BAD };
+    }
+    const n = normalizeLedMode(body);
+    return n.ok ? { ok: true, body: pickLedMode(n.body) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchLedMode(e, res !== undefined) };
   }
 }

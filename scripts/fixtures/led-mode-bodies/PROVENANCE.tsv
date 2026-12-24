@@ -1,0 +1,10 @@
+file	scenario	status	generator	pin	sha256
+after_invalid_payload.json	invalid payload kept last mode, rejects 1	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	23608ee75512d1e4119aa235a33b57e5a6f63623e8c3c66aba79c793ff9cec4c
+asteroid_christmas_outdoor_solid.json	asteroid-m christmas, outdoor solid, retained	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	deb60403505594de0ed886c8b6109155bf143d2123dc68d2459db74830a609ed
+both_christmas_live.json	both strips christmas, live	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	38b576ec78aea2604b8690dca74731cfb3685c2fab0e5cf39a9199d382d4fc62
+both_solid_retained.json	both strips solid, retained	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	e3f9359e2e60ce245ab218b3a2ae7eb704dd64a99c40f7100a76520f44d6699f
+cold_start.json	status null, both unknown, never reported	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	a14dcd4fe6e549a57f1b4459d3e03bd8b155700d6740ae609904f7cde88ad1ec
+link_down_past_grace.json	broker link down past grace, all stale	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	222578893a7385296a8b055b3ec473aa18b571c6f52158639b66d1343bbdda2a
+partial_outdoor_missing.json	outdoor never reported, asteroid-m solid	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	7978e764eecbb6da91055d517f134d1242c56c189a8fd291da5726c3b4c47e1d
+status_offline_stale.json	Sabretooth offline, last known, all stale	200	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	9a80188b95d41ff5789a8ca7e38513bc7baf7e0645441ba6661c005a505f354e
+unauthenticated_401.json	missing bearer	401	python3 TestClient GET /telemetry/sabretooth/led/mode magneto-api@82a0414b	82a0414b	a10d58061396f366e40ef4525d28c11882b6fbaea2495b272fe1d47195dd75ef
