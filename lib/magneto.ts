@@ -111,6 +111,15 @@ import {
   E_BAD as LM_E_BAD,
   type LedModeResult,
 } from "@/lib/led-mode.mjs";
+import {
+  normalizeLinkHealthTransitions,
+  pickLinkHealthTransitions,
+  catchTransitions,
+  mapTransitionsHttp,
+  parseTransitionsParams,
+  E_BAD as LT_E_BAD,
+  type LinkHealthTransitionsResult,
+} from "@/lib/link-health-transitions.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1615,5 +1624,34 @@ export async function fetchSabretoothLedMode(): Promise<LedModeResult> {
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchLedMode(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.120: read-only Sabretooth link-health transitions
+ * (GET /telemetry/sabretooth/link-health/transitions?window_s=N&limit=M, magneto-api 0.130.0).
+ * Called only by the /api/link-health-transitions proxy (the card's own 30 s chain): never from the 12 s render.
+ * window_s and limit are validated again here. The upstream URL is rebuilt from those integers.
+ * 401/403 map to code 401 with the unauthorized text. Never the API's detail text, never a thrown message.
+ */
+export async function fetchSabretoothLinkHealthTransitions(windowS: number, limit: number): Promise<LinkHealthTransitionsResult> {
+  const parsed = parseTransitionsParams([String(windowS)], [String(limit)]);
+  if (parsed == null) return { ok: false, code: 400, error: httpText("link-health transitions", 400) };
+  const path = "/telemetry/sabretooth/link-health/transitions?window_s=" + parsed.windowS + "&limit=" + parsed.limit;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status !== 200) return mapTransitionsHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: LT_E_BAD };
+    }
+    const n = normalizeLinkHealthTransitions(body, parsed.windowS, parsed.limit);
+    return n.ok ? { ok: true, body: pickLinkHealthTransitions(n.body) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchTransitions(e, res !== undefined) };
   }
 }
