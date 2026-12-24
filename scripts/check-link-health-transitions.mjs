@@ -665,7 +665,7 @@ async function rowLT7(root) {
   want(JSON.stringify(m.mapTransitionsHttp(403, "no")), JSON.stringify({ ok: false, code: 401, error: m.UNAUTH }), "403 as 401 UNAUTH");
   want(m.mapTransitionsHttp(404).error, m.E_OLD_API, "404");
   ok(String(m.E_OLD_API).includes("0.130.0"), "404 names 0.130.0");
-  want(m.mapTransitionsHttp(422, HOSTILE).error, m.E_422, "422");
+  want(m.mapTransitionsHttp(422, HOSTILE).error, "link-health transitions: query rejected by the API (HTTP 422)", "422");
   want(m.mapTransitionsHttp(500).error, "link-health transitions unavailable (HTTP 500)", "500");
   want(m.mapTransitionsHttp(502).error, "link-health transitions unavailable (HTTP 502)", "502");
   want(m.mapTransitionsHttp(503).error, "link-health transitions unavailable (HTTP 503)", "503");
@@ -919,21 +919,13 @@ async function rowLT17(root) {
   await hid.start();
   want(hidTimers.length, 0, "no timer while hidden");
   const slow = [];
+  const seqCards = [];
   const seq = m.createTransitionsPoller({
-    fetchFn: (_w, _l, signal) => new Promise((resolve, reject) => {
-      const onAbort = () => {
-        const err = new Error("aborted");
-        err.name = "AbortError";
-        reject(err);
-      };
-      if (signal && signal.aborted) return onAbort();
-      if (signal) signal.addEventListener("abort", onAbort);
-      slow.push((v) => {
-        if (signal) signal.removeEventListener("abort", onAbort);
-        resolve(v);
-      });
+    fetchFn: (_w, _l, signal) => new Promise((resolve) => {
+      slow.push(resolve);
+      void signal;
     }),
-    onCard: () => {},
+    onCard: (c, s) => seqCards.push({ card: c, state: s }),
     setTimeoutFn: () => 1,
     clearTimeoutFn: () => {},
   });
@@ -941,11 +933,17 @@ async function rowLT17(root) {
   await new Promise((r) => setImmediate(r));
   const switched = seq.selectWindow(900);
   await new Promise((r) => setImmediate(r));
-  if (slow[1]) slow[1]({ ok: true, body: Object.assign(m.pickLinkHealthTransitions(readFix(root, "live_flips_online_offline")), { window_s: 900 }) });
+  const beforeSecond = seqCards.slice();
+  ok(!beforeSecond.some((x) => x.card && (x.card.error === m.E_TIMEOUT || x.card.error === m.E_UNREACH)), "superseded slow[0] emits no timeout/unreachable before slow[1] resolves");
+  ok(slow.length >= 2, "window switch starts slow[1]");
+  slow[1]({ ok: true, body: Object.assign(m.pickLinkHealthTransitions(readFix(root, "live_flips_online_offline")), { window_s: 900 }) });
   await switched;
+  slow[0]({ ok: false, code: 0, error: m.E_TIMEOUT });
   await first;
   const st = seq.getState();
-  ok(st.error !== m.E_TIMEOUT, "superseded abort not shown as timeout");
+  want(st.windowS, 900, "stale slow[0] cannot clobber window_s");
+  want(st.error, null, "stale slow[0] cannot clobber error");
+  ok(!seqCards.some((x) => x.card && (x.card.error === m.E_TIMEOUT || x.card.error === m.E_UNREACH)), "no timeout/unreachable card after stale slow[0]");
   seq.stop();
   ctrl.stop();
   hid.stop();
