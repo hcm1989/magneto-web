@@ -1,0 +1,155 @@
+/** v1.120: Sabretooth link-health transitions card (lib/link-health-transitions.mjs). */
+declare module "@/lib/link-health-transitions.mjs" {
+  export const TRANSITIONS_POLL_MS: number;
+  export const CLIENT_TIMEOUT_MS: number;
+  export const WINDOW_DEFAULT: number;
+  export const WINDOW_MIN: number;
+  export const WINDOW_MAX: number;
+  export const LIMIT_DEFAULT: number;
+  export const LIMIT_MIN: number;
+  export const LIMIT_MAX: number;
+  export const PARAM_RE: RegExp;
+  export const LISBON: string;
+  export const LISBON_LABEL: string;
+  export const SOURCE: string;
+  export const ORDER: string;
+  export const C_ONLINE: string;
+  export const C_OFFLINE: string;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const C_AMBER: string;
+  export const C_ACCENT: string;
+  export const OPACITY_STALE: number;
+  export const TITLE: string;
+  export const CAPTION: string;
+  export const LOADING: string;
+  export const LABEL: string;
+  export const WAITING: string;
+  export const EMPTY_WINDOW: string;
+  export const UNAUTH: string;
+  export const TOKEN_UNSET: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const E_422: string;
+  export const STATES: string[];
+  export const REASONS: string[];
+  export const VALID_KINDS: string[];
+  export const COUNTED_KINDS: string[];
+  export const WINDOW_PRESETS: { id: string; windowS: number; text: string }[];
+  export const LIMIT_PRESETS: { id: string; limit: number; text: string }[];
+  export const TOP_KEYS: string[];
+  export const COUNTER_KEYS: string[];
+  export const API_MQTT_KEYS: string[];
+  export const RING_KEYS: string[];
+  export const ITEM_KEYS: string[];
+
+  export type TransitionsItem = {
+    seq: number;
+    at: string;
+    t: number;
+    age_s: number;
+    kind: "flip_online" | "flip_offline" | "baseline_online" | "baseline_offline" | "api_down" | "api_up";
+    counted: boolean;
+    from_state: "online" | "offline" | "unknown";
+    to_state: "online" | "offline" | "unknown";
+    api_down_before: boolean;
+    api_down_after: boolean;
+  };
+  export type TransitionsBody = {
+    schema_version: 1;
+    source: "sabretooth_link_ring";
+    topic: string;
+    as_of: string;
+    as_of_t: number;
+    state: "online" | "offline" | "stale" | "unknown";
+    stale_reason: null | "never_seen" | "api_mqtt_link_down" | "not_seen_since_reconnect";
+    window_s: number;
+    limit: number;
+    covered_s: number;
+    complete: boolean;
+    total_in_window: number;
+    returned: number;
+    truncated: boolean;
+    limit_truncated: boolean;
+    ring_truncated: boolean;
+    order: "newest_first";
+    counter: {
+      boot_t: number;
+      start: string;
+      uptime_s: number;
+      first_status_at: string | null;
+      memory_only: true;
+      reset_on_restart: true;
+    };
+    api_mqtt: { link: "up" | "down"; down_for_s: number | null; grace_s: number; disconnects_total: number };
+    ring: { cap: number; kept: number; truncated_24h: boolean };
+    transitions: TransitionsItem[];
+  };
+  export type TransitionsNorm = { ok: true; body: TransitionsBody } | { ok: false; code: number; error: string };
+  export type LinkHealthTransitionsResult =
+    | { ok: true; body: TransitionsBody }
+    | { ok: false; code: number; error?: string; kind?: "token_unset" };
+  export type TransitionsState = {
+    data: TransitionsBody | null;
+    error: string | null;
+    code: number | null;
+    seen: boolean;
+    windowS: number;
+    limit: number;
+    kept: boolean;
+  };
+  export type TransitionsBadge = { id: string; text: string };
+  export type TransitionsRow = { seq: number; kind: string; counted: boolean; text: string; aria: string };
+  export type TransitionsCard = {
+    title: string;
+    caption: string;
+    windowS: number;
+    limit: number;
+    windows: { id: string; windowS: number; text: string; pressed: boolean }[];
+    limits: { id: string; limit: number; text: string; pressed: boolean }[];
+    badges: TransitionsBadge[];
+    summary: string | null;
+    rows: TransitionsRow[];
+    message: string | null;
+    error: string | null;
+    kept: boolean;
+    dim: boolean;
+    loading: boolean;
+    empty: boolean;
+    stateKey: string;
+    stateColor?: string;
+    aria: string;
+  };
+
+  export function exactKeys(v: unknown, keys: string[]): boolean;
+  export function parseTransitionsParams(windowVals: unknown, limitVals: unknown): { windowS: number; limit: number } | null;
+  export function normalizeLinkHealthTransitions(body: unknown, expectedWindowS?: number, expectedLimit?: number): TransitionsNorm;
+  export function pickLinkHealthTransitions(body: TransitionsBody): TransitionsBody;
+  export function mapTransitionsHttp(status: number, detail?: unknown): LinkHealthTransitionsResult;
+  export function catchTransitions(e: unknown, responded: boolean): string;
+  export function safeError(input: unknown): string;
+  export function lisbonStamp(epochS: unknown): string | null;
+  export function fmtDur(s: unknown): string;
+  export function createTransitionsState(): TransitionsState;
+  export function clearTransitionsQuery(prev: TransitionsState | null, windowS: number, limit: number): TransitionsState;
+  export function stepTransitions(prev: TransitionsState | null, input: unknown): TransitionsState;
+  export function buildTransitionsCard(state: TransitionsState | null): TransitionsCard;
+  export function createTransitionsPoller(opts: {
+    fetchFn: (windowS: number, limit: number, signal: AbortSignal) => Promise<unknown>;
+    onCard: (card: TransitionsCard, state: TransitionsState) => void;
+    doc?: { hidden: boolean; addEventListener: (t: string, fn: () => void) => void; removeEventListener: (t: string, fn: () => void) => void } | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): {
+    start: () => Promise<void>;
+    stop: () => void;
+    selectWindow: (windowS: number) => Promise<void> | undefined;
+    selectLimit: (limit: number) => Promise<void> | undefined;
+    getState: () => TransitionsState;
+    readonly gen: number;
+  };
+}
