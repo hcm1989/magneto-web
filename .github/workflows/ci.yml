@@ -81,6 +81,29 @@ jobs:
       - run: node scripts/check-led-mode.mjs
       - run: node scripts/check-link-health-transitions.mjs
       - run: TZ=America/Los_Angeles node scripts/check-link-health-transitions.mjs
+      - run: node scripts/check-power-continuity-gaps.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs
+      - name: CG1 CG10 CG12 CG14 must fail on 398cafe2 (fail-on-main)
+        env:
+          CG_BASE: 398cafe27c4e7fcf8545be973632218edcf84e3d
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1123-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$CG_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$CG_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$CG_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-power-continuity-gaps.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^CG[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "CG1 FAIL lib/power-continuity-gaps.mjs missing" "CG10 FAIL app/api/continuity-gaps/route.ts missing" "CG12 FAIL page imports the card once" "CG14 FAIL package.json"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-power-continuity-gaps --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
       - name: LT1 LT10 LT12 LT14 must fail on 0e92159c (fail-on-main)
         env:
           LT_BASE: 0e92159c11f992725385417e339076cc7b9a02f6
@@ -300,6 +323,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v1120-not-a-token
+      - run: node scripts/check-power-continuity-gaps.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1123-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
