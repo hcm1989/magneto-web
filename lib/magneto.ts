@@ -120,6 +120,15 @@ import {
   E_BAD as LT_E_BAD,
   type LinkHealthTransitionsResult,
 } from "@/lib/link-health-transitions.mjs";
+import {
+  normalizeContinuityGaps,
+  pickContinuityGaps,
+  catchGaps,
+  mapGapsHttp,
+  parseGapsParams,
+  E_BAD as CG_E_BAD,
+  type ContinuityGapsResult,
+} from "@/lib/power-continuity-gaps.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1653,5 +1662,40 @@ export async function fetchSabretoothLinkHealthTransitions(windowS: number, limi
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchTransitions(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.123: read-only Mystique power continuity gaps
+ * (GET /telemetry/mystique/power/continuity/gaps?window_s=N&limit=M, magneto-api 0.131.0).
+ * Called only by the /api/continuity-gaps proxy (the card's own 30 s chain): never from the 12 s render.
+ * window_s and limit are validated again here. The upstream URL is rebuilt from those integers.
+ * 401/403 map to code 401 with the unauthorized text. Never the API's detail text, never a thrown message.
+ */
+export async function fetchMystiquePowerContinuityGaps(windowS: number, limit: number): Promise<ContinuityGapsResult> {
+  const parsed = parseGapsParams([String(windowS)], [String(limit)]);
+  if (parsed == null) return { ok: false, code: 400, error: httpText("continuity gaps", 400) };
+  const path = "/telemetry/mystique/power/continuity/gaps?window_s=" + parsed.windowS + "&limit=" + parsed.limit;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status === 401 || res.status === 403) return mapGapsHttp(res.status);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapGapsHttp(503, d);
+    }
+    if (res.status !== 200) return mapGapsHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: CG_E_BAD };
+    }
+    const n = normalizeContinuityGaps(body, parsed.windowS, parsed.limit);
+    return n.ok ? { ok: true, body: pickContinuityGaps(n.body) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchGaps(e, res !== undefined) };
   }
 }
