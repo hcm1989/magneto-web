@@ -1,0 +1,175 @@
+/** v1.126: Sabretooth DHT continuity card (lib/dht-continuity.mjs). */
+declare module "@/lib/dht-continuity.mjs" {
+  export const DHT_CONTINUITY_POLL_MS: number;
+  export const CLIENT_TIMEOUT_MS: number;
+  export const WINDOW_DEFAULT: number;
+  export const WINDOW_MIN: number;
+  export const WINDOW_MAX: number;
+  export const LIMIT_DEFAULT: number;
+  export const LIMIT_MIN: number;
+  export const LIMIT_MAX: number;
+  export const PARAM_RE: RegExp;
+  export const LISBON: string;
+  export const LISBON_LABEL: string;
+  export const SOURCE: string;
+  export const ORDER: string;
+  export const C_NUM: string;
+  export const C_MUTED: string;
+  export const C_GREY: string;
+  export const C_AMBER: string;
+  export const C_ACCENT: string;
+  export const OPACITY_STALE: number;
+  export const TITLE: string;
+  export const CAPTION: string;
+  export const LOADING: string;
+  export const LABEL: string;
+  export const WAITING: string;
+  export const EMPTY_WINDOW: string;
+  export const NO_SAMPLES: string;
+  export const UNAUTH: string;
+  export const TOKEN_UNSET: string;
+  export const E_OLD_API: string;
+  export const E_BAD: string;
+  export const E_SCHEMA: string;
+  export const E_TIMEOUT: string;
+  export const E_UNREACH: string;
+  export const E_422: string;
+  export const VALID_KINDS: string[];
+  export const WINDOW_PRESETS: { id: string; windowS: number; text: string }[];
+  export const LIMIT_PRESETS: { id: string; limit: number; text: string }[];
+  export const TOP_KEYS: string[];
+  export const PICKED_TOP_KEYS: string[];
+  export const TOPICS_KEYS: string[];
+  export const COUNTER_KEYS: string[];
+  export const API_MQTT_KEYS: string[];
+  export const WINDOW_KEYS: string[];
+  export const RING_KEYS: string[];
+  export const FIELD_KEYS: string[];
+  export const ITEM_KEYS: string[];
+
+  export type DhtContinuityItem = {
+    seq: number;
+    kind: "api_gap" | "sensor_gap";
+    start: string;
+    end: string;
+    t0: number;
+    t1: number;
+    dur_s: number;
+    start_age_s: number;
+    open: boolean;
+  };
+  export type DhtContinuityField = {
+    samples: number;
+    first_sample_t: number | null;
+    last_sample_t: number | null;
+    last_age_s: number | null;
+    open: boolean;
+    total_gaps: number;
+    returned: number;
+    api_gaps: number;
+    sensor_gaps: number;
+    gap_s: number;
+    api_gap_s: number;
+    max_gap_s: number | null;
+    truncated: boolean;
+    limit_truncated: boolean;
+    ring_truncated: boolean;
+    gaps: DhtContinuityItem[];
+  };
+  export type DhtContinuityBody = {
+    schema_version: 1;
+    source: "dht_stats_ring";
+    as_of: string;
+    as_of_t: number;
+    gap_threshold_s: number;
+    window_s: number;
+    limit: number;
+    counter: {
+      boot_t: number;
+      start: string;
+      uptime_s: number;
+      memory_only: true;
+      reset_on_restart: true;
+    };
+    api_mqtt: { link: "up" | "down"; down_for_s: number | null; grace_s: number };
+    window: { window_s: number; covered_s: number; complete: boolean };
+    ring: { cap: number; kept_temperature_c: number; kept_humidity_pct: number; truncated_24h: boolean };
+    order: "newest_first";
+    truncated: boolean;
+    limit_truncated: boolean;
+    ring_truncated: boolean;
+    temperature_c: DhtContinuityField;
+    humidity_pct: DhtContinuityField;
+  };
+  export type DhtContinuityNorm = { ok: true; body: DhtContinuityBody } | { ok: false; code: number; error: string };
+  export type DhtContinuityResult =
+    | { ok: true; body: DhtContinuityBody }
+    | { ok: false; code: number; error?: string; kind?: "token_unset" };
+  export type DhtContinuityState = {
+    data: DhtContinuityBody | null;
+    error: string | null;
+    code: number | null;
+    seen: boolean;
+    windowS: number;
+    limit: number;
+    kept: boolean;
+  };
+  export type DhtContinuityBadge = { id: string; text: string };
+  export type DhtContinuityRow = { seq: number; kind: string; open: boolean; text: string; aria: string };
+  export type DhtContinuityFieldView = {
+    id: string;
+    label: string;
+    summary: string;
+    badges: DhtContinuityBadge[];
+    rows: DhtContinuityRow[];
+    message: string | null;
+  };
+  export type DhtContinuityCard = {
+    title: string;
+    caption: string;
+    windowS: number;
+    limit: number;
+    windows: { id: string; windowS: number; text: string; pressed: boolean }[];
+    limits: { id: string; limit: number; text: string; pressed: boolean }[];
+    badges: DhtContinuityBadge[];
+    fields: DhtContinuityFieldView[];
+    summary: string | null;
+    rows: DhtContinuityRow[];
+    message: string | null;
+    error: string | null;
+    kept: boolean;
+    dim: boolean;
+    loading: boolean;
+    empty: boolean;
+    waiting: boolean;
+    stateKey: string;
+    aria: string;
+  };
+
+  export function exactKeys(v: unknown, keys: string[]): boolean;
+  export function parseDhtContinuityParams(windowVals: unknown, limitVals: unknown): { windowS: number; limit: number } | null;
+  export function normalizeDhtContinuity(body: unknown, expectedWindowS?: number, expectedLimit?: number): DhtContinuityNorm;
+  export function pickDhtContinuity(body: DhtContinuityBody): DhtContinuityBody;
+  export function mapDhtContinuityHttp(status: number, detail?: unknown): DhtContinuityResult;
+  export function catchDhtContinuity(e: unknown, responded: boolean): string;
+  export function safeError(input: unknown): string;
+  export function lisbonStamp(epochS: unknown): string | null;
+  export function createDhtContinuityState(): DhtContinuityState;
+  export function clearDhtContinuityQuery(prev: DhtContinuityState | null, windowS: number, limit: number): DhtContinuityState;
+  export function stepDhtContinuity(prev: DhtContinuityState | null, input: unknown): DhtContinuityState;
+  export function buildDhtContinuityCard(state: DhtContinuityState | null): DhtContinuityCard;
+  export function createDhtContinuityPoller(opts: {
+    fetchFn: (windowS: number, limit: number, signal: AbortSignal) => Promise<unknown>;
+    onCard: (card: DhtContinuityCard, state: DhtContinuityState) => void;
+    doc?: { hidden: boolean; addEventListener: (t: string, fn: () => void) => void; removeEventListener: (t: string, fn: () => void) => void } | null;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
+  }): {
+    start: () => Promise<void>;
+    stop: () => void;
+    selectWindow: (windowS: number) => Promise<void> | undefined;
+    selectLimit: (limit: number) => Promise<void> | undefined;
+    getState: () => DhtContinuityState;
+    readonly gen: number;
+  };
+}

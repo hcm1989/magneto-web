@@ -129,6 +129,15 @@ import {
   E_BAD as CG_E_BAD,
   type ContinuityGapsResult,
 } from "@/lib/power-continuity-gaps.mjs";
+import {
+  normalizeDhtContinuity,
+  pickDhtContinuity,
+  catchDhtContinuity,
+  mapDhtContinuityHttp,
+  parseDhtContinuityParams,
+  E_BAD as DHTC_E_BAD,
+  type DhtContinuityResult,
+} from "@/lib/dht-continuity.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1697,5 +1706,40 @@ export async function fetchMystiquePowerContinuityGaps(windowS: number, limit: n
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchGaps(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.126: read-only Sabretooth DHT continuity
+ * (GET /telemetry/sabretooth/dht/continuity?window_s=N&limit=M, magneto-api 0.132.0).
+ * Called only by the /api/dht-continuity proxy (the card's own 30 s chain): never from the 12 s render.
+ * window_s and limit are validated again here. The upstream URL is rebuilt from those integers.
+ * 401/403 map to code 401 with the unauthorized text. Never the API's detail text, never a thrown message.
+ */
+export async function fetchSabretoothDhtContinuity(windowS: number, limit: number): Promise<DhtContinuityResult> {
+  const parsed = parseDhtContinuityParams([String(windowS)], [String(limit)]);
+  if (parsed == null) return { ok: false, code: 400, error: httpText("dht continuity", 400) };
+  const path = "/telemetry/sabretooth/dht/continuity?window_s=" + parsed.windowS + "&limit=" + parsed.limit;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status === 401 || res.status === 403) return mapDhtContinuityHttp(res.status);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapDhtContinuityHttp(503, d);
+    }
+    if (res.status !== 200) return mapDhtContinuityHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: DHTC_E_BAD };
+    }
+    const n = normalizeDhtContinuity(body, parsed.windowS, parsed.limit);
+    return n.ok ? { ok: true, body: pickDhtContinuity(n.body) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchDhtContinuity(e, res !== undefined) };
   }
 }
