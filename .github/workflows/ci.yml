@@ -83,6 +83,29 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-link-health-transitions.mjs
       - run: node scripts/check-power-continuity-gaps.mjs
       - run: TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs
+      - run: node scripts/check-dht-continuity.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-dht-continuity.mjs
+      - name: DC1 DC10 DC12 DC14 must fail on e0b0e708 (fail-on-main)
+        env:
+          DHTC_BASE: e0b0e708bcbb52af65af6782b3a171ad66827395
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1126-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$DHTC_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$DHTC_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$DHTC_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-dht-continuity.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DC[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "DC1 FAIL lib/dht-continuity.mjs missing" "DC10 FAIL app/api/dht-continuity/route.ts missing" "DC12 FAIL page imports the card once" "DC14 FAIL package.json"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-dht-continuity --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
       - name: CG1 CG10 CG12 CG14 must fail on 398cafe2 (fail-on-main)
         env:
           CG_BASE: 398cafe27c4e7fcf8545be973632218edcf84e3d
@@ -327,6 +350,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v1123-not-a-token
+      - run: node scripts/check-dht-continuity.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1126-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
