@@ -171,7 +171,7 @@ const lock = JSON.parse(read("package-lock.json") || "{}");
 eq(pkg.version, "0.33.0", "package 0.33.0");
 eq(lock.version, "0.33.0", "lock root 0.33.0");
 eq(lock.packages && lock.packages[""] && lock.packages[""].version, "0.33.0", "lock packages 0.33.0");
-assert(page.includes('title: "Magneto — v0.33.0"') && /<h1[\s\S]*?Magneto — v0\.32\.0/.test(page) && page.includes("web v0.33.0)"), "title, h1, subtitle 0.33.0");
+assert(page.includes('title: "Magneto — v0.33.0"') && /<h1[\s\S]*?Magneto — v0\.33\.0/.test(page) && page.includes("web v0.33.0)"), "title, h1, subtitle 0.33.0");
 const ci = read(".github/workflows/ci.yml");
 assert(ci.includes("node scripts/check-integrity-card.mjs"), "CI runs check-integrity-card");
 const monthsAt = ci.indexOf("node scripts/check-energy-months.mjs");
