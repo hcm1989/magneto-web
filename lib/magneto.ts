@@ -138,6 +138,13 @@ import {
   E_BAD as DHTC_E_BAD,
   type DhtContinuityResult,
 } from "@/lib/dht-continuity.mjs";
+import {
+  normalizeHoursCost,
+  catchHoursCost,
+  mapHoursCostHttp,
+  E_BAD as HC_E_BAD,
+  type HoursCostResult,
+} from "@/lib/hours-cost.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1741,5 +1748,37 @@ export async function fetchSabretoothDhtContinuity(windowS: number, limit: numbe
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchDhtContinuity(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.129: read-only Mystique energy hours cost
+ * (GET /telemetry/mystique/energy/hours/cost, magneto-api 0.133.0).
+ * Called only by the /api/hours-cost proxy (the card's own 30 s chain): never from the 12 s render.
+ * No query parameters. The upstream URL is the fixed path with no query string.
+ * 401/403 map to code 401 with the unauthorized text. Never the API's detail text, never a thrown message.
+ */
+export async function fetchMystiqueEnergyHoursCost(): Promise<HoursCostResult> {
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch("/telemetry/mystique/energy/hours/cost");
+    if (res.status === 401 || res.status === 403) return mapHoursCostHttp(res.status);
+    if (res.status === 503) {
+      const detail = (await res.json().catch(() => ({}))) as { detail?: unknown };
+      const d = typeof detail.detail === "string" ? detail.detail : undefined;
+      return mapHoursCostHttp(503, d);
+    }
+    if (res.status !== 200) return mapHoursCostHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: HC_E_BAD };
+    }
+    const n = normalizeHoursCost(body);
+    return n.ok ? { ok: true, body: n.body } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchHoursCost(e, res !== undefined) };
   }
 }
