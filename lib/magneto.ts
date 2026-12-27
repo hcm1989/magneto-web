@@ -145,6 +145,11 @@ import {
   E_BAD as HC_E_BAD,
   type HoursCostResult,
 } from "@/lib/hours-cost.mjs";
+import {
+  mapLoadshedDryrunTableHttp,
+  catchLoadshedDryrunTable,
+  type LoadshedDryrunTableResult,
+} from "@/lib/loadshed-dryrun-table.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1780,5 +1785,31 @@ export async function fetchMystiqueEnergyHoursCost(): Promise<HoursCostResult> {
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchHoursCost(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.132: read-only load-shed dry-run priority table
+ * (GET /loadshed/dryrun/table, magneto-api 0.134.0).
+ * Called only by the /api/loadshed-dryrun-table proxy (the disclosure's own 60 s chain).
+ * No query parameters. The upstream URL is the fixed path with no query string.
+ */
+export const LOADSHED_DRYRUN_TABLE_PATH = "/loadshed/dryrun/table";
+
+export async function fetchLoadshedDryrunTable(): Promise<LoadshedDryrunTableResult> {
+  if (!token()) return { ok: false, kind: "token", detail: "API token not configured" };
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(LOADSHED_DRYRUN_TABLE_PATH);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+    return mapLoadshedDryrunTableHttp(res.status, body);
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
+    return catchLoadshedDryrunTable(e);
   }
 }
