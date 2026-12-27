@@ -85,6 +85,29 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs
       - run: node scripts/check-dht-continuity.mjs
       - run: TZ=America/Los_Angeles node scripts/check-dht-continuity.mjs
+      - run: node scripts/check-hours-cost.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-hours-cost.mjs
+      - name: HC1 HC10 HC12 HC14 must fail on 55a6c59c (fail-on-main)
+        env:
+          HC_BASE: 55a6c59ce2dd05f5f40bfb1c634f763995e57d3d
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1129-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$HC_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$HC_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$HC_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-hours-cost.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^HC[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "HC1 FAIL lib/hours-cost.mjs missing" "HC10 FAIL app/api/hours-cost/route.ts missing" "HC12 FAIL page imports the card once" "HC14 FAIL package.json"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-hours-cost --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
       - name: DC1 DC10 DC12 DC14 must fail on e0b0e708 (fail-on-main)
         env:
           DHTC_BASE: e0b0e708bcbb52af65af6782b3a171ad66827395
@@ -354,6 +377,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v1126-not-a-token
+      - run: node scripts/check-hours-cost.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1129-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
