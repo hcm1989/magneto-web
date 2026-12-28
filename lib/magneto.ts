@@ -150,6 +150,11 @@ import {
   catchLoadshedDryrunTable,
   type LoadshedDryrunTableResult,
 } from "@/lib/loadshed-dryrun-table.mjs";
+import {
+  mapMystiqueEnergyPendingHttp,
+  catchMystiqueEnergyPending,
+  type MystiqueEnergyPendingResult,
+} from "@/lib/mystique-energy-pending.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1811,5 +1816,31 @@ export async function fetchLoadshedDryrunTable(): Promise<LoadshedDryrunTableRes
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
     return catchLoadshedDryrunTable(e);
+  }
+}
+
+/**
+ * v1.135: read-only Mystique energy pending candidate
+ * (GET /telemetry/mystique/energy/pending, magneto-api 0.135.0).
+ * Called only by the /api/mystique-energy-pending proxy (the disclosure's own 60 s chain).
+ * No query parameters. The upstream URL is the fixed path with no query string.
+ */
+export const MYSTIQUE_ENERGY_PENDING_PATH = "/telemetry/mystique/energy/pending";
+
+export async function fetchMystiqueEnergyPending(): Promise<MystiqueEnergyPendingResult> {
+  if (!token()) return { ok: false, kind: "token", detail: "API token not configured" };
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(MYSTIQUE_ENERGY_PENDING_PATH);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+    return mapMystiqueEnergyPendingHttp(res.status, body);
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
+    return catchMystiqueEnergyPending(e);
   }
 }
