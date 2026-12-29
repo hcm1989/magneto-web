@@ -121,6 +121,15 @@ import {
   type LinkHealthTransitionsResult,
 } from "@/lib/link-health-transitions.mjs";
 import {
+  normalizeLinkHealthSessions,
+  pickLinkHealthSessions,
+  catchLinkHealthSessions,
+  mapLinkHealthSessionsHttp,
+  parseSessionsParams,
+  E_BAD as LS_E_BAD,
+  type LinkHealthSessionsResult,
+} from "@/lib/link-health-sessions.mjs";
+import {
   normalizeContinuityGaps,
   pickContinuityGaps,
   catchGaps,
@@ -1693,6 +1702,35 @@ export async function fetchSabretoothLinkHealthTransitions(windowS: number, limi
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
     return { ok: false, code: 0, error: catchTransitions(e, res !== undefined) };
+  }
+}
+
+/**
+ * v1.141: read-only Sabretooth link-health sessions
+ * (GET /telemetry/sabretooth/link-health/sessions?window_s=N&limit=M, magneto-api 0.137.0).
+ * Called only by the /api/link-health-sessions proxy (the disclosure's own 30 s chain): never from the 12 s render.
+ * window_s and limit are validated again here. The upstream URL is rebuilt from those integers.
+ * 401/403 map to code 401 with the unauthorized text. Never the API's detail text, never a thrown message.
+ */
+export async function fetchSabretoothLinkHealthSessions(windowS: number, limit: number): Promise<LinkHealthSessionsResult> {
+  const parsed = parseSessionsParams([String(windowS)], [String(limit)]);
+  if (parsed == null) return { ok: false, code: 400, error: httpText("link-health sessions", 400) };
+  const path = "/telemetry/sabretooth/link-health/sessions?window_s=" + parsed.windowS + "&limit=" + parsed.limit;
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(path);
+    if (res.status !== 200) return mapLinkHealthSessionsHttp(res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: 200, error: LS_E_BAD };
+    }
+    const n = normalizeLinkHealthSessions(body, parsed.windowS, parsed.limit);
+    return n.ok ? { ok: true, body: pickLinkHealthSessions(n.body) } : n;
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, code: 0, kind: "token_unset" };
+    return { ok: false, code: 0, error: catchLinkHealthSessions(e, res !== undefined) };
   }
 }
 

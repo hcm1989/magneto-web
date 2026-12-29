@@ -93,6 +93,29 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-mystique-energy-pending.mjs
       - run: node scripts/check-loadshed-dryrun-active.mjs
       - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-active.mjs
+      - run: node scripts/check-link-health-sessions.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-link-health-sessions.mjs
+      - name: LHSW1 LHSW10 LHSW12 LHSW14 must fail on 29e89787 (fail-on-main)
+        env:
+          LHSW_BASE: 29e89787f722cd73ffce8ec974572b2a7996e43e
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1141-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$LHSW_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LHSW_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LHSW_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-link-health-sessions.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^LHSW[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "LHSW1 FAIL lib/link-health-sessions.mjs missing" "LHSW10 FAIL app/api/link-health-sessions/route.ts missing" "LHSW12 FAIL page imports the disclosure once" "LHSW14 FAIL package.json"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-link-health-sessions --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
       - name: LSA1 LSA10 LSA12 LSA14 must fail on cc5f2d65 (fail-on-main)
         env:
           LSA_BASE: cc5f2d65320bcda0eccb70ec51586ae48bc7a228
@@ -462,6 +485,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v1138-not-a-token
+      - run: node scripts/check-link-health-sessions.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1141-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
