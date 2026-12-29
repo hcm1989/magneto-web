@@ -91,6 +91,29 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-table.mjs
       - run: node scripts/check-mystique-energy-pending.mjs
       - run: TZ=America/Los_Angeles node scripts/check-mystique-energy-pending.mjs
+      - run: node scripts/check-loadshed-dryrun-active.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-active.mjs
+      - name: LSA1 LSA10 LSA12 LSA14 must fail on cc5f2d65 (fail-on-main)
+        env:
+          LSA_BASE: cc5f2d65320bcda0eccb70ec51586ae48bc7a228
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1138-not-a-token
+        run: |
+          git fetch --depth=1 --no-tags origin "$LSA_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LSA_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LSA_BASE"
+          (cd "$dir" && npm ci --no-audit --no-fund)
+          code=0
+          out="$(node scripts/check-loadshed-dryrun-active.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^LSA[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 4 ]; then echo "STOP want exactly four row lines"; exit 1; fi
+          for want in "LSA1 FAIL lib/loadshed-dryrun-active.mjs missing" "LSA10 FAIL app/api/loadshed-dryrun-active/route.ts missing" "LSA12 FAIL page imports the disclosure once" "LSA14 FAIL package.json"; do
+            if [ "$(grep -c "^$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line starting: $want"; exit 1; fi
+          done
+          if ! grep -qx 'check-loadshed-dryrun-active --fail-on-main: 0/4 PASS' <<<"$out"; then echo "STOP want 0/4 PASS"; exit 1; fi
       - name: LT1 LT10 LT12 LT14 must fail on c14c7cdc (fail-on-main)
         env:
           LDT_BASE: c14c7cdc5bd31e9b0f4c0c933c1e4c459a133230
@@ -435,6 +458,10 @@ jobs:
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765
           MAGNETO_API_TOKEN: dummy-v1135-not-a-token
+      - run: node scripts/check-loadshed-dryrun-active.mjs --post-build
+        env:
+          MAGNETO_API_BASE_URL: http://127.0.0.1:8765
+          MAGNETO_API_TOKEN: dummy-v1138-not-a-token
       - run: node scripts/check-power-stats.mjs --p5a
         env:
           MAGNETO_API_BASE_URL: http://127.0.0.1:8765

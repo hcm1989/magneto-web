@@ -155,6 +155,11 @@ import {
   catchMystiqueEnergyPending,
   type MystiqueEnergyPendingResult,
 } from "@/lib/mystique-energy-pending.mjs";
+import {
+  mapLoadshedDryrunActiveHttp,
+  catchLoadshedDryrunActive,
+  type LoadshedDryrunActiveResult,
+} from "@/lib/loadshed-dryrun-active.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1842,5 +1847,31 @@ export async function fetchMystiqueEnergyPending(): Promise<MystiqueEnergyPendin
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
     return catchMystiqueEnergyPending(e);
+  }
+}
+
+/**
+ * v1.138: read-only load-shed dry-run active would-shed set
+ * (GET /loadshed/dryrun/active, magneto-api 0.136.0).
+ * Called only by the /api/loadshed-dryrun-active proxy (the disclosure's own 60 s chain).
+ * No query parameters. The upstream URL is the fixed path with no query string.
+ */
+export const LOADSHED_DRYRUN_ACTIVE_PATH = "/loadshed/dryrun/active";
+
+export async function fetchLoadshedDryrunActive(): Promise<LoadshedDryrunActiveResult> {
+  if (!token()) return { ok: false, kind: "token", detail: "API token not configured" };
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(LOADSHED_DRYRUN_ACTIVE_PATH);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+    return mapLoadshedDryrunActiveHttp(res.status, body);
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
+    return catchLoadshedDryrunActive(e);
   }
 }
