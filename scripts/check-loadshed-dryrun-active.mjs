@@ -1034,7 +1034,7 @@ async function rowLSA12(root) {
   ok(group >= 0 && iMount > group && iMount < groupEnd, "mount inside Sentinel group");
   want(slotALiteral(page), 1, "exact Slot A position (literal line comparison)");
   ok(STRICT_SLOT.test(page), "exact Slot A position (strict comment match)");
-  ok(page.includes('title: "Magneto — v0.36.0"') && page.includes("Magneto — v0.36.0") && page.includes("web v0.36.0)"), "0.36.0 titles");
+  ok(page.includes('title: "Magneto — v0.37.0"') && page.includes("Magneto — v0.37.0") && page.includes("web v0.37.0)"), "0.37.0 titles");
   ok(!page.includes("fetchLoadshedDryrunActive"), "page does not call the fetcher");
   const inputs = readText(root, "scripts/check-inputs.mjs");
   const loadshed = readText(root, "scripts/check-loadshed.mjs");
@@ -1061,13 +1061,13 @@ async function rowLSA14(root) {
   let pkg;
   try { pkg = JSON.parse(readText(root, "package.json")); }
   catch { throw new Error("package.json"); }
-  if (pkg.version !== "0.36.0") throw new Error("package.json");
+  if (pkg.version !== "0.37.0") throw new Error("package.json");
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(lock.version + "|" + lock.packages[""].version, "0.36.0|0.36.0", "lock");
+  want(lock.version + "|" + lock.packages[""].version, "0.37.0|0.37.0", "lock");
   want(JSON.stringify(pkg.dependencies), JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "deps");
   const readme = readText(root, "README.md");
   ok(readme.includes("## v1.138"), "readme v1.138");
-  ok(readme.includes("Package **0.36.0**"), "Package 0.36.0");
+  ok(readme.includes("Package **0.37.0**"), "Package 0.37.0");
   ok(readme.includes("Package **0.35.0**"), "historical Package 0.35.0 kept");
   ok(fs.existsSync(path.join(root, "loadshed-dryrun-active-modules.d.ts")), "loadshed-dryrun-active-modules.d.ts present");
 }
