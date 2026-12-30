@@ -1,0 +1,11 @@
+file	gate	phase	generator	pin	sha256
+no_table_after_tick.json	no_table	after_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	7e91066aa16d5528078ab1c852b8dee67d94fcf190db0bec07069827e3564924
+no_table_before_tick.json	no_table	before_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	49d435c7f224d43326f2ef1d8d0e06b8fe8395df1cae47db3baca5216351d402
+bad_table_after_tick.json	no_table config_error=bad_table	after_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	8456e0af5857dd9fc89b08efd31eac9d176212905b74fa6bf350b77774186528
+bad_table_before_tick.json	no_table config_error=bad_table	before_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	803507d31761c668ed62530b0594920f95af319ae2babe4d4ae581af2024c260
+link_down_after_tick.json	link_down	after_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	ecfef502f2789b910af25328d1a74365133b6401ddc40cfbf2ec9e760b27d896
+link_down_before_tick.json	link_down	before_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	a027077378dfddf77c7f26511fa1f6a9dd20532d1e826cd6cc3e5d1b42cfc95e
+power_stale_after_tick.json	power_stale	after_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	d8361ed66d1ad27caee74661c5980747cd4104650de43d2d5f2a39063eb938dc
+power_stale_before_tick.json	power_stale	before_tick	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	7c2374047bf59a0832d9089e9df64e05ecfa173061644a3083e1e64801c025b3
+ok_clear_not_raised.json	ok config_error=null, clear run active, not raised	after_sample	real Engine + build_loadshed_trigger, fake clock, 2 s samples, 5 s ticks	eacce6b5	b113e19139c0d1748f8ffe3595317ee61c76ee51160ec7e38ac20b3d421bcd65
+replay.json.gz	all runs	every reply after a sample, just before a tick, just after a tick	real Engine + build_loadshed_trigger, fake clock; 32 runs, 16491 replies, gzip of positional-row JSON	eacce6b5	08bec2831075ddfc76476661f28e69417bff51e250838281e3542fd68337f8f7

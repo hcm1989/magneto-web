@@ -938,7 +938,7 @@ async function rowLT12(root) {
   const page = readText(root, "app/page.tsx");
   ok(page.split('import SentinelLoadshedTableDisclosure from "./sentinel-loadshed-table-disclosure";').length === 2, "page imports the disclosure once");
   ok(placementOk(page), "mounted once after summary line before mg-grid in Sentinel");
-  ok(page.includes('title: "Magneto — v0.37.0"') && page.includes("Magneto — v0.37.0") && page.includes("web v0.37.0)"), "0.37.0 titles");
+  ok(page.includes('title: "Magneto — v0.38.0"') && page.includes("Magneto — v0.38.0") && page.includes("web v0.38.0)"), "0.38.0 titles");
   ok(!page.includes("fetchLoadshedDryrunTable"), "page does not call the fetcher");
 }
 
@@ -954,12 +954,12 @@ async function rowLT13(root) {
 async function rowLT14(root) {
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.37.0", "package.json");
-  want(lock.version + "|" + lock.packages[""].version, "0.37.0|0.37.0", "lock");
+  want(pkg.version, "0.38.0", "package.json");
+  want(lock.version + "|" + lock.packages[""].version, "0.38.0|0.38.0", "lock");
   want(JSON.stringify(pkg.dependencies), JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "deps");
   const readme = readText(root, "README.md");
   ok(readme.includes("## v1.132"), "readme v1.132");
-  ok(readme.includes("Package **0.37.0**"), "Package 0.37.0");
+  ok(readme.includes("Package **0.38.0**"), "Package 0.38.0");
   ok(readme.includes("Package **0.33.0**"), "historical Package 0.33.0 kept");
   ok(fs.existsSync(path.join(root, "loadshed-dryrun-table-modules.d.ts")), "loadshed-dryrun-table-modules.d.ts present");
 }

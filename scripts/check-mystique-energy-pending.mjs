@@ -978,7 +978,7 @@ async function rowMEP12(root) {
   const page = readText(root, "app/page.tsx");
   ok(page.split('import MystiqueEnergyPendingDisclosure from "./mystique-energy-pending-disclosure";').length === 2, "page imports the disclosure once");
   ok(placementOk(page), "mounted once after Mystique group header before mg-grid");
-  ok(page.includes('title: "Magneto — v0.37.0"') && page.includes("Magneto — v0.37.0") && page.includes("web v0.37.0)"), "0.37.0 titles");
+  ok(page.includes('title: "Magneto — v0.38.0"') && page.includes("Magneto — v0.38.0") && page.includes("web v0.38.0)"), "0.38.0 titles");
   ok(!page.includes("fetchMystiqueEnergyPending"), "page does not call the fetcher");
 }
 
@@ -995,12 +995,12 @@ async function rowMEP13(root) {
 async function rowMEP14(root) {
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.37.0", "package.json");
-  want(lock.version + "|" + lock.packages[""].version, "0.37.0|0.37.0", "lock");
+  want(pkg.version, "0.38.0", "package.json");
+  want(lock.version + "|" + lock.packages[""].version, "0.38.0|0.38.0", "lock");
   want(JSON.stringify(pkg.dependencies), JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "deps");
   const readme = readText(root, "README.md");
   ok(readme.includes("## v1.135"), "readme v1.135");
-  ok(readme.includes("Package **0.37.0**"), "Package 0.37.0");
+  ok(readme.includes("Package **0.38.0**"), "Package 0.38.0");
   ok(readme.includes("Package **0.34.0**"), "historical Package 0.34.0 kept");
   ok(fs.existsSync(path.join(root, "mystique-energy-pending-modules.d.ts")), "mystique-energy-pending-modules.d.ts present");
 }

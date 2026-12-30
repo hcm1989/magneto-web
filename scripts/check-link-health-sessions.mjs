@@ -1018,7 +1018,7 @@ async function rowLHSW12(root) {
   ok(group >= 0 && iMount > group && iMount < groupEnd, "mount inside Sabretooth group");
   want(slotALiteral(page), 1, "exact Slot A position (literal line comparison)");
   ok(STRICT_SLOT.test(page), "exact Slot A position (strict comment match)");
-  ok(page.includes('title: "Magneto — v0.37.0"') && page.includes("Magneto — v0.37.0") && page.includes("web v0.37.0)"), "0.37.0 titles");
+  ok(page.includes('title: "Magneto — v0.38.0"') && page.includes("Magneto — v0.38.0") && page.includes("web v0.38.0)"), "0.38.0 titles");
   ok(!page.includes("fetchSabretoothLinkHealthSessions"), "page does not call the fetcher");
   const sabreClear = page.slice(page.indexOf("const sabreClear"), page.indexOf("const sentinelClear"));
   ok(!sabreClear.includes("LinkSessions") && !sabreClear.includes("link-health-sessions"), "not in sabreClear");
@@ -1041,13 +1041,13 @@ async function rowLHSW14(root) {
   let pkg;
   try { pkg = JSON.parse(readText(root, "package.json")); }
   catch { throw new Error("package.json"); }
-  if (pkg.version !== "0.37.0") throw new Error("package.json");
+  if (pkg.version !== "0.38.0") throw new Error("package.json");
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(lock.version + "|" + lock.packages[""].version, "0.37.0|0.37.0", "lock");
+  want(lock.version + "|" + lock.packages[""].version, "0.38.0|0.38.0", "lock");
   want(JSON.stringify(pkg.dependencies), JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "deps");
   const readme = readText(root, "README.md");
   ok(readme.includes("## v1.141"), "readme v1.141");
-  ok(readme.includes("Package **0.37.0**"), "Package 0.37.0");
+  ok(readme.includes("Package **0.38.0**"), "Package 0.38.0");
   ok(readme.includes("Package **0.36.0**"), "historical Package 0.36.0 kept");
   ok(fs.existsSync(path.join(root, "link-health-sessions-modules.d.ts")), "link-health-sessions-modules.d.ts present");
 }

@@ -975,14 +975,14 @@ async function rowHC13(root) {
 async function rowHC14(root) {
   const pkg = JSON.parse(readText(root, "package.json"));
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(pkg.version, "0.37.0", "package.json");
-  want(lock.version + "|" + lock.packages[""].version, "0.37.0|0.37.0", "lock");
+  want(pkg.version, "0.38.0", "package.json");
+  want(lock.version + "|" + lock.packages[""].version, "0.38.0|0.38.0", "lock");
   const page = readText(root, "app/page.tsx");
-  want(page.split('title: "Magneto \u2014 v0.37.0"').length - 1, 1, "title");
-  ok(page.includes("web v0.37.0)"), "subtitle");
+  want(page.split('title: "Magneto \u2014 v0.38.0"').length - 1, 1, "title");
+  ok(page.includes("web v0.38.0)"), "subtitle");
   const readme = readText(root, "README.md");
   ok(readme.includes("## v1.129"), "readme v1.129");
-  ok(readme.includes("Package **0.37.0**"), "Package 0.37.0");
+  ok(readme.includes("Package **0.38.0**"), "Package 0.38.0");
   ok(readme.includes("Package **0.33.0**"), "historical Package 0.33.0 kept");
   ok(readme.includes("Package **0.32.0**"), "historical Package 0.32.0 kept");
   ok(readme.includes("Package **0.31.0**"), "historical Package 0.31.0 kept");

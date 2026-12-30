@@ -169,6 +169,11 @@ import {
   catchLoadshedDryrunActive,
   type LoadshedDryrunActiveResult,
 } from "@/lib/loadshed-dryrun-active.mjs";
+import {
+  mapLoadshedDryrunTriggerHttp,
+  catchLoadshedDryrunTrigger,
+  type LoadshedDryrunTriggerResult,
+} from "@/lib/loadshed-dryrun-trigger.mjs";
 import { ingestFailure, ingestFailReason, type IngestFailReason } from "@/lib/ingest-reason.mjs";
 import {
   catchEnergyCost,
@@ -1911,5 +1916,31 @@ export async function fetchLoadshedDryrunActive(): Promise<LoadshedDryrunActiveR
   } catch (e) {
     if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
     return catchLoadshedDryrunActive(e);
+  }
+}
+
+/**
+ * v1.144: read-only load-shed dry-run trigger progress
+ * (GET /loadshed/dryrun/trigger, magneto-api 0.138.0).
+ * Called only by the /api/loadshed-dryrun-trigger proxy (the disclosure's own 10 s chain).
+ * No query parameters. The upstream URL is the fixed path with no query string.
+ */
+export const LOADSHED_DRYRUN_TRIGGER_PATH = "/loadshed/dryrun/trigger";
+
+export async function fetchLoadshedDryrunTrigger(): Promise<LoadshedDryrunTriggerResult> {
+  if (!token()) return { ok: false, kind: "token", detail: "API token not configured" };
+  let res: Response | undefined;
+  try {
+    res = await bearerFetch(LOADSHED_DRYRUN_TRIGGER_PATH);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+    return mapLoadshedDryrunTriggerHttp(res.status, body);
+  } catch (e) {
+    if (isTokenUnset(e)) return { ok: false, kind: "token", detail: "API token not configured" };
+    return catchLoadshedDryrunTrigger(e);
   }
 }

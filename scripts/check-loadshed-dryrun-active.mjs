@@ -78,12 +78,14 @@ const SLOT_A_LINES = [
   "      <SentinelLoadshedTableDisclosure />",
   "      {/* v1.138: read-only load-shed DRY-RUN active would-shed disclosure \u2014 own 60 s chain; display only */}",
   "      <SentinelLoadshedActiveDisclosure />",
+  "      {/* v1.144: read-only load-shed DRY-RUN trigger progress disclosure \u2014 own 10 s chain; display only */}",
+  "      <SentinelLoadshedTriggerDisclosure />",
   '      <div className="mg-grid">',
 ];
-const STRICT_SLOT = /<SentinelLoadshedTableDisclosure \/>\s*\{\/\*(?:(?!\*\/)[\s\S])*?\*\/\}\s*<SentinelLoadshedActiveDisclosure \/>\s*<div className="mg-grid">/;
-const EXT_INPUTS = /<MgGroup label="Sentinel"[^>]*>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelInputsLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedSummaryLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTableDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedActiveDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="mg-grid">/;
-const EXT_LOADSHED = /<SentinelInputsLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelLoadshedLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedSummaryLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTableDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedActiveDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="mg-grid">/;
-const EXT_SUMMARY = /<SentinelLoadshedLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelLoadshedSummaryLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTableDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedActiveDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="mg-grid">/;
+const STRICT_SLOT = /<SentinelLoadshedTableDisclosure \/>\s*\{\/\*(?:(?!\*\/)[\s\S])*?\*\/\}\s*<SentinelLoadshedActiveDisclosure \/>\s*\{\/\*(?:(?!\*\/)[\s\S])*?\*\/\}\s*<SentinelLoadshedTriggerDisclosure \/>\s*<div className="mg-grid">/;
+const EXT_INPUTS = /<MgGroup label="Sentinel"[^>]*>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelInputsLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedSummaryLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTableDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedActiveDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTriggerDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="mg-grid">/;
+const EXT_LOADSHED = /<SentinelInputsLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelLoadshedLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedSummaryLine \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTableDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedActiveDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTriggerDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="mg-grid">/;
+const EXT_SUMMARY = /<SentinelLoadshedLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<SentinelLoadshedSummaryLine \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTableDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedActiveDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?(?:<SentinelLoadshedTriggerDisclosure \/>\s*)?(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="mg-grid">/;
 
 const want = (got, exp, what) => { if (got !== exp) throw new Error(what + ": got " + JSON.stringify(got) + " want " + JSON.stringify(exp)); };
 const ok = (c, what) => { if (!c) throw new Error(what); };
@@ -1034,7 +1036,7 @@ async function rowLSA12(root) {
   ok(group >= 0 && iMount > group && iMount < groupEnd, "mount inside Sentinel group");
   want(slotALiteral(page), 1, "exact Slot A position (literal line comparison)");
   ok(STRICT_SLOT.test(page), "exact Slot A position (strict comment match)");
-  ok(page.includes('title: "Magneto — v0.37.0"') && page.includes("Magneto — v0.37.0") && page.includes("web v0.37.0)"), "0.37.0 titles");
+  ok(page.includes('title: "Magneto — v0.38.0"') && page.includes("Magneto — v0.38.0") && page.includes("web v0.38.0)"), "0.38.0 titles");
   ok(!page.includes("fetchLoadshedDryrunActive"), "page does not call the fetcher");
   const inputs = readText(root, "scripts/check-inputs.mjs");
   const loadshed = readText(root, "scripts/check-loadshed.mjs");
@@ -1061,13 +1063,13 @@ async function rowLSA14(root) {
   let pkg;
   try { pkg = JSON.parse(readText(root, "package.json")); }
   catch { throw new Error("package.json"); }
-  if (pkg.version !== "0.37.0") throw new Error("package.json");
+  if (pkg.version !== "0.38.0") throw new Error("package.json");
   const lock = JSON.parse(readText(root, "package-lock.json"));
-  want(lock.version + "|" + lock.packages[""].version, "0.37.0|0.37.0", "lock");
+  want(lock.version + "|" + lock.packages[""].version, "0.38.0|0.38.0", "lock");
   want(JSON.stringify(pkg.dependencies), JSON.stringify({ next: "^15.0.0", react: "^19.0.0", "react-dom": "^19.0.0" }), "deps");
   const readme = readText(root, "README.md");
   ok(readme.includes("## v1.138"), "readme v1.138");
-  ok(readme.includes("Package **0.37.0**"), "Package 0.37.0");
+  ok(readme.includes("Package **0.38.0**"), "Package 0.38.0");
   ok(readme.includes("Package **0.35.0**"), "historical Package 0.35.0 kept");
   ok(fs.existsSync(path.join(root, "loadshed-dryrun-active-modules.d.ts")), "loadshed-dryrun-active-modules.d.ts present");
 }
@@ -1281,7 +1283,7 @@ async function runMutants(root) {
     ["M28", "app/api/loadshed-dryrun-active/route.ts", (s) => s.replace('const NO_STORE = { "Cache-Control": "no-store" };', "const NO_STORE = {};"), ["LSA10"]],
     ["M29", "app/api/loadshed-dryrun-active/route.ts", (s) => s.replace("export async function GET() {", "export async function GET() {\n  return Response.json({ ok: false });\n}\nexport async function POST() {"), ["LSA10"]],
     ["M30", "lib/magneto.ts", (s) => s.replace('export const LOADSHED_DRYRUN_ACTIVE_PATH = "/loadshed/dryrun/active";', 'export const LOADSHED_DRYRUN_ACTIVE_PATH = "/loadshed/dryrun/active?x=1";'), ["LSA11"]],
-    ["M31", "app/page.tsx", (s) => s.replace("      {/* v1.132: read-only load-shed DRY-RUN priority table disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedTableDisclosure />\n      {/* v1.138: read-only load-shed DRY-RUN active would-shed disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedActiveDisclosure />\n      <div className=\"mg-grid\">", "      {/* v1.138: read-only load-shed DRY-RUN active would-shed disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedActiveDisclosure />\n      {/* v1.132: read-only load-shed DRY-RUN priority table disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedTableDisclosure />\n      <div className=\"mg-grid\">"), ["LSA12"]],
+    ["M31", "app/page.tsx", (s) => s.replace("      {/* v1.132: read-only load-shed DRY-RUN priority table disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedTableDisclosure />\n      {/* v1.138: read-only load-shed DRY-RUN active would-shed disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedActiveDisclosure />\n      {/* v1.144: read-only load-shed DRY-RUN trigger progress disclosure \u2014 own 10 s chain; display only */}\n      <SentinelLoadshedTriggerDisclosure />\n      <div className=\"mg-grid\">", "      {/* v1.138: read-only load-shed DRY-RUN active would-shed disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedActiveDisclosure />\n      {/* v1.132: read-only load-shed DRY-RUN priority table disclosure \u2014 own 60 s chain; display only */}\n      <SentinelLoadshedTableDisclosure />\n      {/* v1.144: read-only load-shed DRY-RUN trigger progress disclosure \u2014 own 10 s chain; display only */}\n      <SentinelLoadshedTriggerDisclosure />\n      <div className=\"mg-grid\">"), ["LSA12"]],
   ];
   let killed = 0;
   const seen = new Set();
