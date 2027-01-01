@@ -55,6 +55,12 @@ const footS: CSSProperties = {
   color: C_SUBTLE,
   fontSize: "0.75rem",
 };
+// Same padding as `.mg-group summary` in app/page.tsx: 0.65rem 0.9rem.
+// Applied only to the open body so the collapsed summary keeps its own inset.
+const bodyS: CSSProperties = {
+  padding: "0 0.9rem 0.65rem",
+  overflowWrap: "anywhere",
+};
 
 export function SentinelLoadshedTriggerDisclosureView({ view }: { view: LoadshedDryrunTriggerView }) {
   return (
@@ -66,20 +72,22 @@ export function SentinelLoadshedTriggerDisclosureView({ view }: { view: Loadshed
       style={{ ...host, opacity: view.kept ? OPACITY_KEPT : 1 }}
     >
       <summary style={summaryS}>{view.summary}</summary>
-      {view.rows.length > 0 ? (
-        <dl style={dlS}>
-          {view.rows.map((row) => (
-            <div key={row.label}>
-              <dt style={dtS}>{row.label}</dt>
-              <dd style={ddS}>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {view.notes.map((line) => (
-        <p key={line} style={noteS}>{line}</p>
-      ))}
-      <p style={footS}>{view.footer}</p>
+      <div data-loadshed-dryrun-trigger-body="1" style={bodyS}>
+        {view.rows.length > 0 ? (
+          <dl style={dlS}>
+            {view.rows.map((row) => (
+              <div key={row.label}>
+                <dt style={dtS}>{row.label}</dt>
+                <dd style={{ ...ddS, overflowWrap: "anywhere" }}>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {view.notes.map((line) => (
+          <p key={line} style={noteS}>{line}</p>
+        ))}
+        <p style={footS}>{view.footer}</p>
+      </div>
     </details>
   );
 }

@@ -4,7 +4,7 @@
  * (GET /loadshed/dryrun/trigger via /api/loadshed-dryrun-trigger).
  * Rows LDTR1-LDTR21. --root=<absolute dir> runs LDTR1-LDTR20 against another tree.
  * --fail-on-main requires --root and runs only LDTR1, LDTR10, LDTR12, LDTR14.
- * --post-build scans .next/ and the built server. --mutants kills M1..M42.
+ * --post-build scans .next/ and the built server. --mutants kills M1..M43.
  * Built-ins plus the repo's own typescript/react only. Every server binds 127.0.0.1. Dummy token, never printed.
  * Fixtures are verbatim TestClient bodies of magneto-api eacce6b5, pinned by SHA-256.
  */
@@ -361,6 +361,43 @@ async function rowLDTR8(r) {
   ok(!/#(?:ef4444|f87171|dc2626|f59e0b|fbbf24|22c55e|16a34a)\b/i.test(html), "greys only");
   const comp = readText(r, "app/sentinel-loadshed-trigger-disclosure.tsx");
   ok(!/setInterval|localStorage|sessionStorage/.test(comp), "no interval or storage");
+  assertBodyInset(html, "normal");
+  const empty = viewOf(m, m.mapLoadshedDryrunTriggerHttp(404, {})).view;
+  want(empty.rows.length, 0, "404 has no rows");
+  const emptyHtml = await renderView(r, empty);
+  ok(!emptyHtml.includes("<dl"), "404 renders no definition list");
+  ok(emptyHtml.includes("Dry run only \u2014 no relay moves."), "404 footer rendered");
+  assertBodyInset(emptyHtml, "no-rows");
+}
+
+function assertBodyInset(html, label) {
+  const mark = 'data-loadshed-dryrun-trigger-body="1"';
+  const at = html.indexOf(mark);
+  ok(at >= 0, label + " body wrapper present");
+  const summaryAt = html.indexOf("<summary");
+  ok(summaryAt >= 0 && summaryAt < at, label + " summary stays outside the body inset");
+  const open = html.lastIndexOf("<div", at);
+  ok(open >= 0, label + " body wrapper bounds");
+  const tagEnd = html.indexOf(">", at);
+  const tag = html.slice(open, tagEnd + 1);
+  ok(/padding:\s*0(?:px)?\s+0\.9rem\s+0\.65rem/.test(tag), label + " body inset matches .mg-group summary padding 0.65rem 0.9rem");
+  const detailsEnd = html.lastIndexOf("</details>");
+  ok(detailsEnd > at, label + " details close");
+  const body = html.slice(tagEnd + 1, detailsEnd);
+  ok(body.includes("Dry run only"), label + " footer sits inside the body inset");
+  if (html.includes("<dl")) {
+    ok(html.indexOf("<dl") > at, label + " definition list sits inside the body inset");
+  }
+  let from = 0;
+  let paragraphs = 0;
+  while (true) {
+    const p = html.indexOf("<p", from);
+    if (p < 0) break;
+    paragraphs += 1;
+    ok(p > at && p < detailsEnd, label + " every note and the footer sit inside the body inset");
+    from = p + 2;
+  }
+  ok(paragraphs >= 1, label + " has a body paragraph");
 }
 
 async function rowLDTR9(r) {
@@ -1366,6 +1403,7 @@ const MUTANTS = [
   ["M40", LIB, (s) => s.replace("d.warn_run.active && d.hold_s > 0", "d.warn_run.active").replace("d.clear_run.active && d.clear_hold_s > 0", "d.clear_run.active")],
   ["M41", LIB, (s) => s.replace("if (gateClosed(d) || d.gate === \"boot\") return { warn: null, clear: null };", "if (d.gate === \"boot\") return { warn: null, clear: null };")],
   ["M42", "app/page.tsx", (s) => s.replace("      <SentinelLoadshedActiveDisclosure />\n", "      <SentinelLoadshedActiveDisclosure />\n      <SentinelLoadshedActiveDisclosure />\n")],
+  ["M43", COMP, (s) => s.replace('padding: "0 0.9rem 0.65rem"', 'padding: "0"')],
 ];
 
 function copyTree(src, dst) {
